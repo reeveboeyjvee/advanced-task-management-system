@@ -13,6 +13,7 @@ import type { Section } from "../types/section";
 interface StateContextType {
     tasks: Task[];
     projects: Project[];
+    archivedProjects: Project[];
     sections: Section[];
     isLoading: boolean;
     error: string | null;
@@ -34,6 +35,9 @@ export function StateProvider({children}: {children: ReactNode}) {
     // Manage projects using useState
     const [projects, setProjects] = useState<Project[]>([]);
 
+    // Store archived projects separately from active projects.
+    const [archivedProjects, setArchivedProjects] = useState<Project[]>([]);
+
     // Manage sections using useState
     const [sections, setSections] = useState<Section[]>([]);
 
@@ -50,6 +54,7 @@ export function StateProvider({children}: {children: ReactNode}) {
 
         if (!user) {
             setProjects([]);
+            setArchivedProjects([]);
             setSections([]);
             dispatch({type:"SET_TASKS", payload:[]});
             setError(null);
@@ -98,10 +103,10 @@ export function StateProvider({children}: {children: ReactNode}) {
                     payload:(taskResult.data ?? []) as Task[]
                 });
 
-                // Update the projects state with the projects retrieved from Supabase.
-                // If the returned data is null, use an empty array.
-                // `as Project[]` tells TypeScript to treat the data as an array of Project objects.
-                setProjects((projectResult.data ?? []) as Project[]);
+                const allProjects = (projectResult.data ?? []) as Project[];
+                // Keep active and archived projects in separate state variables.
+                setProjects(allProjects.filter((project) => project.archived_at === null));
+                setArchivedProjects(allProjects.filter((project) => project.archived_at !== null));
 
                 setSections(sectionResult);
             }
@@ -144,7 +149,8 @@ export function StateProvider({children}: {children: ReactNode}) {
     }, [authLoading, refreshData]);
 
     return (
-        <StateContext.Provider value={{tasks,projects,sections,isLoading,error,dispatch,refreshData}}>
+        <StateContext.Provider value={{tasks,projects,archivedProjects,sections,
+        isLoading,error,dispatch,refreshData}}>
             {children}
         </StateContext.Provider>
     )

@@ -5,6 +5,8 @@ import type { Project } from "../types/project";
 import type { CreateProjectInput } from "../api/projectApi";
 import { useState } from "react";
 import { useSections } from "../hooks/useSections";
+import { useToast } from "../state/ToastContext";
+import { useSearchParams } from "react-router";
 
 function formatProjectDate(date: string | null): string {
     if (!date) return "N/A";
@@ -16,25 +18,46 @@ function formatProjectDate(date: string | null): string {
 }
 
 export default function ProjectPage() {
-    const { projects, sections, isLoading, error, refreshData } = useAppState();
-    const { addProject, editProject, removeProject } = useProjects();
+    // Store the selected project view in the URL so reloads and shared links keep it.
+    const [searchParams, setSearchParams] = useSearchParams();
+    const { projects, archivedProjects, sections, isLoading, error, refreshData } = useAppState();
+    const { addProject, editProject, removeProject, restoreExistingProject } = useProjects();
     const { addSection, editSection, removeSection } = useSections();
+    const { showToast } = useToast();
 
     const [showForm, setShowForm] = useState(false);
     const [editingProject, setEditingProject] = useState<Project | null>(null);
+    const showArchived = searchParams.get("view") === "archived";
+    const displayedProjects = showArchived ? archivedProjects : projects;
+
+    function toggleProjectView() {
+        setSearchParams((currentParams) => {
+            const nextParams = new URLSearchParams(currentParams);
+            if (showArchived) {
+                nextParams.delete("view");
+            } else {
+                nextParams.set("view", "archived");
+            }
+            return nextParams;
+        });
+    }
 
     // Handle creating or updating a project
     async function handleFormSubmit(projectData: CreateProjectInput, 
         sectionNames: string[]): Promise<string[] | null> {
+        const isCreatingProject = editingProject === null;
         let savedProject: Project | null;
 
         if (editingProject) {
-            savedProject = await editProject(editingProject.id, projectData);
+            savedProject = await editProject(editingProject.id, projectData, { notify: false });
         } else {
-            savedProject = await addProject(projectData);
+            savedProject = await addProject(projectData, { notify: false });
         }   
 
-        if (!savedProject) return null;
+        if (!savedProject) {
+            showToast("Unable to save the project. Please try again.", "error");
+            return null;
+        }
 
         // Keep the saved project selected if section creation needs to be retried
         if (!editingProject) setEditingProject(savedProject);
@@ -88,13 +111,13 @@ export default function ProjectPage() {
                 success = await editSection(assignment.sectionId, {
                     name: assignment.name,
                     position
-                });
+                }, { notify: false });
             } else {
                 success = await addSection({
                     project_id: savedProject.id,
                     name: assignment.name,
                     position
-                });
+                }, { notify: false });
             }
 
             if (!success) {
@@ -104,7 +127,7 @@ export default function ProjectPage() {
 
         // Delete existing sections that were removed.
         for (const section of unmatchedSections.slice(renameCount)) {
-            const success = await removeSection(section.id);
+            const success = await removeSection(section.id, { notify: false });
 
             if (!success) {
                 failedSectionNames.push(section.name);
@@ -114,6 +137,14 @@ export default function ProjectPage() {
         if (failedSectionNames.length === 0) {
             setShowForm(false);
             setEditingProject(null);
+            showToast(isCreatingProject ? "Project created successfully." : "Project changes saved successfully.",
+                "success"
+            );
+        } else {
+            showToast(
+                "Project saved, but some section changes failed. Please review the form.",
+                "warning"
+            );
         }
 
         return failedSectionNames;
@@ -131,16 +162,27 @@ export default function ProjectPage() {
         setShowForm(true);
     }
 
-    // Confirm before deleting a project
-    async function handleDelete(project: Project) {
+    // Confirm before archiving a project
+    async function handleArchive(project: Project) {
         const confirmed = window.confirm(
-            `Are you sure you want to delete "${project.name}"?\n\n` +
-            "Its sections will be deleted. Tasks linked to this project " +
-            "may remain but become detached from the project."
+            `Are you sure you want to archive "${project.name}"?\n\n` +
+            "The project will be removed from active projects, but its " +
+            "sections and tasks will be preserved."
         );
 
         if (confirmed) {
             await removeProject(project.id);
+        }
+    }
+
+    // Confirm before restoring an archived project.
+    async function handleRestore(project: Project) {
+        const confirmed = window.confirm(
+            `Are you sure you want to restore "${project.name}"?`
+        );
+
+        if (confirmed) {
+            await restoreExistingProject(project.id);
         }
     }
 
@@ -168,7 +210,12 @@ export default function ProjectPage() {
         <div>
             <div className="project-page-header">
                 <h1>Projects</h1>
-                <button onClick={handleCreate}>Create Project</button>
+                <div className="project-page-header-actions">
+                    <button onClick={handleCreate}>Create Project</button>
+                    <button onClick={toggleProjectView} aria-pressed={showArchived}>
+                        {showArchived ? "Show Active" : "Show Archived"}
+                    </button>
+                </div>
             </div>
 
             {showForm && (
@@ -184,19 +231,23 @@ export default function ProjectPage() {
                 />
             )}
 
-            {projects.length === 0 ? (
+            {displayedProjects.length === 0 ? (
                 <p className="project-empty-state">
-                    No projects found. Create your first project.
+                    {showArchived ? "No archived projects found." 
+                    : "No projects found. Create your first project."}
                 </p>
             ) : (
                 <div className="project-list">
-                    {projects.map((project) => {
+                    {displayedProjects.map((project) => {
                         // Only display sections belonging to this project
                         const projectSections = sections.filter((section) => section.project_id === project.id)
 
                         return (
                             <article className="project-card" key={project.id}
-                                style={{borderTop: `6.5px solid ${project.color ?? "#ccc"}`}}>
+                                style={{
+                                    borderTop: `6.5px solid ${project.color ?? "#ccc"}`,
+                                    opacity: showArchived ? 0.5 : 1
+                                }}>
                                 <header className="project-card-header" style={{ marginBottom: "16px" }}>
                                     <h2>{project.name}</h2>
                                 </header>
@@ -236,12 +287,14 @@ export default function ProjectPage() {
                                 </div>
 
                                 <div className="project-card-actions">
-                                    <button onClick={() => handleEdit(project)}>
-                                        Edit
-                                    </button>
-                                    <button onClick={() => handleDelete(project)}>
-                                        Delete
-                                    </button>
+                                    {showArchived ? (
+                                        <button onClick={() => handleRestore(project)}>Restore</button>
+                                    ) : (
+                                        <div>
+                                            <button onClick={() => handleEdit(project)}>Edit</button>
+                                            <button onClick={() => handleArchive(project)}>Archive</button>
+                                        </div>
+                                    )}
                                 </div>
                             </article>
                         )

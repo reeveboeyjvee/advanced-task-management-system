@@ -292,6 +292,11 @@ body,
     margin: 0;
 }
 
+.project-page-header-actions {
+    display: flex;
+    gap: 8px;
+}
+
 /* Project cards layout */
 .project-list {
     display: grid;
@@ -329,6 +334,11 @@ body,
     flex-wrap: wrap;
     gap: 10px;
     margin-top: 20px;
+}
+
+.project-card-actions > div {
+    display: flex;
+    gap: 8px;
 }
 
 .project-card-actions button {

@@ -8,43 +8,53 @@ export function useSections() {
     const { showToast } = useToast();
 
     // Create a section and refresh the shared data
-    async function addSection(section: CreateSectionInput): Promise<boolean> {
+    async function addSection(
+        section: CreateSectionInput,
+        options: { notify?: boolean } = {}
+    ): Promise<boolean> {
         try {
             await createSection(section);
             await refreshData();
-            showToast("Section created successfully.", "success");
+            if (options.notify !== false) showToast("Section created successfully.", "success");
             return true;
         } catch (error) {
             console.error("Unable to create section:", error);
-            showToast("Failed to create section.", "error");
+            if (options.notify !== false) showToast("Failed to create section.", "error");
             return false;
         }
     }
 
     // Update an existing section
-    async function editSection(sectionId: string, updates: UpdateSectionInput): Promise<boolean> {
+    async function editSection(
+        sectionId: string,
+        updates: UpdateSectionInput,
+        options: { notify?: boolean } = {}
+    ): Promise<boolean> {
         try {
             await updateSection(sectionId, updates);
             await refreshData();
-            showToast("Section updated successfully.", "success");
+            if (options.notify !== false) showToast("Section updated successfully.", "success");
             return true;
         } catch (error) {
             console.error("Unable to update section:", error);
-            showToast("Failed to update section.", "error");
+            if (options.notify !== false) showToast("Failed to update section.", "error");
             return false;
         }
     }
 
     // Delete a section and refresh the shared data 
-    async function removeSection(sectionId: string): Promise<boolean> {
+    async function removeSection(
+        sectionId: string,
+        options: { notify?: boolean } = {}
+    ): Promise<boolean> {
         try {
             await deleteSection(sectionId);
             await refreshData();
-            showToast("Section deleted successfully.", "success");
+            if (options.notify !== false) showToast("Section deleted successfully.", "success");
             return true;
         } catch (error) {
             console.error("Unable to delete section:", error);
-            showToast("Failed to delete section.", "error");
+            if (options.notify !== false) showToast("Failed to delete section.", "error");
             return false;
         }
     }
