@@ -1,0 +1,149 @@
+import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState, 
+    type ReactNode, type Dispatch
+} from "react";
+import { supabase } from "../api/supabase";
+import { useAuth } from "../hooks/useAuth";
+import { taskReducer, initialTaskState, type TaskAction } from "./taskReducer";
+import type { Task } from "../types/task";
+import type { Project } from "../types/project";
+
+// Information and functions shared across the application.
+interface StateContextType {
+    tasks: Task[];
+    projects: Project[];
+    isLoading: boolean;
+    error: string | null;
+    // `dispatch` is a trigger state updates by sending an "action" to a state management system
+    dispatch: Dispatch<TaskAction>; 
+    refreshData: () => Promise<void>;
+}
+
+const StateContext = createContext<StateContextType | null>(null);
+
+// StateProvider loads shared data when an authenticated user is available
+export function StateProvider({children}: {children: ReactNode}) {
+    const { user, isLoading: authLoading } = useAuth();
+
+    // Manage tasks using the task reducer.
+    // Manage complex state logic in function components.
+    const [tasks, dispatch] = useReducer(taskReducer, initialTaskState);
+
+    // Manage projects using useState
+    const [projects, setProjects] = useState<Project[]>([]);
+
+    // Loading and error states
+    const [isLoading, setIsLoading] = useState<boolean>(true);
+    const [error, setError] = useState<string | null>(null);
+
+    // Track the latest database request to prevent outdated results being applied.
+    const requestId = useRef(0);
+
+    // Retrieve tasks and projects from Supabase.
+    const refreshData = useCallback(async () => {
+        const currentRequest = ++requestId.current;
+
+        if (!user) {
+            setProjects([]);
+            dispatch({type:"SET_TASKS", payload:[]});
+            setError(null);
+            setIsLoading(false);
+            return;
+        }
+        setIsLoading(true);
+        setError(null);
+
+        try {
+            // Retrieve tasks that have not been soft-deleted and projects from Supabase.
+            // Promise.all() runs both database queries at the same time instead of waiting
+            // for the first query to finish before starting the second one.
+            const [taskResult, projectResult] = await Promise.all([
+
+                // Fetch all columns (*) from the tasks table.
+                // .is("deleted_at", null) retrieves only tasks where deleted_at is NULL,
+                // meaning they have not been soft-deleted.
+                // .order() sorts the tasks by creation date, newest first.
+                supabase.from("tasks").select("*").is("deleted_at", null).order("created_at", {ascending:false}),
+
+                // Fetch all columns (*) from the projects table.
+                // .order() sorts projects alphabetically by name, A to Z.
+                supabase.from("projects").select("*").order("name", {ascending:true})
+            ]);
+
+            // Check whether the tasks query returned an error.
+            // If an error exists, throw it so the catch block can handle it.
+            // These are for the both codes.
+            if (taskResult.error) throw taskResult.error;
+            if (projectResult.error) throw projectResult.error;
+
+            // Only apply results from the latest request
+            if (currentRequest === requestId.current) {
+                // Send an action to the TaskReducer to update the shared task state.
+                dispatch({
+                    // SET_TASKS tells the reducer to replace the existing task with the tasks retrieved from 
+                    // Supabase.
+                    type:"SET_TASKS",
+
+                    // Use the retrieved task data as the payload.
+                    // If Supabase returns null instead of an array, use an empty array.
+                    // `as Task[]` tells TypeScript to treat the data as an array of Task objects.
+                    payload:(taskResult.data ?? []) as Task[]
+                });
+
+                // Update the projects state with the projects retrieved from Supabase.
+                // If the returned data is null, use an empty array.
+                // `as Project[]` tells TypeScript to treat the data as an array of Project objects.
+                setProjects((projectResult.data ?? []) as Project[]);
+            }
+        } catch (error) {
+            // Ignore errors from outdated requests
+            if (currentRequest === requestId.current) {
+                // Display the error in the browser console to help with debugging.
+                console.error("Unable to load application data:", error);
+
+                // Update the error state so the application can display an error message.
+                // If the error is a standard JavaScript Error, display its message.
+                // Otherwise, display a default error message.
+                setError(error instanceof Error ? error.message : "Unable to load tasks and projects.");
+            }
+        }finally{
+            // Only the latest request should control the loading state
+            if (currentRequest === requestId.current) {
+                // Stop the loading state regardless of whether the queries succeeded or failed.
+                // This allows the application to stop displaying its loading indicator.
+                setIsLoading(false);
+            }
+        }
+    }, [user]);
+
+    // Load data when authentication finishes or the user changes.
+    useEffect(() => {
+        // Wait until authentication checking is complete before loading user data.
+        // If authentication is still loading, exit this effect for now.
+        if (authLoading) return;
+
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        refreshData();
+
+        return () => {
+            // eslint-disable-next-line react-hooks/exhaustive-deps
+            requestId.current++;
+        };
+
+    // Run this effect again when the user or authentication loading state changes
+    }, [authLoading, refreshData]);
+
+    return (
+        <StateContext.Provider value={{tasks,projects,isLoading,error,dispatch,refreshData}}>
+            {children}
+        </StateContext.Provider>
+    )
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useAppState(): StateContextType {
+    const context = useContext(StateContext);
+    if (!context) {
+        throw new Error("useAppState must be used within a StateProvider");
+    }
+    return context;
+}

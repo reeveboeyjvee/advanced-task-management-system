@@ -1,0 +1,222 @@
+/* Main horizontal top navigation bar */
+.topbar {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    width: 100%;
+    min-height: 68px;
+    padding: 0 24px;
+    background-color: var(--surface-bg);
+    color: var(--text-primary);
+    border-bottom: 1px solid var(--border-color);
+    box-sizing: border-box;
+}
+
+/* Search bar stays on the left */
+.global-search {
+    flex: 0 1 380px;
+    width: 100%;
+    max-width: 380px;
+    margin-right: auto;
+}
+
+/* Search input styling */
+.global-search input {
+    width: 100%;
+    height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    outline: none;
+    background-color: var(--app-bg);
+    color: var(--text-primary);
+    font-size: 14px;
+    box-sizing: border-box;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Search input placeholder styling */
+.global-search input::placeholder {
+    color: var(--text-secondary);
+}
+
+/* Highlights the search input when focused */
+.global-search input:focus {
+    border-color: var(--sidebar-active-text);
+    box-shadow: 0 0 0 2px var(--sidebar-active-bg);
+}
+
+/* Notification bell button */
+.notification-bell {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background-color: var(--surface-bg);
+    color: var(--text-primary);
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+/* Notification bell icon size */
+.bell-icon {
+    font-size: 19px;
+}
+
+/* Notification count badge */
+.notification-count {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 3px;
+    border-radius: 50%;
+    background-color: #EF4444;
+    color: #FFFFFF;
+    font-size: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+}
+
+/* Theme toggle button */
+.theme-toggle button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background-color: var(--surface-bg);
+    color: var(--text-primary);
+    font-size: 19px;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+/* User profile menu container */
+.user-menu {
+    position: relative;
+    flex-shrink: 0;
+}
+
+/* User profile button */
+.profile-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    background-color: var(--surface-bg);
+    color: var(--text-primary);
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+/* User profile avatar icon size */
+.profile-avatar {
+    font-size: 19px;
+}
+
+/* Hover effects for TopBar controls */
+.notification-bell:hover,
+.theme-toggle button:hover,
+.profile-button:hover {
+    background-color: var(--hover-bg);
+    border-color: var(--sidebar-active-text);
+}
+
+/* User dropdown menu */
+.dropdown-menu {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 1000;
+    width: 160px;
+    padding: 6px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background-color: var(--surface-bg);
+    color: var(--text-primary);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+/* User dropdown menu items */
+.dropdown-item {
+    display: block;
+    width: 100%;
+    padding: 11px 12px;
+    border: none;
+    border-radius: 6px;
+    background-color: transparent;
+    color: var(--text-primary);
+    text-align: left;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Highlights dropdown items when hovered */
+.dropdown-item:hover {
+    background-color: var(--hover-bg);
+    color: var(--sidebar-active-text);
+}
+
+/* Keyboard accessibility for TopBar controls */
+.notification-bell:focus-visible,
+.theme-toggle button:focus-visible,
+.profile-button:focus-visible,
+.dropdown-item:focus-visible {
+    outline: 2px solid var(--sidebar-active-text);
+    outline-offset: 2px;
+}
+
+/* Responsive layout for tablet screens */
+@media (max-width: 768px) {
+    .topbar {
+        padding: 0 16px;
+        gap: 8px;
+    }
+
+    .global-search {
+        flex: 1;
+        min-width: 0;
+        max-width: none;
+    }
+}
+
+/* Responsive layout for mobile screens */
+@media (max-width: 480px) {
+    .topbar {
+        padding: 0 10px;
+        gap: 6px;
+    }
+
+    .global-search input {
+        padding: 0 8px;
+        font-size: 12px;
+    }
+
+    .notification-bell,
+    .theme-toggle button,
+    .profile-button {
+        width: 36px;
+        height: 36px;
+    }
+}

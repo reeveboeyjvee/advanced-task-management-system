@@ -1,0 +1,31 @@
+/* Main page area that displays the currently selected page */
+.page-area {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    padding: 24px;
+    background-color: var(--app-bg);
+    color: var(--text-primary);
+    box-sizing: border-box;
+    overflow-x: auto;
+}
+
+/* Removes default heading spacing at the top of the page */
+.page-area h1:first-child {
+    margin-top: 0;
+}
+
+/* Responsive layout for tablet screens */
+@media (max-width: 768px) {
+    .page-area {
+        padding: 18px;
+    }
+}
+
+/* Responsive layout for mobile screens */
+@media (max-width: 480px) {
+    .page-area {
+        padding: 12px;
+    }
+}
