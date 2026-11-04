@@ -1,9 +1,10 @@
-import { useState } from "react";
 import { useAppState } from "../state/StateContext";
 import { useProjects } from "../hooks/useProjects";
 import ProjectForm from "../features/projects/ProjectForm";
 import type { Project } from "../types/project";
 import type { CreateProjectInput } from "../api/projectApi";
+import { useState } from "react";
+import { useSections } from "../hooks/useSections";
 
 function formatProjectDate(date: string | null): string {
     if (!date) return "N/A";
@@ -11,48 +12,126 @@ function formatProjectDate(date: string | null): string {
     const parsedDate = new Date(`${date}T00:00:00`);
     if (Number.isNaN(parsedDate.getTime())) return date;
 
-    return parsedDate.toLocaleDateString(undefined, {
-        day: "numeric",
-        month: "short",
-        year: "numeric"
-    });
+    return parsedDate.toLocaleDateString(undefined, {day: "numeric", month: "short", year: "numeric"});
 }
 
 export default function ProjectPage() {
-    const { projects, isLoading, error, refreshData } = useAppState();
+    const { projects, sections, isLoading, error, refreshData } = useAppState();
     const { addProject, editProject, removeProject } = useProjects();
+    const { addSection, editSection, removeSection } = useSections();
+
     const [showForm, setShowForm] = useState(false);
     const [editingProject, setEditingProject] = useState<Project | null>(null);
 
-    // Handle creating or updating a project.
-    async function handleFormSubmit(projectData: CreateProjectInput) {
-        let success: boolean;
+    // Handle creating or updating a project
+    async function handleFormSubmit(projectData: CreateProjectInput, 
+        sectionNames: string[]): Promise<string[] | null> {
+        let savedProject: Project | null;
 
         if (editingProject) {
-            success = await editProject(editingProject.id, projectData);
+            savedProject = await editProject(editingProject.id, projectData);
         } else {
-            success = await addProject(projectData);
+            savedProject = await addProject(projectData);
+        }   
+
+        if (!savedProject) return null;
+
+        // Keep the saved project selected if section creation needs to be retried
+        if (!editingProject) setEditingProject(savedProject);
+
+        const existingSections = sections.filter(
+            (section) => section.project_id === savedProject.id
+        );
+
+        const unmatchedSections = [...existingSections];
+        const sectionAssignments: { name: string; sectionId: string | null; }[] = [];
+
+        // Match submitted names with existing sections first.
+        for (const sectionName of sectionNames) {
+            const matchingIndex = unmatchedSections.findIndex(
+                (section) => section.name.toLowerCase() === sectionName.toLowerCase()
+            );
+
+            if (matchingIndex !== -1) {
+                const matchingSection = unmatchedSections.splice(matchingIndex, 1)[0];
+
+                sectionAssignments.push({
+                    name: sectionName,
+                    sectionId: matchingSection.id
+                });
+            } else {
+                sectionAssignments.push({
+                    name: sectionName,
+                    sectionId: null
+                });
+            }
         }
 
-        if (success) {
+        const failedSectionNames: string[] = [];
+
+        // Match renamed sections with their previous IDs.
+        const newAssignments = sectionAssignments.filter((assignment) => assignment.sectionId === null);
+
+        const renameCount = Math.min(unmatchedSections.length, newAssignments.length);
+
+        for (let index = 0; index < renameCount; index++) {
+            newAssignments[index].sectionId = unmatchedSections[index].id;
+        }
+
+        // Update or create sections using their textarea positions.
+        for (let position = 0; position < sectionAssignments.length; position++) {
+            const assignment = sectionAssignments[position];
+
+            let success: boolean;
+
+            if (assignment.sectionId) {
+                success = await editSection(assignment.sectionId, {
+                    name: assignment.name,
+                    position
+                });
+            } else {
+                success = await addSection({
+                    project_id: savedProject.id,
+                    name: assignment.name,
+                    position
+                });
+            }
+
+            if (!success) {
+                failedSectionNames.push(assignment.name);
+            }
+        }
+
+        // Delete existing sections that were removed.
+        for (const section of unmatchedSections.slice(renameCount)) {
+            const success = await removeSection(section.id);
+
+            if (!success) {
+                failedSectionNames.push(section.name);
+            }
+        }
+
+        if (failedSectionNames.length === 0) {
             setShowForm(false);
             setEditingProject(null);
         }
+
+        return failedSectionNames;
     }
 
-    // Open the form for creating a project.
+    // Open the form for creating a project
     function handleCreate() {
         setEditingProject(null);
         setShowForm(true);
     }
 
-    // Open the form with existing project information.
+    // Open the form with existing project information
     function handleEdit(project: Project) {
         setEditingProject(project);
         setShowForm(true);
     }
 
-    // Confirm before deleting a project.
+    // Confirm before deleting a project
     async function handleDelete(project: Project) {
         const confirmed = window.confirm(
             `Are you sure you want to delete "${project.name}"?\n\n` +
@@ -65,14 +144,15 @@ export default function ProjectPage() {
         }
     }
 
-    // Close the project form.
+    // Close the project form
     function handleCancel() {
         setShowForm(false);
         setEditingProject(null);
     }
 
-    if (isLoading) {
-        return <p>Loading projects...</p>;
+    // Keep the page and its open dialog mounted while save operations refresh shared data
+    if (isLoading && !showForm) {
+        return <p>Loading projects...</p>
     }
 
     if (error) {
@@ -81,7 +161,7 @@ export default function ProjectPage() {
                 <p role="alert">{error}</p>
                 <button onClick={refreshData}>Try Again</button>
             </div>
-        );
+        )
     }
 
     return (
@@ -92,7 +172,16 @@ export default function ProjectPage() {
             </div>
 
             {showForm && (
-                <ProjectForm project={editingProject} onSubmit={handleFormSubmit} onCancel={handleCancel}/>
+                <ProjectForm
+                    project={editingProject}
+                    // When creating a project, the form receives an empty sections array.
+                    // When editing a project, the form receives only that project's existing sections.
+                    sections={editingProject 
+                        ? sections.filter(section => section.project_id === editingProject.id) : []
+                    }
+                    onSubmit={handleFormSubmit}
+                    onCancel={handleCancel}
+                />
             )}
 
             {projects.length === 0 ? (
@@ -101,41 +190,64 @@ export default function ProjectPage() {
                 </p>
             ) : (
                 <div className="project-list">
-                    {projects.map((project) => (
-                        <article className="project-card" key={project.id}
-                            style={{
-                                borderTop: `5px solid ${project.color ?? "#ccc"}`
-                            }}>
-                            <header className="project-card-header" style={{ marginBottom: "16px" }}>
-                                <h2>{project.name}</h2>
-                            </header>
+                    {projects.map((project) => {
+                        // Only display sections belonging to this project
+                        const projectSections = sections.filter((section) => section.project_id === project.id)
 
-                            <div className="project-details" 
-                            style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                                <p style={{ lineHeight: 1.5 }}>
-                                    {project.description ?? "No description provided."}
-                                </p>
-                                <p>
-                                    <time>
-                                        {formatProjectDate(project.start_date)} to {" "}
-                                        {formatProjectDate(project.end_date)}
-                                    </time>
-                                </p>
-                                <p><strong>{project.archived_at ? "Archived" : "Active"}</strong></p>
-                            </div>
+                        return (
+                            <article className="project-card" key={project.id}
+                                style={{borderTop: `6.5px solid ${project.color ?? "#ccc"}`}}>
+                                <header className="project-card-header" style={{ marginBottom: "16px" }}>
+                                    <h2>{project.name}</h2>
+                                </header>
 
-                            <div className="project-card-actions">
-                                <button onClick={() => handleEdit(project)}>
-                                    Edit
-                                </button>
-                                <button onClick={() => handleDelete(project)}>
-                                    Delete
-                                </button>
-                            </div>
-                        </article>
-                    ))}
+                                <div className="project-details"
+                                    style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                                    <p style={{ lineHeight: 1.5 }}>
+                                        {project.description ?? "No description provided."}
+                                    </p>
+                                    <p>
+                                        <time>
+                                            {formatProjectDate(project.start_date)} to{" "}
+                                            {formatProjectDate(project.end_date)}
+                                        </time>
+                                    </p>
+                                    <p>
+                                        <strong>
+                                            {project.archived_at ? "Archived" : "Active"}
+                                        </strong>
+                                    </p>
+                                </div>
+
+                                {/* Display sections belonging to this project */}
+                                <div className="project-sections">
+                                    <h3>Sections</h3>
+                                    {projectSections.length === 0 ? (
+                                        <p>No sections created yet.</p>
+                                    ) : (
+                                        <ul>
+                                            {projectSections.map((section) => (
+                                                <li key={section.id}>
+                                                    {section.name}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </div>
+
+                                <div className="project-card-actions">
+                                    <button onClick={() => handleEdit(project)}>
+                                        Edit
+                                    </button>
+                                    <button onClick={() => handleDelete(project)}>
+                                        Delete
+                                    </button>
+                                </div>
+                            </article>
+                        )
+                    })}
                 </div>
             )}
         </div>
-    );
+    )
 }

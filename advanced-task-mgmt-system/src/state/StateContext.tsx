@@ -5,12 +5,15 @@ import { supabase } from "../api/supabase";
 import { useAuth } from "../hooks/useAuth";
 import { taskReducer, initialTaskState, type TaskAction } from "./taskReducer";
 import type { Task } from "../types/task";
-import type { Project } from "../types/project";
+import type { Project } from "../types/project";    
+import { getSections } from "../api/sectionApi";
+import type { Section } from "../types/section";
 
 // Information and functions shared across the application.
 interface StateContextType {
     tasks: Task[];
     projects: Project[];
+    sections: Section[];
     isLoading: boolean;
     error: string | null;
     // `dispatch` is a trigger state updates by sending an "action" to a state management system
@@ -31,19 +34,23 @@ export function StateProvider({children}: {children: ReactNode}) {
     // Manage projects using useState
     const [projects, setProjects] = useState<Project[]>([]);
 
+    // Manage sections using useState
+    const [sections, setSections] = useState<Section[]>([]);
+
     // Loading and error states
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
 
-    // Track the latest database request to prevent outdated results being applied.
+    // Track the latest database request to prevent outdated results being applied
     const requestId = useRef(0);
 
-    // Retrieve tasks and projects from Supabase.
+    // Retrieve tasks, projects and sections from Supabase
     const refreshData = useCallback(async () => {
         const currentRequest = ++requestId.current;
 
         if (!user) {
             setProjects([]);
+            setSections([]);
             dispatch({type:"SET_TASKS", payload:[]});
             setError(null);
             setIsLoading(false);
@@ -56,7 +63,7 @@ export function StateProvider({children}: {children: ReactNode}) {
             // Retrieve tasks that have not been soft-deleted and projects from Supabase.
             // Promise.all() runs both database queries at the same time instead of waiting
             // for the first query to finish before starting the second one.
-            const [taskResult, projectResult] = await Promise.all([
+            const [taskResult, projectResult, sectionResult] = await Promise.all([
 
                 // Fetch all columns (*) from the tasks table.
                 // .is("deleted_at", null) retrieves only tasks where deleted_at is NULL,
@@ -66,7 +73,9 @@ export function StateProvider({children}: {children: ReactNode}) {
 
                 // Fetch all columns (*) from the projects table.
                 // .order() sorts projects alphabetically by name, A to Z.
-                supabase.from("projects").select("*").order("name", {ascending:true})
+                supabase.from("projects").select("*").order("name", {ascending:true}),
+
+                getSections()
             ]);
 
             // Check whether the tasks query returned an error.
@@ -77,10 +86,10 @@ export function StateProvider({children}: {children: ReactNode}) {
 
             // Only apply results from the latest request
             if (currentRequest === requestId.current) {
-                // Send an action to the TaskReducer to update the shared task state.
+                // Send an action to the TaskReducer to update the shared task state
                 dispatch({
                     // SET_TASKS tells the reducer to replace the existing task with the tasks retrieved from 
-                    // Supabase.
+                    // Supabase
                     type:"SET_TASKS",
 
                     // Use the retrieved task data as the payload.
@@ -93,6 +102,8 @@ export function StateProvider({children}: {children: ReactNode}) {
                 // If the returned data is null, use an empty array.
                 // `as Project[]` tells TypeScript to treat the data as an array of Project objects.
                 setProjects((projectResult.data ?? []) as Project[]);
+
+                setSections(sectionResult);
             }
         } catch (error) {
             // Ignore errors from outdated requests
@@ -103,7 +114,7 @@ export function StateProvider({children}: {children: ReactNode}) {
                 // Update the error state so the application can display an error message.
                 // If the error is a standard JavaScript Error, display its message.
                 // Otherwise, display a default error message.
-                setError(error instanceof Error ? error.message : "Unable to load tasks and projects.");
+                setError(error instanceof Error ? error.message : "Unable to load tasks, projects and sections.");
             }
         }finally{
             // Only the latest request should control the loading state
@@ -115,7 +126,7 @@ export function StateProvider({children}: {children: ReactNode}) {
         }
     }, [user]);
 
-    // Load data when authentication finishes or the user changes.
+    // Load data when authentication finishes or the user changes
     useEffect(() => {
         // Wait until authentication checking is complete before loading user data.
         // If authentication is still loading, exit this effect for now.
@@ -133,7 +144,7 @@ export function StateProvider({children}: {children: ReactNode}) {
     }, [authLoading, refreshData]);
 
     return (
-        <StateContext.Provider value={{tasks,projects,isLoading,error,dispatch,refreshData}}>
+        <StateContext.Provider value={{tasks,projects,sections,isLoading,error,dispatch,refreshData}}>
             {children}
         </StateContext.Provider>
     )

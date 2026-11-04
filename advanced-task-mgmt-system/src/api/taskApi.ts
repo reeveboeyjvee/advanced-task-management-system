@@ -5,7 +5,7 @@ import type { Task } from "../types/task";
 // To define the required and optional fields when creating a task.
 export type CreateTaskInput = Pick<Task, "title" | "priority" | "status"> & Partial<Pick<Task, "project_id" 
     | "section_id" | "parent_task_id" | "assignee_id" | "description" | "start_date"  | "due_date" | "recurrence">
->;
+>
 
 // Allow existing task fields to be updated without requiring every field
 export type UpdateTaskInput = Partial<CreateTaskInput>;

@@ -849,6 +849,7 @@ src/
 │   ├── authApi.ts
 │   ├── taskApi.ts
 │   ├── projectApi.ts
+│   ├── sectionApi.ts
 │   ├── notificationApi.ts
 │   ├── commentApi.ts
 │   └── auditApi.ts
@@ -948,6 +949,7 @@ src/
 │   ├── useAuth.ts
 │   ├── useTasks.ts
 │   ├── useProjects.ts
+│   ├── useSections.ts
 │   ├── useNotifications.ts
 │   └── useDebounce.ts
 │
@@ -972,6 +974,7 @@ src/
 ├── types/
 │   ├── task.ts
 │   ├── project.ts
+│   ├── section.ts
 │   ├── user.ts
 │   ├── checklist.ts
 │   ├── comment.ts

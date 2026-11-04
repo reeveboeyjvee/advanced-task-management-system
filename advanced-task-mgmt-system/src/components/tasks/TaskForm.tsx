@@ -138,5 +138,5 @@ export default function TaskForm({ task, projects, onSubmit, onCancel }: TaskFor
                 </button>
             </div>
         </form>
-    );
+    )
 }

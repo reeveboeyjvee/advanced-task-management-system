@@ -43,5 +43,5 @@ export default function TaskDialog({ task, onClose }: TaskDialogProps) {
             }}>
             <TaskForm task={task} projects={projects} onSubmit={handleSubmit} onCancel={onClose}/>
         </dialog>
-    );
+    )
 }

@@ -1,54 +1,54 @@
+import { createProject, updateProject, deleteProject, type CreateProjectInput, 
+    type UpdateProjectInput } from "../api/projectApi";
+import type { Project } from "../types/project";
 import { useAppState } from "../state/StateContext";
 import { useToast } from "../state/ToastContext";
-import {createProject, updateProject, deleteProject, type CreateProjectInput, type UpdateProjectInput} 
-from "../api/projectApi";
 
 export function useProjects() {
     const { refreshData } = useAppState();
     const { showToast } = useToast();
 
-    // Create a project
-    async function addProject(project: CreateProjectInput): Promise<boolean> {
+    // Create a project and return its saved database record
+    async function addProject(project: CreateProjectInput): Promise<Project | null> {
         try {
-            await createProject(project);
+            const createdProject = await createProject(project);
             await refreshData();
             showToast("Project created successfully.", "success");
-            return true;
+            return createdProject;
         } catch (error) {
             console.error("Unable to create project:", error);
             showToast("Failed to create project.", "error");
-            return false;
+            return null;
         }
     }
 
-
-    // Update an existing project
-    async function editProject(projectId: string, updates: UpdateProjectInput): Promise<boolean> {
+    // Update a project and return its saved database record
+    async function editProject(projectId: string, updates: UpdateProjectInput): Promise<Project | null> {
         try {
-            await updateProject(projectId, updates);
+            const updatedProject = await updateProject(projectId, updates);
             await refreshData();
             showToast("Project updated successfully.", "success");
-            return true;
+            return updatedProject;
         } catch (error) {
             console.error("Unable to update project:", error);
-            showToast("Failed to update project.", "error");
-            return false;
+            showToast("Project update failed.", "error");
+            return null;
         }
     }
 
-    // Delete an existing project
+    // Delete a project using its ID
     async function removeProject(projectId: string): Promise<boolean> {
         try {
             await deleteProject(projectId);
             await refreshData();
             showToast("Project deleted successfully.", "success");
             return true;
-        } catch (error) {
+        } catch (error) { 
             console.error("Unable to delete project:", error);
             showToast("Failed to delete project.", "error");
             return false;
         }
     }
 
-    return {addProject, editProject, removeProject};
+    return { addProject, editProject, removeProject }
 }

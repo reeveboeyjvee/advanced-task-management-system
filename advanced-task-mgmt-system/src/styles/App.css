@@ -302,8 +302,9 @@ body,
 /* Individual project card */
 .project-card {
     padding: 20px;
-    border: 1px solid var(--border-color, #cccccc);
+    border: 2px solid var(--border-color, #cccccc);
     border-radius: 10px;
+    background-color: var(--surface-bg);
 }
 
 /* Project information */

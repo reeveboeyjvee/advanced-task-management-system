@@ -5,11 +5,11 @@ import type { Project } from "../types/project";
 // Pick selects only the specified fields from your existing `Project` interface.
 // When creating a project, the database generates its ID automatically, where users aren't required to provide
 // it.
-export type CreateProjectInput = Pick<Project, "name" | "description" | "color" | "start_date" | "end_date">;
+export type CreateProjectInput = Pick<Project, "name" | "description" | "color" | "start_date" | "end_date">
 
 // Fields that can be changed when updating a project
 // Partial makes the selected fields optional
-export type UpdateProjectInput = Partial<CreateProjectInput>;
+export type UpdateProjectInput = Partial<CreateProjectInput>
 
 // Create a new project in Supabase
 export async function createProject(project: CreateProjectInput): Promise<Project> {

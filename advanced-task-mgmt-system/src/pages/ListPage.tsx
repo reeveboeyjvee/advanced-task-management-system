@@ -114,18 +114,14 @@ export default function ListPage() {
                                         <strong>{task.title}</strong>
                                         {task.description && <p>{task.description}</p>}
                                     </td>
-
                                     <td>
-                                        {task.project_id
-                                            ? projectNames.get(task.project_id) ?? "Unknown project"
-                                            : "No project"}
+                                        {task.project_id ? projectNames.get(task.project_id) ?? "Unknown project"
+                                        : "No project"}
                                     </td>
-
                                     <td>{task.priority}</td>
                                     <td>{task.status}</td>
                                     <td>{formatDate(task.start_date)}</td>
                                     <td>{formatDate(task.due_date)}</td>
-
                                     <td>
                                         <button type="button" onClick={() => handleEdit(task)}>
                                             Edit
@@ -140,9 +136,8 @@ export default function ListPage() {
                     </table>
                 </div>
             )}
-
             {/* Render the dialog only when the user wants to create or edit a task */}
             {isDialogOpen && (<TaskDialog task={selectedTask} onClose={handleClose}/>)}
         </div>
-    );
+    )
 }

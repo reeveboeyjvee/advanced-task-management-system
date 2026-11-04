@@ -1,4 +1,4 @@
-// Matches the columns in public.projects.
+// Matches the columns in public.projects
 export interface Project {
     id: string;
     name: string;
