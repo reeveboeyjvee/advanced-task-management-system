@@ -899,3 +899,194 @@ body,
     font-weight: 700;
     line-height: 1.4;
 }
+
+/* Keep application content within the available viewport at every breakpoint. */
+html,
+body,
+#root {
+    min-width: 320px;
+}
+
+.app-layout {
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+.app-content {
+    min-height: 0;
+}
+
+.project-list {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+}
+
+.project-card,
+.project-card-header,
+.project-details,
+.project-sections {
+    min-width: 0;
+}
+
+.project-card-header h2,
+.project-details p {
+    overflow-wrap: anywhere;
+}
+
+.task-list-container {
+    min-width: 0;
+}
+
+.task-section-group {
+    max-width: 100%;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+.task-section-content {
+    display: block;
+    width: max-content;
+    min-width: 100%;
+}
+
+.task-list-table {
+    min-width: 760px;
+}
+
+.task-list-table th,
+.task-list-table td {
+    padding: 13px 12px;
+}
+
+.task-list-table td select {
+    max-width: 100%;
+    min-height: 38px;
+}
+
+.project-form-dialog,
+.task-dialog {
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+}
+
+.project-form-dialog .project-form,
+.task-dialog .task-form {
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+}
+
+@media (max-width: 900px) {
+    main.page-area {
+        padding: 20px;
+    }
+
+    .project-list {
+        gap: 16px;
+    }
+
+    .task-list-table {
+        min-width: 700px;
+    }
+
+    .task-list-table th,
+    .task-list-table td {
+        padding: 12px 10px;
+    }
+}
+
+@media (max-width: 640px) {
+    .app-layout {
+        flex-direction: column;
+    }
+
+    main.page-area {
+        padding: 16px;
+        overflow-x: hidden;
+    }
+
+    .list-page-header,
+    .project-page-header {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 14px;
+        margin-bottom: 20px;
+    }
+
+    .list-page-header h1,
+    .project-page-header h1 {
+        font-size: clamp(1.5rem, 7vw, 2rem);
+        overflow-wrap: anywhere;
+    }
+
+    .task-list-controls,
+    .project-page-header-actions {
+        width: 100%;
+    }
+
+    .task-list-controls > button,
+    .project-page-header-actions > button {
+        flex: 1 1 140px;
+    }
+
+    .project-card {
+        padding: 16px;
+    }
+
+    .project-form-dialog,
+    .task-dialog {
+        width: calc(100% - 24px);
+        max-height: calc(100vh - 24px);
+        max-height: calc(100dvh - 24px);
+    }
+
+    .project-form-dialog .project-form,
+    .task-dialog .task-form {
+        max-height: calc(100vh - 24px);
+        max-height: calc(100dvh - 24px);
+        padding: 18px;
+    }
+
+    .project-form-actions,
+    .task-form-actions {
+        flex-wrap: wrap;
+    }
+
+    .project-form-actions button,
+    .task-form-actions button {
+        flex: 1 1 120px;
+    }
+}
+
+@media (max-width: 420px) {
+    main.page-area {
+        padding: 12px;
+    }
+
+    .task-list-table {
+        min-width: 660px;
+    }
+
+    .task-list-table th,
+    .task-list-table td {
+        padding: 10px 8px;
+        font-size: 13px;
+    }
+
+    .task-list-table td button {
+        margin-right: 4px;
+        padding: 7px 9px;
+    }
+
+    .project-card-actions button {
+        flex-basis: 100%;
+    }
+
+    .project-form-actions,
+    .task-form-actions {
+        flex-direction: column;
+    }
+
+    .project-form-actions button,
+    .task-form-actions button {
+        width: 100%;
+    }
+}

@@ -14,6 +14,7 @@ import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import ProjectPage from "./pages/ProjectPage";
 import ListPage from "./pages/ListPage";
+import { useAppState } from "./state/StateContext";
 
 // Protect application pages from users who are not logged in.
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -57,9 +58,11 @@ function NotFound() {
 
 // Keep the main application pages inside the existing layout.
 function MainApp() {
+    const { projects, isLoading } = useAppState();
+
     return (
         <ProtectedRoute>
-            <AppLayout>
+            <AppLayout projects={projects} isLoading={isLoading}>
                 <Routes>
                     <Route path="/" element={<Dashboard />} />
                     <Route path="/tasks" element={<ListPage />} />

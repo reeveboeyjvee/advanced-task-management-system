@@ -2,10 +2,16 @@ import { useState } from 'react'
 import NavLinks from './NavLinks'
 import ProjectSwitcher from './ProjectSwitcher'
 import '../../../styles/Sidebar.css'
+import type { Project } from '../../../types/project';
+
+interface SidebarProps {
+    projects: Project[];
+    isLoading: boolean;
+}
 
 // Displays the application's main navigation options.
 // Allows users to collapse and expand the sidebar.
-function Sidebar() {
+function Sidebar({ projects, isLoading }: SidebarProps) {
     const [isCollapsed, setIsCollapsed] = useState<boolean>(false)
 
     // Toggles between expanded and collapsed sidebar states.
@@ -32,7 +38,7 @@ function Sidebar() {
             </div>
 
             {/* Displays the project switcher only when the sidebar is expanded */}
-            {!isCollapsed && <ProjectSwitcher />}
+            {!isCollapsed && <ProjectSwitcher projects={projects} isLoading={isLoading} />}
 
             {/* Passes the collapsed state to the navigation component */}
             <NavLinks isCollapsed={isCollapsed} />

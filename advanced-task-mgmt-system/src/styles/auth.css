@@ -297,3 +297,23 @@
 .auth-links {
     text-align: center;
 }
+
+@media (max-width: 480px) {
+    .auth-screen {
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: 16px 12px;
+    }
+
+    .login-page,
+    .register-page,
+    .forgot-password-page,
+    .reset-password-page {
+        padding: 22px 18px;
+    }
+
+    .auth-brand {
+        margin-bottom: 20px;
+        font-size: clamp(20px, 6vw, 24px);
+    }
+}

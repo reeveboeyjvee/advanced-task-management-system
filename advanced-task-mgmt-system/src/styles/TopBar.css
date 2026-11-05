@@ -220,3 +220,28 @@
         height: 36px;
     }
 }
+
+@media (max-width: 640px) {
+    .topbar {
+        min-height: 60px;
+        padding: 0 12px;
+    }
+
+    .global-search {
+        flex: 1 1 auto;
+        min-width: 0;
+        max-width: none;
+    }
+}
+
+@media (max-width: 360px) {
+    .topbar {
+        gap: 4px;
+        padding: 0 8px;
+    }
+
+    .global-search input {
+        padding: 0 8px;
+        font-size: 12px;
+    }
+}

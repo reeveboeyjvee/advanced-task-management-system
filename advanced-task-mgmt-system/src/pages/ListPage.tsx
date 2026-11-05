@@ -142,7 +142,7 @@ export default function ListPage() {
 
     useEffect(() => {
         if (taskPendingDelete) updateDeleteMenuPosition();
-    }, [taskPendingDelete, deleteMenuPosition]);
+    }, [taskPendingDelete]);
 
     // Open the dialog in create mode without selecting an existing task
     function handleCreate() {
@@ -295,7 +295,11 @@ export default function ListPage() {
                                                 </td>
                                             )}
                                             <td>
-                                                <select value={task.priority}
+                                                <select
+                                                id={`task-priority-${task.id}`}
+                                                name={`task-priority-${task.id}`}
+                                                aria-label={`Priority for ${task.title}`}
+                                                value={task.priority}
                                                 onChange={(e) => handlePriorityChange(task, 
                                                     e.target.value as TaskPriority
                                                 )}
@@ -307,7 +311,11 @@ export default function ListPage() {
                                                 </select>
                                             </td>
                                             <td>
-                                                <select value={task.status}
+                                                <select
+                                                id={`task-status-${task.id}`}
+                                                name={`task-status-${task.id}`}
+                                                aria-label={`Status for ${task.title}`}
+                                                value={task.status}
                                                 onChange={(e) => handleStatusChange(task, 
                                                     e.target.value as TaskStatus
                                                 )}

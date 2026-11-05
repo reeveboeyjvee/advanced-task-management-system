@@ -13,20 +13,24 @@ The development process will follow these principles:
 
 ## 2. Initial Scope and MVP
 ### 2.1 Minimum Viable Product (MVP)
-The initial development stage will focus on building a functional task management application with persistent data, reliable task operations, basic organization, and a usable interface.
+The initial development stage focuses on establishing a functional task management foundation with persistent data, reliable task operations, basic project organization, and a usable interface.
 
-The MVP will include:
+The initial MVP foundation includes:
 - React, TypeScript, Vite, and React Router setup.
-- Supabase database integration and persistent task storage.
-- Core task operations: create, view, edit, duplicate, archive, and delete.
+- Supabase database integration and persistent data storage.
+- Project management, including creation, editing, archiving, and restoration.
+- Section management within projects.
+- Core task operations: create, view, edit, duplicate, archive, restore, and delete.
 - Task titles, descriptions, statuses, priorities, start dates, and due dates.
-- Basic project, section, and tag management.
-- Form validation and appropriate loading, error, and success states.
-- A List view with basic search, sorting, and filtering.
-- Overdue task indicators and basic dashboard statistics.
-- Essential automated tests for task operations, validation, and persistence.
+- Task organization through project and section assignments.
+- A basic List view with project filtering and section grouping.
+- Inline task status and priority updates.
+- Form validation and appropriate loading, error, empty, and success states.
+- Confirmation and undo safeguards for destructive operations.
 
-The MVP is considered complete when users can manage tasks, organize them into projects, save changes to the database, and retrieve the saved data after refreshing the application.
+The initial foundation is considered established when users can manage projects, sections and tasks, save changes to Supabase, retrieve persisted records and maintain correct relationships between the records after refreshing the application.
+
+Additional features, including tags, advanced search, sorting, dashboard statistics, and automated tests, will be implemented progressively in subsequent stages.
 
 ### 2.2 Subsequent Development Stages
 After the MVP is working reliably, additional features will be implemented in stages.
@@ -117,7 +121,7 @@ Begin with the essential task workflow before adding advanced functionality.
 2. Build a task list that displays records retrieved from Supabase.
 3. Implement task creation using a form.
 4. Implement task editing and saving.
-5. Implement task deletion with confirmation and appropriate dependency handling.
+5. Implement task deletion with confirmation and undo.
 6. Implement task duplication and archiving.
 7. Allow users to change task status and priority.
 8. Add loading indicators, empty states, success feedback, and error handling.
@@ -126,12 +130,68 @@ Task fields should include a title, description, status, priority, start date, d
 
 ### Step 6: Implement Task Validation
 1. Define the required and optional task fields.
-2. Learn Zod and create validation schemas for task forms.
+2. Implement reusable TypeScript validation functions for task forms.
 3. Validate required fields, supported statuses, priority values, and date constraints.
 4. Display useful validation messages near the relevant fields.
 5. Prevent invalid submissions from reaching the database.
 6. Ensure that important business rules are also enforced where necessary by the backend.
 **Completion criteria:** Invalid task data is rejected with clear feedback, and valid data can be saved successfully.
+
+### 5.1 First End-to-End Workflow — Completed
+The first end-to-end workflow was implemented to verify that the frontend, application logic, Supabase integration, and database work together correctly.
+
+The completed workflow covers:
+**Project Management**
+- Create, edit, archive, and restore projects.
+- Configure project information and dates.
+- Persist project records.
+
+**Section Management**
+- Create, edit, and delete sections.
+- Associate sections with the correct projects.
+- Preserve tasks when their assigned section is deleted.
+
+**Task Management**
+- Create, edit, duplicate, archive, restore, and delete tasks.
+- Manage task titles, descriptions, statuses, priorities, and dates.
+- Assign tasks to projects and sections.
+- Update task status and priority directly from the List view.
+
+**Database Integration**
+- Retrieve and save task, project, and section records through Supabase.
+- Maintain the correct project and section relationships.
+- Verify that changes persist after refreshing the application.
+
+**Verification**
+- Verify multiple projects and their respective sections.
+- Verify task creation and assignment.
+- Verify editing and database relationships.
+- Verify data persistence.
+- Verify section deletion without deleting associated tasks.
+- Check validation, error handling, loading and success feedback.
+- Run TypeScript checks using `npx tsc -b`.
+- Inspect browser console errors and resolve a React maximum update depth error caused by repeated state updates in `ListPage.tsx`.
+
+**Outcome:** The initial project, section, and task management workflow is implemented and manually verified. Advanced task management features and additional views remain for subsequent development stages.
+
+### 5.2 Significant Problems and Solutions
+**Issue: React Maximum Update Depth Exceeded**
+- **Problem:** The browser console displayed a React `Maximum update depth exceeded` error in `ListPage.tsx`.
+- **Cause:** A `useEffect` depended on `deleteMenuPosition`, while calling `updateDeleteMenuPosition()`, which updated that same state. This caused the effect to run repeatedly.
+- **Attempted solution:** Reviewed the affected `useEffect` and its dependencies to identify the repeated state update.
+- **Resolution:** Removed `deleteMenuPosition` from the effect's dependency array, leaving `taskPendingDelete` as its dependency.
+- **Verification:** Checked the browser console again and confirmed that the error no longer appeared.
+
+**Outcome:** The repeated state update was resolved, and the List view no longer produced the React maximum update depth error.
+
+### 5.3 Lessons Learned
+- **React state and effects:** Understand how state updates trigger re-renders and how `useEffect` dependencies affect execution.
+- **Debugging:** Investigate the cause of an error instead of only changing code until it disappears.
+- **Database relationships:** Verify that projects, sections, and tasks maintain the correct relationships when records are created, edited, or deleted.
+- **Data persistence:** Confirm that changes are saved to Supabase and remain available after refreshing the application.
+- **Incremental development:** Implement and verify one workflow at a time before moving on to more complex features.
+- **Code quality:** Use TypeScript checks and browser console inspection to identify and resolve issues during development.
+- **AI-assisted development:** Review AI suggestions, understand the proposed changes, and verify that the solution works before integrating it.
 
 ## 6. Task Organization and Business Rules
 ### Step 7: Implement Projects, Sections, and Tags
@@ -320,7 +380,7 @@ For each implementation task, follow this workflow:
 8. Refactor duplicated logic and update documentation when necessary.
 9. Record the task's completion status and proceed to the next item only when its acceptance criteria are met.
 
-New technologies, including Supabase, database relationships, and Zod, should be learned as they become necessary for implementation. Additional React hooks and libraries should be introduced when a specific requirement justifies their use.
+New technologies, including Supabase and database relationships, should be learned as they become necessary for implementation. Additional React hooks, libraries and validation tools should be introduced when a specific requirement justifies their use.
 
 The objective is to build a reliable application while developing the ability to understand, implement, debug, and maintain the code independently.
 
