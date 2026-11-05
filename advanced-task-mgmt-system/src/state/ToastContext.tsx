@@ -1,16 +1,22 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 // Available notification types.
-export type ToastType = "success" | "error" | "warning" | "info"
+export type ToastType = "success" | "error" | "warning" | "info";
+
+interface ToastAction {
+    label: string;
+    onClick: () => void;
+}
 
 interface ToastMessage {
     id: number;
     message: string;
     type: ToastType;
+    action?: ToastAction;
 }
 
 interface ToastContextType {
-    showToast: (message: string, type?: ToastType) => void;
+    showToast: (message: string, type?: ToastType, action?: ToastAction) => void;
     hideToast: () => void;
 }
 
@@ -20,27 +26,23 @@ const ToastContext = createContext<ToastContextType | null>(null);
 export function ToastProvider({ children }: { children: ReactNode }) {
     const [toast, setToast] = useState<ToastMessage | null>(null);
 
-    // Display a notification.
-    function showToast(message: string, type: ToastType = "success") {
-        setToast({
-            id: Date.now(),
-            message,
-            type
-        });
+    // Display a notification with an optional action button.
+    function showToast(message: string, type: ToastType = "success", action?: ToastAction) {
+        setToast({ id: Date.now(), message, type, action });
     }
 
-    // Remove the current notification
+    // Remove the current notification.
     function hideToast() {
         setToast(null);
     }
 
-    // Automatically dismiss the notification after 3 seconds
+    // Automatically dismiss the notification after 5 seconds.
     useEffect(() => {
         if (!toast) return;
 
         const timer = window.setTimeout(() => {
             setToast(null);
-        }, 3000);
+        }, 5000);
 
         return () => window.clearTimeout(timer);
     }, [toast]);
@@ -50,19 +52,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             {children}
             {toast && (
                 <div className="toast-container">
-                    <ToastMessageDisplay
-                        key={toast.id}
-                        message={toast.message}
-                        type={toast.type}
-                        onClose={hideToast}
-                    />
+                    <ToastMessageDisplay key={toast.id} message={toast.message} type={toast.type}
+                    actionLabel={toast.action?.label} onAction={toast.action?.onClick} onClose={hideToast} />
                 </div>
             )}
         </ToastContext.Provider>
-    )
+    );
 }
 
-// Custom hook for accessing toast functions
+// Custom hook for accessing toast functions.
 // eslint-disable-next-line react-refresh/only-export-components
 export function useToast(): ToastContextType {
     const context = useContext(ToastContext);
@@ -74,5 +72,5 @@ export function useToast(): ToastContextType {
     return context;
 }
 
-// Import the reusable Toast component
-import ToastMessageDisplay from "../components/ui/Toast"
+// Import the reusable Toast component.
+import ToastMessageDisplay from "../components/ui/Toast";

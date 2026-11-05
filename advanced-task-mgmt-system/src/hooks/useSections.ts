@@ -8,10 +8,7 @@ export function useSections() {
     const { showToast } = useToast();
 
     // Create a section and refresh the shared data
-    async function addSection(
-        section: CreateSectionInput,
-        options: { notify?: boolean } = {}
-    ): Promise<boolean> {
+    async function addSection(section: CreateSectionInput, options: { notify?: boolean } = {}): Promise<boolean> {
         try {
             await createSection(section);
             await refreshData();
@@ -25,10 +22,7 @@ export function useSections() {
     }
 
     // Update an existing section
-    async function editSection(
-        sectionId: string,
-        updates: UpdateSectionInput,
-        options: { notify?: boolean } = {}
+    async function editSection(sectionId: string, updates: UpdateSectionInput, options: { notify?: boolean } = {}
     ): Promise<boolean> {
         try {
             await updateSection(sectionId, updates);
@@ -43,10 +37,7 @@ export function useSections() {
     }
 
     // Delete a section and refresh the shared data 
-    async function removeSection(
-        sectionId: string,
-        options: { notify?: boolean } = {}
-    ): Promise<boolean> {
+    async function removeSection(sectionId: string, options: { notify?: boolean } = {}): Promise<boolean> {
         try {
             await deleteSection(sectionId);
             await refreshData();

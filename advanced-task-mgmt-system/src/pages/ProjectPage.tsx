@@ -6,7 +6,7 @@ import type { CreateProjectInput } from "../api/projectApi";
 import { useState } from "react";
 import { useSections } from "../hooks/useSections";
 import { useToast } from "../state/ToastContext";
-import { useSearchParams } from "react-router";
+import { useSearchParams, useNavigate } from "react-router";
 
 function formatProjectDate(date: string | null): string {
     if (!date) return "N/A";
@@ -20,6 +20,7 @@ function formatProjectDate(date: string | null): string {
 export default function ProjectPage() {
     // Store the selected project view in the URL so reloads and shared links keep it.
     const [searchParams, setSearchParams] = useSearchParams();
+    const navigate = useNavigate();
     const { projects, archivedProjects, sections, isLoading, error, refreshData } = useAppState();
     const { addProject, editProject, removeProject, restoreExistingProject } = useProjects();
     const { addSection, editSection, removeSection } = useSections();
@@ -42,7 +43,7 @@ export default function ProjectPage() {
         });
     }
 
-    // Handle creating or updating a project
+    // Handle creating or updating a project.
     async function handleFormSubmit(projectData: CreateProjectInput, 
         sectionNames: string[]): Promise<string[] | null> {
         const isCreatingProject = editingProject === null;
@@ -55,11 +56,11 @@ export default function ProjectPage() {
         }   
 
         if (!savedProject) {
-            showToast("Unable to save the project. Please try again.", "error");
+            showToast(`Unable to save "${projectData.name}". Please try again.`, "error");
             return null;
         }
 
-        // Keep the saved project selected if section creation needs to be retried
+        // Keep the saved project selected if section creation needs to be retried.
         if (!editingProject) setEditingProject(savedProject);
 
         const existingSections = sections.filter(
@@ -137,12 +138,14 @@ export default function ProjectPage() {
         if (failedSectionNames.length === 0) {
             setShowForm(false);
             setEditingProject(null);
-            showToast(isCreatingProject ? "Project created successfully." : "Project changes saved successfully.",
+            showToast(isCreatingProject
+                ? `"${savedProject.name}" created successfully.`
+                : `"${savedProject.name}" changes saved successfully.`,
                 "success"
             );
         } else {
             showToast(
-                "Project saved, but some section changes failed. Please review the form.",
+                `"${savedProject.name}" saved, but some section changes failed. Please review the form.`,
                 "warning"
             );
         }
@@ -150,40 +153,26 @@ export default function ProjectPage() {
         return failedSectionNames;
     }
 
-    // Open the form for creating a project
+    // Open the form for creating a project.
     function handleCreate() {
         setEditingProject(null);
         setShowForm(true);
     }
 
-    // Open the form with existing project information
+    // Open the form with existing project information.
     function handleEdit(project: Project) {
         setEditingProject(project);
         setShowForm(true);
     }
 
-    // Confirm before archiving a project
+    // Confirm before archiving a project.
     async function handleArchive(project: Project) {
-        const confirmed = window.confirm(
-            `Are you sure you want to archive "${project.name}"?\n\n` +
-            "The project will be removed from active projects, but its " +
-            "sections and tasks will be preserved."
-        );
-
-        if (confirmed) {
-            await removeProject(project.id);
-        }
+        await removeProject(project.id, { refresh: false });
     }
 
     // Confirm before restoring an archived project.
     async function handleRestore(project: Project) {
-        const confirmed = window.confirm(
-            `Are you sure you want to restore "${project.name}"?`
-        );
-
-        if (confirmed) {
-            await restoreExistingProject(project.id);
-        }
+        await restoreExistingProject(project.id, { refresh: false });
     }
 
     // Close the project form
@@ -278,9 +267,7 @@ export default function ProjectPage() {
                                     ) : (
                                         <ul>
                                             {projectSections.map((section) => (
-                                                <li key={section.id}>
-                                                    {section.name}
-                                                </li>
+                                                <li key={section.id}>{section.name}</li>
                                             ))}
                                         </ul>
                                     )}
@@ -291,6 +278,9 @@ export default function ProjectPage() {
                                         <button onClick={() => handleRestore(project)}>Restore</button>
                                     ) : (
                                         <div>
+                                            <button onClick={() => navigate(`/tasks?projectId=${project.id}`)}>
+                                                View Tasks
+                                            </button>
                                             <button onClick={() => handleEdit(project)}>Edit</button>
                                             <button onClick={() => handleArchive(project)}>Archive</button>
                                         </div>

@@ -39,25 +39,31 @@ export async function updateProject(projectId: string, updates: UpdateProjectInp
 }
 
 // Archive an existing project using its ID.
-export async function archiveProject(projectId: string): Promise<void> {
-    const { error } = await supabase
+export async function archiveProject(projectId: string): Promise<Project> {
+    const { data, error } = await supabase
         .from("projects")
         .update({ archived_at: new Date().toISOString() })
         .eq("id", projectId)
-        .is("archived_at", null);
+        .is("archived_at", null)
+        .select("*")
+        .single();
 
     // Handle database errors.
     if (error) throw error;
+    return data as Project;
 }
 
 // Restore an archived project using its ID.
-export async function restoreProject(projectId: string): Promise<void> {
-    const { error } = await supabase
+export async function restoreProject(projectId: string): Promise<Project> {
+    const { data, error } = await supabase
         .from("projects")
         .update({ archived_at: null })
         .eq("id", projectId)
-        .not("archived_at", "is", null);
+        .not("archived_at", "is", null)
+        .select("*")
+        .single();
 
     // Handle database errors.
     if (error) throw error;
+    return data as Project;
 }

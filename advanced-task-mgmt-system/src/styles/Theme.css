@@ -14,6 +14,8 @@
     --sidebar-active-text: #3730A3;
     --primary-button-bg: #3730A3;
     --primary-button-text: #FFFFFF;
+    --accent: #4338CA;
+    --accent-bg: #E0E7FF;
 }
 
 /* ========================================
@@ -32,4 +34,6 @@
     --sidebar-active-text: #C7B9FF;
     --primary-button-bg: #C7B9FF;
     --primary-button-text: #17181D;
+    --accent: #C7B9FF;
+    --accent-bg: #39334F;
 }

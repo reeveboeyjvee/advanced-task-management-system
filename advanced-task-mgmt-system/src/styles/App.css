@@ -334,15 +334,21 @@ body,
     flex-wrap: wrap;
     gap: 10px;
     margin-top: 20px;
+    min-width: 0;
 }
 
 .project-card-actions > div {
     display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
     gap: 8px;
+    min-width: 0;
 }
 
 .project-card-actions button {
-    padding: 11px 18px;
+    flex: 1 1 100px;
+    min-width: 0;
+    padding: 11px 8px;
     border: 1px solid var(--border-color);
     border-radius: 12px;
     background: transparent;
@@ -560,6 +566,13 @@ body,
     color: var(--text-secondary);
 }
 
+.task-list-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
 .list-page-header button,
 .project-page-header button,
 .list-page-empty button {
@@ -582,10 +595,14 @@ body,
 
 /* Task table container allows horizontal scrolling on smaller screens */
 .task-list-container {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
     width: 100%;
-    overflow-x: auto;
+    min-width: 0;
+    /* overflow-x: auto;
     border: 1px solid var(--border-color, #cccccc);
-    border-radius: 10px;
+    border-radius: 10px; */
 }
 
 .task-list-table {
@@ -631,7 +648,7 @@ body,
 .task-list-table td button {
     margin-right: 8px;
     padding: 8px 12px;
-    border: 1px solid var(--border-color);
+    border: 2.5px solid var(--border-color);
     border-radius: 8px;
     background-color: transparent;
     color: var(--text-primary);
@@ -642,6 +659,51 @@ body,
 
 .task-list-table td button:hover {
     background-color: var(--hover-bg);
+}
+
+.task-list-table td.task-actions-cell {
+    position: relative;
+    white-space: nowrap;
+}
+
+.task-delete-menu {
+    width: min(180px, calc(100vw - 16px));
+    padding: 6px;
+}
+
+.task-delete-menu .dropdown-item {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 11px 12px;
+    border: none;
+    border-radius: 6px;
+    background-color: transparent;
+    color: var(--text-primary);
+    text-align: left;
+    font-size: 14px;
+    font-weight: 400;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.task-delete-menu .dropdown-item:hover {
+    background-color: var(--hover-bg);
+    color: var(--sidebar-active-text);
+}
+
+.task-delete-menu .dropdown-item.delete-menu-confirm {
+    color: #b42318;
+}
+
+[data-theme="dark"] .task-delete-menu .dropdown-item.delete-menu-confirm {
+    color: #ffaaa3;
+}
+
+.task-delete-menu .dropdown-item:focus-visible,
+.task-list-table td .task-delete-trigger:focus-visible {
+    outline: 2px solid var(--sidebar-active-text);
+    outline-offset: 2px;
 }
 
 /* Empty, loading and error states */
@@ -806,4 +868,34 @@ body,
     .task-form-actions button {
         width: 100%;
     }
+}
+
+/* Individual section group containing its heading and task table */
+.task-section-group {
+    width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    border: 1px solid var(--border-color, #cccccc);
+    border-radius: 10px;
+    background-color: var(--surface-bg);
+}
+
+.task-section-content {
+    display: inline-block;
+    width: max-content;
+    min-width: 100%;
+    vertical-align: top;
+}
+
+/* Section heading and task count */
+.task-section-header {
+    display: block;
+    width: 100%;
+    padding: 16px;
+    border-bottom: 1px solid var(--border-color, #cccccc);
+    background-color: var(--accent-bg);
+    color: var(--accent);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.4;
 }

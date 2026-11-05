@@ -20,6 +20,7 @@ interface StateContextType {
     // `dispatch` is a trigger state updates by sending an "action" to a state management system
     dispatch: Dispatch<TaskAction>; 
     refreshData: () => Promise<void>;
+    updateProjectArchiveState: (project: Project) => void;
 }
 
 const StateContext = createContext<StateContextType | null>(null);
@@ -94,7 +95,7 @@ export function StateProvider({children}: {children: ReactNode}) {
                 // Send an action to the TaskReducer to update the shared task state
                 dispatch({
                     // SET_TASKS tells the reducer to replace the existing task with the tasks retrieved from 
-                    // Supabase
+                    // Supabase.
                     type:"SET_TASKS",
 
                     // Use the retrieved task data as the payload.
@@ -111,7 +112,7 @@ export function StateProvider({children}: {children: ReactNode}) {
                 setSections(sectionResult);
             }
         } catch (error) {
-            // Ignore errors from outdated requests
+            // Ignore errors from outdated requests.
             if (currentRequest === requestId.current) {
                 // Display the error in the browser console to help with debugging.
                 console.error("Unable to load application data:", error);
@@ -122,7 +123,7 @@ export function StateProvider({children}: {children: ReactNode}) {
                 setError(error instanceof Error ? error.message : "Unable to load tasks, projects and sections.");
             }
         }finally{
-            // Only the latest request should control the loading state
+            // Only the latest request should control the loading state.
             if (currentRequest === requestId.current) {
                 // Stop the loading state regardless of whether the queries succeeded or failed.
                 // This allows the application to stop displaying its loading indicator.
@@ -131,7 +132,27 @@ export function StateProvider({children}: {children: ReactNode}) {
         }
     }, [user]);
 
-    // Load data when authentication finishes or the user changes
+    const updateProjectArchiveState = useCallback((archivedProject: Project) => {
+        if (archivedProject.archived_at === null) {
+            setArchivedProjects((currentProjects) =>
+                currentProjects.filter((project) => project.id !== archivedProject.id)
+            );
+            setProjects((currentProjects) => [
+                ...currentProjects.filter((project) => project.id !== archivedProject.id),
+                archivedProject
+            ]);
+        } else {
+            setProjects((currentProjects) =>
+                currentProjects.filter((project) => project.id !== archivedProject.id)
+            );
+            setArchivedProjects((currentProjects) => [
+                ...currentProjects.filter((project) => project.id !== archivedProject.id),
+                archivedProject
+            ]);
+        }
+    }, []);
+
+    // Load data when authentication finishes or the user changes.
     useEffect(() => {
         // Wait until authentication checking is complete before loading user data.
         // If authentication is still loading, exit this effect for now.
@@ -145,12 +166,12 @@ export function StateProvider({children}: {children: ReactNode}) {
             requestId.current++;
         };
 
-    // Run this effect again when the user or authentication loading state changes
+    // Run this effect again when the user or authentication loading state changes.
     }, [authLoading, refreshData]);
 
     return (
         <StateContext.Provider value={{tasks,projects,archivedProjects,sections,
-        isLoading,error,dispatch,refreshData}}>
+        isLoading,error,dispatch,refreshData,updateProjectArchiveState}}>
             {children}
         </StateContext.Provider>
     )

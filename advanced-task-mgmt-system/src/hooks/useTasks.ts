@@ -1,11 +1,15 @@
-import { createTask, updateTask, deleteTask } from "../api/taskApi";
+import { createTask, updateTask, deleteTask, restoreTask, 
+    duplicateTask as duplicateTaskApi,
+    archiveTask as archiveTaskApi,
+    restoreArchivedTask as restoreArchivedTaskApi } from "../api/taskApi";
 import type { CreateTaskInput, UpdateTaskInput } from "../api/taskApi";
+import type { Task } from "../types/task";
 import { useAppState } from "../state/StateContext";
 import { useToast } from "../state/ToastContext";
 
 export function useTasks() {
     // Get the function used to reload shared task and project data after database changes
-    const { refreshData } = useAppState();
+    const { tasks, refreshData, dispatch } = useAppState();
 
     // Get the function used to display success and error messages to the user
     const { showToast } = useToast();
@@ -14,68 +18,150 @@ export function useTasks() {
     async function addTask(task: CreateTaskInput): Promise<boolean> {
         try {
             // Send the new task details to Supabase through the API function
-            await createTask(task);
+            const createdTask = await createTask(task);
 
             // Reload shared data so the newly created task appears in the application
             await refreshData();
 
             // Show a success message and return true to indicate the operation worked
-            showToast("Task created successfully.", "success");
+            showToast(`"${createdTask.title}" created successfully.`, "success");
             return true;
         } catch (error) {
             // Log the actual error in the browser console to help with debugging
             console.error("Unable to create task:", error);
 
             // Show an error message and return false if the operation fails
-            showToast("Failed to create task.", "error");
+            showToast(`Failed to create "${task.title}".`, "error");
             return false;
         }
     }
 
     // Update an existing task by using its ID and the fields that need to change
-    async function editTask(taskId: string, updates: UpdateTaskInput): Promise<boolean> {
+    async function editTask(taskId: string, updates: UpdateTaskInput, options: { refresh?: boolean } = {}): 
+    Promise<boolean> {
+        const currentTask = tasks.find((task) => task.id === taskId);
+        const taskTitle = updates.title ?? currentTask?.title ?? "Task";
+
         try {
             // Send the task ID and updated information to the API
-            await updateTask(taskId, updates);
+            const updatedTask = await updateTask(taskId, updates);
 
-            // Reload shared data so the latest task information is displayed
-            await refreshData();
+            if (options.refresh === false) {
+                dispatch({ type: "UPDATE_TASK", payload: updatedTask });
+            } else {
+                // Reload shared data so the latest task information is displayed
+                await refreshData();
+            }
 
             // Inform the user that the task was updated successfully
-            showToast("Task updated successfully.", "success");
+            showToast(`"${updatedTask.title}" updated successfully.`, "success");
             return true;
         } catch (error) {
             // Log the error to help identify why the update failed
             console.error("Unable to update task:", error);
 
             // Inform the user that the task could not be updated
-            showToast("Failed to update task.", "error");
+            showToast(`Failed to update "${taskTitle}".`, "error");
             return false;
         }
     }
 
-    // Soft-delete a task by setting its deleted_at timestamp instead of permanently removing it
-    async function removeTask(taskId: string): Promise<boolean> {
+    // Restore a soft-deleted task when the user clicks Undo.
+    async function undoDeleteTask(taskId: string): Promise<void> {
         try {
-            // Send the task ID to the API to perform the soft delete
-            await deleteTask(taskId);
+            // Restore the original task record in Supabase.
+            const restoredTask = await restoreTask(taskId);
+            dispatch({ type: "RESTORE_TASK", payload: restoredTask });
 
-            // Reload shared data so the deleted task no longer appears in the task list
-            await refreshData();
+            showToast(`"${restoredTask.title}" restored successfully.`, "success");
+        } catch (error) {
+            console.error("Unable to restore task:", error);
+            showToast(`Failed to restore "${tasks.find((task) => task.id === taskId)?.title 
+                ?? "task"}".`, "error");
+        }
+    }
 
-            // Inform the user that the task was deleted successfully
-            showToast("Task deleted successfully.", "success");
+    // Duplicate an existing task with a new database record.
+    async function duplicateTask(task: Task): Promise<boolean> {
+        try {
+            // Create a separate task using the original task's details.
+            const duplicatedTask = await duplicateTaskApi(task);
+            dispatch({ type: "PREPEND_TASK", payload: duplicatedTask });
+
+            showToast(`"${duplicatedTask.title}" duplicated successfully.`, "success");
             return true;
         } catch (error) {
-            // Log the error to help investigate why the deletion failed
-            console.error("Unable to delete task:", error);
+            console.error("Unable to duplicate task:", error);
+            showToast(`Failed to duplicate "${task.title}".`, "error");
+            return false;
+        }
+    }
 
-            // Inform the user that the task could not be deleted
-            showToast("Failed to delete task.", "error");
+    // Archive a task and provide an option to undo the action.
+    async function archiveTask(taskId: string): Promise<boolean> {
+        try {
+            const archivedTask = await archiveTaskApi(taskId);
+            dispatch({ type: "UPDATE_TASK", payload: archivedTask });
+
+            showToast(`"${archivedTask.title}" archived.`, "success", {
+                label: "Undo",
+                onClick: () => {
+                    void restoreArchivedTask(taskId);
+                }
+            });
+
+            return true;
+        } catch (error) {
+            console.error("Unable to archive task:", error);
+            showToast(`Failed to archive "${tasks.find((task) => task.id === taskId)?.title 
+                ?? "task"}".`, "error");
+            return false;
+        }
+    }
+
+    // Restore a previously archived task.
+    async function restoreArchivedTask(taskId: string): Promise<boolean> {
+        try {
+            // Reset archived_at in Supabase.
+            const restoredTask = await restoreArchivedTaskApi(taskId);
+            dispatch({ type: "UPDATE_TASK", payload: restoredTask });
+
+            showToast(`"${restoredTask.title}" restored successfully.`, "success");
+            return true;
+        } catch (error) {
+            console.error("Unable to restore archived task:", error);
+            showToast(`Failed to restore "${tasks.find((task) => task.id === taskId)?.title 
+                ?? "task"}".`, "error");
+            return false;
+        }
+    }
+
+    // Soft-delete a task and provide an Undo option.
+    async function removeTask(taskId: string): Promise<boolean> {
+        try {
+            // Record the deletion timestamp in Supabase.
+            const deletedTask = await deleteTask(taskId);
+
+            // Remove the deleted task from the current shared state.
+            dispatch({ type: "DELETE_TASK", payload: taskId });
+
+            // Allow the user to restore the task from the notification.
+            showToast(`"${deletedTask.title}" deleted.`, "success", {
+                label: "Undo",
+                onClick: () => {
+                    void undoDeleteTask(taskId);
+                }
+            });
+
+            return true;
+        } catch (error) {
+            console.error("Unable to delete task:", error);
+            showToast(`Failed to delete "${tasks.find((task) => task.id === taskId)?.title 
+                ?? "task"}".`, "error");
             return false;
         }
     }
 
     // Make these task operations available to components that use this custom hook
-    return { addTask, editTask, removeTask }
+    return { addTask, editTask, removeTask, duplicateTask, archiveTask, restoreArchivedTask }
 }
