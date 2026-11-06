@@ -9,6 +9,7 @@ const {
     deleteTaskMock,
     dispatchMock,
     duplicateTaskApi,
+    getRecurringOccurrenceMock,
     refreshDataMock,
     restoreArchivedTaskApi,
     restoreTaskMock,
@@ -29,6 +30,7 @@ const {
     updateTaskMock: vi.fn(),
     useAppStateMock: vi.fn(),
     useToastMock: vi.fn(),
+    getRecurringOccurrenceMock: vi.fn(),
 }));
 
 vi.mock('../api/taskApi', () => ({
@@ -39,6 +41,8 @@ vi.mock('../api/taskApi', () => ({
     restoreArchivedTask: restoreArchivedTaskApi,
     restoreTask: restoreTaskMock,
     updateTask: updateTaskMock,
+    getRecurringOccurrence: getRecurringOccurrenceMock,
+    
 }));
 
 vi.mock('../state/StateContext', () => ({
@@ -55,6 +59,7 @@ const task: Task = {
     section_id: null,
     parent_task_id: null,
     assignee_id: null,
+    recurrence_source_id: null,
     title: 'Test task',
     description: null,
     priority: 'Medium',

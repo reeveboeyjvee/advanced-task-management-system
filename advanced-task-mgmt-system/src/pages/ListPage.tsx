@@ -7,8 +7,10 @@ import { useTasks } from '../hooks/useTasks';
 import TaskDialog from '../components/tasks/TaskDialog';
 import { getUsers } from '../api/userApi';
 import type { UserProfile } from '../types/user';
+import { isTaskOverdue } from '../logic/taskFilters';
 
-// Display dates in a readable format without changing the date stored in the database
+// Database date-only values are parsed with an explicit local midnight so formatting
+// them for display does not shift the calendar day because of a UTC timezone offset.
 function formatDate(date: string | null): string {
     if (!date) return 'Not set';
 
@@ -16,26 +18,30 @@ function formatDate(date: string | null): string {
 }
 
 export default function ListPage() {
+    // Read the optional project filter from the URL. This lets users bookmark or
+    // share a link that opens the task list for one project.
     const [searchParams] = useSearchParams();
     const projectId = searchParams.get('projectId');
 
-    // Retrieve shared tasks, projects and loading information from StateContext
+    // StateProvider owns the loaded data. This page reads that shared React state
+    // instead of making its own task and project database requests.
     const { tasks, projects, sections, isLoading, error } = useAppState();
 
-    // Get the task operation used to delete tasks from Supabase
+    // These operations perform database work and keep shared task state in sync.
     const { editTask, removeTask, duplicateTask, archiveTask, restoreArchivedTask } = useTasks();
 
-    // Control whether the task dialog is displayed and which task is being edited
+    // The dialog is shared for create and edit: a null selected task means create mode.
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [selectedTask, setSelectedTask] = useState<Task | null>(null);
 
-    // Track whether the user is viewing active or archived tasks.
+    // This is local view state; changing it switches which already-loaded tasks are shown.
     const [showArchivedTasks, setShowArchivedTasks] = useState(false);
 
-    // Track which task is currently being updated independently
+    // A Set supports quick membership checks and lets separate task rows save independently.
     const [savingTaskIds, setSavingTaskIds] = useState<Set<string>>(() => new Set());
 
-    // Track which task's delete confirmation menu is open.
+    // Only one delete confirmation menu can be open at a time. Its trigger and menu
+    // refs are also used to position it and detect clicks outside either element.
     const [taskPendingDelete, setTaskPendingDelete] = useState<string | null>(null);
     const [deleteMenuPosition, setDeleteMenuPosition] = useState<{
         top: number;
@@ -44,36 +50,38 @@ export default function ListPage() {
     const deleteTriggerRef = useRef<HTMLButtonElement | null>(null);
     const deleteMenuRef = useRef<HTMLDivElement | null>(null);
 
-    // Store registered user profiles for displaying task assignees.
+    // Assignee IDs are stored on tasks, so fetch profiles to turn those IDs into names.
     const [users, setUsers] = useState<UserProfile[]>([]);
     const [isLoadingUsers, setIsLoadingUsers] = useState<boolean>(true);
     const [userLoadError, setUserLoadError] = useState<string | null>(null);
 
-    // Create a lookup map so each task can display its project name using project_id
+    // Maps avoid repeatedly scanning the full projects array for every rendered task.
     const projectNames = useMemo(() => {
         return new Map(projects.map((project) => [project.id, project.name]));
     }, [projects]);
 
-    // Match each user ID with their name for displaying task assignees.
+    // Build the same kind of lookup for task assignee labels.
     const userNames = useMemo(() => {
         return new Map(users.map((user) => [user.id, user.name]));
     }, [users]);
 
-    // Show active tasks from the selected project, or all projects when no project is selected.
+    // Derive visible active tasks from shared state. Filtering here does not mutate
+    // the original tasks array and recalculates only when its inputs change.
     const activeTasks = useMemo(() => {
         return tasks.filter(
             (task) => task.archived_at === null && (!projectId || task.project_id === projectId),
         );
     }, [tasks, projectId]);
 
-    // Show archived tasks from the selected project, or all projects when no project is selected.
+    // Keep archived tasks separate so the Active/Archived switch can reuse the same data.
     const archivedTasks = useMemo(() => {
         return tasks.filter(
             (task) => task.archived_at !== null && (!projectId || task.project_id === projectId),
         );
     }, [tasks, projectId]);
 
-    // Group active tasks by their assigned section.
+    // Group the currently selected active/archived list by section. A section ID lookup
+    // makes each task's section easy to find, while the Map collects tasks per group.
     const groupedTasks = useMemo(() => {
         const sectionMap = new Map(sections.map((section) => [section.id, section]));
         const groups = new Map<
@@ -83,6 +91,8 @@ export default function ListPage() {
 
         for (const task of showArchivedTasks ? archivedTasks : activeTasks) {
             const section = task.section_id ? sectionMap.get(task.section_id) : undefined;
+            // Normalize section names for the grouping key; tasks without a valid section
+            // are collected into one final "No Section" group.
             const groupId = section ? section.name.trim().toLowerCase() : 'no-section';
 
             let group = groups.get(groupId);
@@ -99,7 +109,8 @@ export default function ListPage() {
             group.tasks.push(task);
         }
 
-        // Keep sections in their configured order and show No Section last.
+        // Sort groups by their configured section position; the large fallback position
+        // naturally puts tasks without sections after configured sections.
         return Array.from(groups.values()).sort(
             (a, b) => a.position - b.position || a.name.localeCompare(b.name),
         );
@@ -109,6 +120,8 @@ export default function ListPage() {
         const trigger = deleteTriggerRef.current;
         if (!trigger) return;
 
+        // Measure the trigger and menu in viewport coordinates because the menu is
+        // rendered in a portal with fixed positioning.
         const triggerRect = trigger.getBoundingClientRect();
         const menuWidth = 180;
         const menuHeight = deleteMenuRef.current?.offsetHeight ?? 88;
@@ -119,6 +132,7 @@ export default function ListPage() {
             Math.min(triggerRect.right - menuWidth, window.innerWidth - menuWidth - edgePadding),
         );
         const belowTop = triggerRect.bottom + gap;
+        // Prefer opening below the button, but flip above it when there is not enough room.
         const top =
             belowTop + menuHeight <= window.innerHeight - edgePadding
                 ? belowTop
@@ -130,6 +144,7 @@ export default function ListPage() {
     useEffect(() => {
         if (!taskPendingDelete) return;
 
+        // Close the menu if a click happens outside both the menu and its trigger.
         function handleOutsideClick(event: MouseEvent) {
             const target = event.target;
             if (
@@ -145,12 +160,14 @@ export default function ListPage() {
             if (event.key === 'Escape') setTaskPendingDelete(null);
         }
 
+        // Keep the popup aligned while its trigger moves due to scrolling or resizing.
         updateDeleteMenuPosition();
         window.addEventListener('resize', updateDeleteMenuPosition);
         window.addEventListener('scroll', updateDeleteMenuPosition, true);
         document.addEventListener('mousedown', handleOutsideClick);
         document.addEventListener('keydown', handleEscape);
 
+        // Remove global listeners when the menu closes or this effect is replaced.
         return () => {
             window.removeEventListener('resize', updateDeleteMenuPosition);
             window.removeEventListener('scroll', updateDeleteMenuPosition, true);
@@ -160,10 +177,12 @@ export default function ListPage() {
     }, [taskPendingDelete]);
 
     useEffect(() => {
+        // When the menu is opened, calculate a position immediately for its first render.
         if (taskPendingDelete) updateDeleteMenuPosition();
     }, [taskPendingDelete]);
 
-    // Retrieve registered users when the ListPage loads.
+    // Load user profiles once when this page mounts. The active flag prevents a late
+    // network response from updating state after the page has unmounted.
     useEffect(() => {
         let isActive = true;
         async function loadUsers() {
@@ -186,55 +205,59 @@ export default function ListPage() {
         loadUsers();
         return () => {
             isActive = false;
-        }
+        };
     }, []);
 
-    // Open the dialog in create mode without selecting an existing task
+    // A null selected task tells TaskDialog/TaskForm to show an empty create form.
     function handleCreate() {
         setSelectedTask(null);
         setIsDialogOpen(true);
     }
 
-    // Open the dialog with the selected task's existing information for editing
+    // Passing the chosen task lets the same dialog populate its fields for editing.
     function handleEdit(task: Task) {
         setSelectedTask(task);
         setIsDialogOpen(true);
     }
 
-    // Close the dialog and clear the selected task before the next operation
+    // Clear both pieces of dialog state so the next open starts in the right mode.
     function handleClose() {
         setIsDialogOpen(false);
         setSelectedTask(null);
     }
 
-    // Delete the task after the user confirms in its row menu.
+    // Deletion is deliberately delayed until the confirmation menu is used.
+    // removeTask persists a soft delete, updates shared state, and reports the result.
     async function handleDelete(task: Task) {
         const deleted = await removeTask(task.id);
         if (deleted) setTaskPendingDelete(null);
     }
 
-    // Duplicate the selected task.
+    // Delegate duplication to the task hook; it creates a separate database record.
     async function handleDuplicate(task: Task) {
         await duplicateTask(task);
     }
 
-    // Archive the selected task after confirmation.
+    // Archiving keeps the record but removes it from the active task view.
     async function handleArchive(task: Task) {
         await archiveTask(task.id);
     }
 
-    // Restore an archived task to the active task list.
+    // Restore reverses the archive state so the task appears in the active view again.
     async function handleRestore(task: Task) {
         await restoreArchivedTask(task.id);
     }
 
-    // Save a new priority immediately and prevent overlapping updates
+    // Save inline priority changes immediately. Ignore unchanged values and block a
+    // second update to the same task while the first request is still in flight.
     async function handlePriorityChange(task: Task, priority: TaskPriority) {
         if (priority === task.priority || savingTaskIds.has(task.id)) return;
         setSavingTaskIds((previous) => new Set(previous).add(task.id));
         try {
+            // `refresh: false` updates one task in shared state instead of refetching all data.
             await editTask(task.id, { priority }, { refresh: false });
         } finally {
+            // Always clear the in-flight marker, including when the save fails.
             setSavingTaskIds((previous) => {
                 const updated = new Set(previous);
                 updated.delete(task.id);
@@ -243,7 +266,7 @@ export default function ListPage() {
         }
     }
 
-    // Save a new status immediately and prevent overlapping updates
+    // Status changes follow the same inline-save pattern as priority changes.
     async function handleStatusChange(task: Task, status: TaskStatus) {
         if (status === task.status || savingTaskIds.has(task.id)) return;
         setSavingTaskIds((previous) => new Set(previous).add(task.id));
@@ -258,7 +281,7 @@ export default function ListPage() {
         }
     }
 
-    // Display a loading message while the application retrieves task data
+    // Avoid rendering an incomplete list until StateProvider finishes its initial load.
     if (isLoading) {
         return <div className="list-page-loading">Loading tasks...</div>;
     }
@@ -275,6 +298,8 @@ export default function ListPage() {
                     </p>
                 </div>
                 <div className="task-list-controls">
+                    {/* These controls only switch the displayed subset; the source tasks
+                        remain in shared state and are not fetched again. */}
                     {showArchivedTasks && (
                         <button
                             type="button"
@@ -307,14 +332,14 @@ export default function ListPage() {
                 </div>
             </header>
 
-            {/* Display an error if the application cannot retrieve its shared data */}
+            {/* Keep the page visible and show a useful message if shared-data loading failed. */}
             {error && (
                 <p className="list-page-error" role="alert">
                     Unable to load tasks: {error}
                 </p>
             )}
 
-            {/* Display an empty state when there are no active tasks */}
+            {/* Show a helpful empty state instead of an empty table. */}
             {(showArchivedTasks ? archivedTasks : activeTasks).length === 0 ? (
                 <div className="list-page-empty">
                     <p>{showArchivedTasks ? 'No archived tasks found.' : 'No tasks found.'}</p>
@@ -326,6 +351,7 @@ export default function ListPage() {
                 </div>
             ) : (
                 <div className="task-list-container">
+                    {/* Each section group gets its own heading and table. */}
                     {groupedTasks.map((group) => (
                         <section className="task-section-group" key={group.id}>
                             <div className="task-section-content">
@@ -349,6 +375,7 @@ export default function ListPage() {
                                         {group.tasks.map((task) => (
                                             <tr key={task.id}>
                                                 <td>
+                                                    {/* Lookups convert foreign-key IDs to readable labels. */}
                                                     <strong>{task.title}</strong>
                                                     {task.description && <p>{task.description}</p>}
                                                 </td>
@@ -361,6 +388,8 @@ export default function ListPage() {
                                                     </td>
                                                 )}
                                                 <td>
+                                                    {/* Controlled inputs reflect shared state. Successful saves
+                                                        dispatch updated records, which changes these values. */}
                                                     <select
                                                         id={`task-priority-${task.id}`}
                                                         name={`task-priority-${task.id}`}
@@ -410,17 +439,36 @@ export default function ListPage() {
                                                     </select>
                                                 </td>
                                                 <td>
+                                                    {/* Show a clear loading/failure state until assignee profiles
+                                                        are ready; never present a missing name as a valid one. */}
                                                     {isLoadingUsers
                                                         ? 'Loading...'
                                                         : userLoadError
-                                                        ? 'Unable to load users'
-                                                        : task.assignee_id
-                                                            ? userNames.get(task.assignee_id) ?? 'Unknown user'
+                                                          ? 'Unable to load users'
+                                                          : task.assignee_id
+                                                            ? (userNames.get(task.assignee_id) ??
+                                                              'Unknown user')
                                                             : 'Unassigned'}
                                                 </td>
                                                 <td>{formatDate(task.start_date)}</td>
-                                                <td>{formatDate(task.due_date)}</td>
+                                                <td>
+                                                    {/* Highlight overdue due dates using the shared date rule. */}
+                                                    {isTaskOverdue(task) ? (
+                                                        <span
+                                                            style={{
+                                                                color: '#dc2626',
+                                                                fontWeight: 600,
+                                                            }}
+                                                        >
+                                                            {formatDate(task.due_date)}
+                                                        </span>
+                                                    ) : (
+                                                        formatDate(task.due_date)
+                                                    )}
+                                                </td>
                                                 <td className="task-actions-cell">
+                                                    {/* Archived tasks can only be restored. Active tasks expose
+                                                        edit, duplicate, archive, and confirmed-delete actions. */}
                                                     {showArchivedTasks ? (
                                                         <button
                                                             type="button"
@@ -495,8 +543,10 @@ export default function ListPage() {
             )}
             {taskPendingDelete &&
                 deleteMenuPosition &&
+                // Do not render confirmation for a task that is no longer in the active list.
                 activeTasks.some((task) => task.id === taskPendingDelete) &&
                 createPortal(
+                    // A portal avoids clipping the popup inside the horizontally scrolling table.
                     <div
                         id={`delete-menu-${taskPendingDelete}`}
                         ref={deleteMenuRef}
@@ -517,6 +567,8 @@ export default function ListPage() {
                             type="button"
                             className="dropdown-item delete-menu-confirm"
                             onClick={() => {
+                                // Resolve the current task from state at click time; only invoke
+                                // deletion if it still exists in the active list.
                                 const task = activeTasks.find(
                                     (activeTask) => activeTask.id === taskPendingDelete,
                                 );
@@ -533,8 +585,8 @@ export default function ListPage() {
                             Cancel
                         </button>
                     </div>,
-                    document.body
+                    document.body,
                 )}
         </div>
-    )
+    );
 }

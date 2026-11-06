@@ -1,16 +1,11 @@
-import {
-    createTask,
-    updateTask,
-    deleteTask,
-    restoreTask,
-    duplicateTask as duplicateTaskApi,
-    archiveTask as archiveTaskApi,
-    restoreArchivedTask as restoreArchivedTaskApi,
-} from '../api/taskApi';
+import { createTask, updateTask, deleteTask, restoreTask, duplicateTask as duplicateTaskApi,
+    archiveTask as archiveTaskApi, restoreArchivedTask as restoreArchivedTaskApi, 
+    getRecurringOccurrence } from '../api/taskApi';
 import type { CreateTaskInput, UpdateTaskInput } from '../api/taskApi';
 import type { Task } from '../types/task';
 import { useAppState } from '../state/StateContext';
 import { useToast } from '../state/ToastContext';
+import { getNextRecurrenceDate } from '../logic/recurrenceRules';
 
 export function useTasks() {
     // Get the function used to reload shared task and project data after database changes
@@ -42,10 +37,7 @@ export function useTasks() {
     }
 
     // Update an existing task by using its ID and the fields that need to change
-    async function editTask(
-        taskId: string,
-        updates: UpdateTaskInput,
-        options: { refresh?: boolean } = {},
+    async function editTask(taskId: string, updates: UpdateTaskInput, options: { refresh?: boolean } = {}
     ): Promise<boolean> {
         const currentTask = tasks.find((task) => task.id === taskId);
         const taskTitle = updates.title ?? currentTask?.title ?? 'Task';
@@ -53,6 +45,40 @@ export function useTasks() {
         try {
             // Send the task ID and updated information to the API
             const updatedTask = await updateTask(taskId, updates);
+
+            // Generate the next occurrence only when a task first becomes Done.
+            const justCompleted = currentTask?.status !== 'Done' && updatedTask.status === 'Done';
+
+            if (justCompleted && updatedTask.recurrence) {
+                 // Check whether the next occurrence already exists.
+                const existingOccurrence = await getRecurringOccurrence(updatedTask.id);
+
+                if (!existingOccurrence) {
+                    const nextDueDate = updatedTask.due_date
+                        ? getNextRecurrenceDate(updatedTask.due_date, updatedTask.recurrence)
+                        : null;
+
+                    const nextStartDate = updatedTask.start_date
+                        ? getNextRecurrenceDate(updatedTask.start_date, updatedTask.recurrence)
+                        : null;
+
+                    const nextTask = await createTask({
+                        title: updatedTask.title,
+                        description: updatedTask.description,
+                        priority: updatedTask.priority,
+                        status: 'To Do',
+                        project_id: updatedTask.project_id,
+                        section_id: updatedTask.section_id,
+                        assignee_id: updatedTask.assignee_id,
+                        start_date: nextStartDate,
+                        due_date: nextDueDate,
+                        recurrence: updatedTask.recurrence,
+                        recurrence_source_id: updatedTask.id
+                    });
+
+                    dispatch({ type: 'PREPEND_TASK', payload: nextTask });
+                }
+            }
 
             if (options.refresh === false) {
                 dispatch({ type: 'UPDATE_TASK', payload: updatedTask });

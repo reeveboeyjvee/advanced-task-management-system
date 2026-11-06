@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import type { Task, TaskPriority, TaskStatus } from '../../types/task';
+import type { Task, TaskPriority, TaskStatus, TaskRecurrence } from '../../types/task';
 import type { Project } from '../../types/project';
 import type { CreateTaskInput } from '../../api/taskApi';
 import type { Section } from '../../types/section';
@@ -29,6 +29,7 @@ interface TaskFormValues {
     status: TaskStatus;
     startDate: string;
     dueDate: string;
+    recurrence: TaskRecurrence | '';
 }
 
 function isTaskFormValues(value: unknown): value is TaskFormValues {
@@ -59,18 +60,12 @@ function getTaskFormValues(task?: Task | null, initialProjectId?: string | null)
         status: task?.status ?? 'To Do',
         startDate: task?.start_date ?? '',
         dueDate: task?.due_date ?? '',
+        recurrence: task?.recurrence ?? ''
     };
 }
 
-export default function TaskForm({
-    task,
-    initialProjectId,
-    projects,
-    sections,
-    onSubmit,
-    onCancel,
-    children,
-}: TaskFormProps) {
+export default function TaskForm({ task, initialProjectId, projects, sections, onSubmit, onCancel, children}:
+    TaskFormProps) {
     const { user } = useAuth();
     const draftKey = getFormDraftKey(user?.id ?? 'anonymous', 'task', task?.id);
     const [formValues, setFormValues] = useState(() =>
@@ -168,6 +163,7 @@ export default function TaskForm({
                 status: formValues.status,
                 start_date: formValues.startDate || null,
                 due_date: formValues.dueDate || null,
+                recurrence: formValues.recurrence || null
             });
             if (saved) clearFormDraft(draftKey);
         } finally {
@@ -284,6 +280,15 @@ export default function TaskForm({
                     value={formValues.dueDate}
                     onChange={(e) => updateFormValues({ dueDate: e.target.value })}
                 />
+                <label htmlFor="task-recurrence">Repeat</label>
+                <select id="task-recurrence" value={formValues.recurrence}
+                    onChange={(e) => updateFormValues({ recurrence: e.target.value as TaskRecurrence | '' })}
+                >
+                    <option value="">No Repeat</option>
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                </select>
             </div>
 
             {error && <p className="task-form-error" role="alert">{error}</p>}
