@@ -1,10 +1,15 @@
-import { useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
-import type { Project } from "../../types/project";
-import type { Section } from "../../types/section";
-import type { CreateProjectInput } from "../../api/projectApi";
-import { useAuth } from "../../hooks/useAuth";
-import { clearFormDraft, getFormDraftKey, readFormDraft, saveFormDraft } from "../../utils/formDraft";
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import type { Project } from '../../types/project';
+import type { Section } from '../../types/section';
+import type { CreateProjectInput } from '../../api/projectApi';
+import { useAuth } from '../../hooks/useAuth';
+import {
+    clearFormDraft,
+    getFormDraftKey,
+    readFormDraft,
+    saveFormDraft,
+} from '../../utils/formDraft';
 
 // These props define what the form needs from its parent, which are current project data,
 // the available sections, a save function and a way to close the form.
@@ -25,38 +30,42 @@ interface ProjectFormValues {
 }
 
 function isProjectFormValues(value: unknown): value is ProjectFormValues {
-    if (typeof value !== "object" || value === null) return false;
+    if (typeof value !== 'object' || value === null) return false;
 
     const formValues = value as Partial<ProjectFormValues>;
-    return typeof formValues.name === "string"
-        && typeof formValues.description === "string"
-        && typeof formValues.color === "string"
-        && typeof formValues.startDate === "string"
-        && typeof formValues.endDate === "string"
-        && typeof formValues.sectionText === "string";
+    return (
+        typeof formValues.name === 'string' &&
+        typeof formValues.description === 'string' &&
+        typeof formValues.color === 'string' &&
+        typeof formValues.startDate === 'string' &&
+        typeof formValues.endDate === 'string' &&
+        typeof formValues.sectionText === 'string'
+    );
 }
 
-export default function ProjectForm({project, sections, onSubmit, onCancel}: ProjectFormProps) {
+export default function ProjectForm({ project, sections, onSubmit, onCancel }: ProjectFormProps) {
     const { user } = useAuth();
-    const draftKey = getFormDraftKey(user?.id ?? "anonymous", "project", project?.id);
+    const draftKey = getFormDraftKey(user?.id ?? 'anonymous', 'project', project?.id);
     const initialDraftKey = useRef(draftKey);
     const currentDraftKey = useRef(draftKey);
 
     // A ref lets React connect this component to the browser's native dialog element.
     const dialogRef = useRef<HTMLDialogElement>(null);
 
-    const [initialValues] = useState(() => readFormDraft(
-        draftKey,
-        {
-            name: project?.name ?? "",
-            description: project?.description ?? "",
-            color: project?.color ?? "#6366f1",
-            startDate: project?.start_date ?? "",
-            endDate: project?.end_date ?? "",
-            sectionText: project ? sections.map((section) => section.name).join("\n") : ""
-        },
-        isProjectFormValues
-    ));
+    const [initialValues] = useState(() =>
+        readFormDraft(
+            draftKey,
+            {
+                name: project?.name ?? '',
+                description: project?.description ?? '',
+                color: project?.color ?? '#6366f1',
+                startDate: project?.start_date ?? '',
+                endDate: project?.end_date ?? '',
+                sectionText: project ? sections.map((section) => section.name).join('\n') : '',
+            },
+            isProjectFormValues,
+        ),
+    );
     const [name, setName] = useState(initialValues.name);
     const [description, setDescription] = useState(initialValues.description);
     const [color, setColor] = useState(initialValues.color);
@@ -110,29 +119,29 @@ export default function ProjectForm({project, sections, onSubmit, onCancel}: Pro
 
         // Check required values and date order before making any save request.
         if (!trimmedName) {
-            setError("Project name is required.");
+            setError('Project name is required.');
             return;
         }
 
         if (startDate && endDate && endDate < startDate) {
-            setError("End date cannot be earlier than start date.");
+            setError('End date cannot be earlier than start date.');
             return;
         }
 
         // Treat each non-empty textarea line as one section, ignoring extra spaces.
         const sectionNames = sectionText
-            .split("\n")
+            .split('\n')
             .map((sectionName) => sectionName.trim())
             .filter((sectionName) => sectionName.length > 0);
 
         // Enforce the section limits here so invalid data is not sent to the parent.
         if (sectionNames.some((sectionName) => sectionName.length > 100)) {
-            setError("Each section name must be 100 characters or fewer.");
+            setError('Each section name must be 100 characters or fewer.');
             return;
         }
 
         if (sectionNames.length > 8) {
-            setError("A project can have a maximum of 8 sections.");
+            setError('A project can have a maximum of 8 sections.');
             return;
         }
 
@@ -150,20 +159,20 @@ export default function ProjectForm({project, sections, onSubmit, onCancel}: Pro
                     description: description.trim() || null,
                     color,
                     start_date: startDate || null,
-                    end_date: endDate || null
+                    end_date: endDate || null,
                 },
-                sectionNames
+                sectionNames,
             );
             if (failedSectionNames === null) {
-                setError("Unable to save the project. Please try again.");
+                setError('Unable to save the project. Please try again.');
             } else if (failedSectionNames.length > 0) {
-                setError("Some section changes could not be saved. Please review and try again.");
+                setError('Some section changes could not be saved. Please review and try again.');
             } else {
                 clearDrafts();
             }
         } catch (submitError) {
-            console.error("Unable to submit project form:", submitError);
-            setError("Unable to save the project. Please try again.");
+            console.error('Unable to submit project form:', submitError);
+            setError('Unable to save the project. Please try again.');
         } finally {
             // Always re-enable the form, whether the request succeeded or failed.
             setIsSaving(false);
@@ -174,88 +183,123 @@ export default function ProjectForm({project, sections, onSubmit, onCancel}: Pro
     // The form is a native modal dialog, controlled inputs below keep React in sync
     // with what the user types or selects.
     return (
-        <dialog ref={dialogRef} className="project-form-dialog" aria-labelledby="project-form-title"
+        <dialog
+            ref={dialogRef}
+            className="project-form-dialog"
+            aria-labelledby="project-form-title"
             onCancel={(e) => {
                 e.preventDefault();
                 handleCancel();
-            }}>
+            }}
+        >
             <form className="project-form" onSubmit={handleSubmit}>
                 <h2 id="project-form-title" className="project-form-title">
-                    {project ? "Edit Project" : "Create Project"}
+                    {project ? 'Edit Project' : 'Create Project'}
                 </h2>
 
                 {/* Disable fields during a save to prevent edits from changing mid-request. */}
                 <div className="project-form-group">
                     <label htmlFor="project-name">Project Name</label>
-                    <input id="project-name" type="text" value={name}
+                    <input
+                        id="project-name"
+                        type="text"
+                        value={name}
                         onChange={(e) => {
                             setName(e.target.value);
                             setError(null);
-                        }} 
-                        required 
+                        }}
+                        required
                         disabled={isSaving}
                     />
                     <label htmlFor="project-description">Description</label>
-                    <textarea id="project-description" value={description}
+                    <textarea
+                        id="project-description"
+                        value={description}
                         onChange={(e) => {
                             setDescription(e.target.value);
                             setError(null);
-                        }} 
+                        }}
                         disabled={isSaving}
                     />
                     <label htmlFor="project-color">Project Color</label>
-                    <input id="project-color" type="color" value={color}
+                    <input
+                        id="project-color"
+                        type="color"
+                        value={color}
                         onChange={(e) => {
                             setColor(e.target.value);
                             setError(null);
-                        }} 
+                        }}
                         disabled={isSaving}
                     />
                     <label htmlFor="project-start-date">Start Date</label>
-                    <input id="project-start-date" type="date" value={startDate}
+                    <input
+                        id="project-start-date"
+                        type="date"
+                        value={startDate}
                         onChange={(e) => {
                             setStartDate(e.target.value);
                             setError(null);
-                        }} 
+                        }}
                         disabled={isSaving}
                     />
                     <label htmlFor="project-end-date">End Date</label>
-                    <input id="project-end-date" type="date" value={endDate}
+                    <input
+                        id="project-end-date"
+                        type="date"
+                        value={endDate}
                         onChange={(e) => {
                             setEndDate(e.target.value);
                             setError(null);
-                        }} 
+                        }}
                         disabled={isSaving}
                     />
                     <div className="project-section-manager">
                         <label htmlFor="section-text">Sections (one per line, up to 8)</label>
-                        <textarea id="section-text" value={sectionText}
+                        <textarea
+                            id="section-text"
+                            value={sectionText}
                             onChange={(e) => {
                                 setSectionText(e.target.value);
                                 setError(null);
                             }}
-                            placeholder={"Planning\nIn Progress\nCompleted"} rows={5} disabled={isSaving}
+                            placeholder={'Planning\nIn Progress\nCompleted'}
+                            rows={5}
+                            disabled={isSaving}
                         />
                     </div>
                 </div>
 
                 {/* role="alert" helps assistive technology announce validation and save errors. */}
-                {error && (<p className="project-form-error" role="alert">{error}</p>)}
+                {error && (
+                    <p className="project-form-error" role="alert">
+                        {error}
+                    </p>
+                )}
 
                 {/* Keep cancel and submit actions unavailable until the current save finishes. */}
                 <div className="project-form-actions">
-                    <button type="button" onClick={handleCancel} disabled={isSaving} className="project-form-cancel">
+                    <button
+                        type="button"
+                        onClick={handleCancel}
+                        disabled={isSaving}
+                        className="project-form-cancel"
+                    >
                         Cancel
                     </button>
                     <button type="submit" disabled={isSaving} className="project-form-submit">
                         {/* While waiting for the request, show whether I'm creating or editing.
                             When it isn't saving, show the action I can take next. */}
                         {isSaving
-                            ? (isCreating ? "Creating..." : "Saving...")
-                            : project ? "Save Changes" : "Create Project"}
+                            ? isCreating
+                                ? 'Creating...'
+                                : 'Saving...'
+                            : project
+                              ? 'Save Changes'
+                              : 'Create Project'}
                     </button>
                 </div>
             </form>
         </dialog>
-    )
+    );
 }

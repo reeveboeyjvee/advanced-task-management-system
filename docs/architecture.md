@@ -846,6 +846,7 @@ Supabase with Auth
 src/
 ├── api/
 │   ├── supabase.ts
+│   ├── userApi.ts
 │   ├── authApi.ts
 │   ├── taskApi.ts
 │   ├── projectApi.ts
@@ -898,6 +899,7 @@ src/
 │       ├── LoadingSpinner.tsx
 │       ├── FormField.tsx
 │       ├── PageHeader.tsx
+│       ├── Toast.test.tsx
 │       ├── Toast.tsx
 │       └── ErrorBoundary.tsx
 │
@@ -966,6 +968,7 @@ src/
 │
 ├── state/
 │   ├── AuthContext.tsx
+│   ├── StateContext.test.tsx
 │   ├── StateContext.tsx
 │   ├── ThemeContext.tsx
 │   ├── ToastContext.tsx
@@ -1006,6 +1009,10 @@ src/
 |
 ├── styles/
 │   └── formDraft.ts
+|
+├── test/
+│   ├── setup.test.ts
+│   └── setup.ts
 |
 ├── App.tsx
 └── main.tsx

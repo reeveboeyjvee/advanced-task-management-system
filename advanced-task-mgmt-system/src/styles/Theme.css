@@ -3,37 +3,37 @@
 ======================================== */
 :root {
     color-scheme: light;
-    --app-bg: #F8F9FC;
-    --surface-bg: #FFFFFF;
+    --app-bg: #f8f9fc;
+    --surface-bg: #ffffff;
     --text-primary: #333333;
     --text-secondary: #777777;
-    --border-color: #E5E7EB;
-    --input-border-color: #9CA3AF;
-    --hover-bg: #F3F4F6;
-    --sidebar-active-bg: #E0E7FF;
-    --sidebar-active-text: #3730A3;
-    --primary-button-bg: #3730A3;
-    --primary-button-text: #FFFFFF;
-    --accent: #4338CA;
-    --accent-bg: #E0E7FF;
+    --border-color: #e5e7eb;
+    --input-border-color: #9ca3af;
+    --hover-bg: #f3f4f6;
+    --sidebar-active-bg: #e0e7ff;
+    --sidebar-active-text: #3730a3;
+    --primary-button-bg: #3730a3;
+    --primary-button-text: #ffffff;
+    --accent: #4338ca;
+    --accent-bg: #e0e7ff;
 }
 
 /* ========================================
    2. Dark Theme
 ======================================== */
-[data-theme="dark"] {
+[data-theme='dark'] {
     color-scheme: dark;
-    --app-bg: #17181D;
+    --app-bg: #17181d;
     --surface-bg: #202127;
-    --text-primary: #F3F4F6;
-    --text-secondary: #A5A5AE;
-    --border-color: #383A42;
+    --text-primary: #f3f4f6;
+    --text-secondary: #a5a5ae;
+    --border-color: #383a42;
     --input-border-color: #626875;
     --hover-bg: #303139;
-    --sidebar-active-bg: #39334F;
-    --sidebar-active-text: #C7B9FF;
-    --primary-button-bg: #C7B9FF;
-    --primary-button-text: #17181D;
-    --accent: #C7B9FF;
-    --accent-bg: #39334F;
+    --sidebar-active-bg: #39334f;
+    --sidebar-active-text: #c7b9ff;
+    --primary-button-bg: #c7b9ff;
+    --primary-button-text: #17181d;
+    --accent: #c7b9ff;
+    --accent-bg: #39334f;
 }

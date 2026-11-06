@@ -1,20 +1,25 @@
-import { useAppState } from "../state/StateContext";
-import { useProjects } from "../hooks/useProjects";
-import ProjectForm from "../features/projects/ProjectForm";
-import type { Project } from "../types/project";
-import type { CreateProjectInput } from "../api/projectApi";
-import { useState } from "react";
-import { useSections } from "../hooks/useSections";
-import { useToast } from "../state/ToastContext";
-import { useSearchParams, useNavigate } from "react-router";
+import { useAppState } from '../state/StateContext';
+import { useProjects } from '../hooks/useProjects';
+import ProjectForm from '../features/projects/ProjectForm';
+import type { Project } from '../types/project';
+import type { CreateProjectInput } from '../api/projectApi';
+import { useState } from 'react';
+import { useSections } from '../hooks/useSections';
+import { useToast } from '../state/ToastContext';
+import { useSearchParams, useNavigate } from 'react-router';
+import AuditHistoryPanel from '../features/projects/AuditHistoryPanel';
 
 function formatProjectDate(date: string | null): string {
-    if (!date) return "N/A";
+    if (!date) return 'N/A';
 
     const parsedDate = new Date(`${date}T00:00:00`);
     if (Number.isNaN(parsedDate.getTime())) return date;
 
-    return parsedDate.toLocaleDateString(undefined, {day: "numeric", month: "short", year: "numeric"});
+    return parsedDate.toLocaleDateString(undefined, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+    });
 }
 
 export default function ProjectPage() {
@@ -28,24 +33,27 @@ export default function ProjectPage() {
 
     const [showForm, setShowForm] = useState(false);
     const [editingProject, setEditingProject] = useState<Project | null>(null);
-    const showArchived = searchParams.get("view") === "archived";
+    const [activityRefresh, setActivityRefresh] = useState({ projectId: '', key: 0 });
+    const showArchived = searchParams.get('view') === 'archived';
     const displayedProjects = showArchived ? archivedProjects : projects;
 
     function toggleProjectView() {
         setSearchParams((currentParams) => {
             const nextParams = new URLSearchParams(currentParams);
             if (showArchived) {
-                nextParams.delete("view");
+                nextParams.delete('view');
             } else {
-                nextParams.set("view", "archived");
+                nextParams.set('view', 'archived');
             }
             return nextParams;
         });
     }
 
     // Handle creating or updating a project.
-    async function handleFormSubmit(projectData: CreateProjectInput, 
-        sectionNames: string[]): Promise<string[] | null> {
+    async function handleFormSubmit(
+        projectData: CreateProjectInput,
+        sectionNames: string[],
+    ): Promise<string[] | null> {
         const isCreatingProject = editingProject === null;
         let savedProject: Project | null;
 
@@ -53,27 +61,32 @@ export default function ProjectPage() {
             savedProject = await editProject(editingProject.id, projectData, { notify: false });
         } else {
             savedProject = await addProject(projectData, { notify: false });
-        }   
+        }
 
         if (!savedProject) {
-            showToast(`Unable to save "${projectData.name}". Please try again.`, "error");
+            showToast(`Unable to save "${projectData.name}". Please try again.`, 'error');
             return null;
         }
+
+        setActivityRefresh((current) => ({
+            projectId: savedProject.id,
+            key: current.key + 1,
+        }));
 
         // Keep the saved project selected if section creation needs to be retried.
         if (!editingProject) setEditingProject(savedProject);
 
         const existingSections = sections.filter(
-            (section) => section.project_id === savedProject.id
+            (section) => section.project_id === savedProject.id,
         );
 
         const unmatchedSections = [...existingSections];
-        const sectionAssignments: { name: string; sectionId: string | null; }[] = [];
+        const sectionAssignments: { name: string; sectionId: string | null }[] = [];
 
         // Match submitted names with existing sections first.
         for (const sectionName of sectionNames) {
             const matchingIndex = unmatchedSections.findIndex(
-                (section) => section.name.toLowerCase() === sectionName.toLowerCase()
+                (section) => section.name.toLowerCase() === sectionName.toLowerCase(),
             );
 
             if (matchingIndex !== -1) {
@@ -81,12 +94,12 @@ export default function ProjectPage() {
 
                 sectionAssignments.push({
                     name: sectionName,
-                    sectionId: matchingSection.id
+                    sectionId: matchingSection.id,
                 });
             } else {
                 sectionAssignments.push({
                     name: sectionName,
-                    sectionId: null
+                    sectionId: null,
                 });
             }
         }
@@ -94,7 +107,9 @@ export default function ProjectPage() {
         const failedSectionNames: string[] = [];
 
         // Match renamed sections with their previous IDs.
-        const newAssignments = sectionAssignments.filter((assignment) => assignment.sectionId === null);
+        const newAssignments = sectionAssignments.filter(
+            (assignment) => assignment.sectionId === null,
+        );
 
         const renameCount = Math.min(unmatchedSections.length, newAssignments.length);
 
@@ -109,16 +124,23 @@ export default function ProjectPage() {
             let success: boolean;
 
             if (assignment.sectionId) {
-                success = await editSection(assignment.sectionId, {
-                    name: assignment.name,
-                    position
-                }, { notify: false });
+                success = await editSection(
+                    assignment.sectionId,
+                    {
+                        name: assignment.name,
+                        position,
+                    },
+                    { notify: false },
+                );
             } else {
-                success = await addSection({
-                    project_id: savedProject.id,
-                    name: assignment.name,
-                    position
-                }, { notify: false });
+                success = await addSection(
+                    {
+                        project_id: savedProject.id,
+                        name: assignment.name,
+                        position,
+                    },
+                    { notify: false },
+                );
             }
 
             if (!success) {
@@ -138,15 +160,16 @@ export default function ProjectPage() {
         if (failedSectionNames.length === 0) {
             setShowForm(false);
             setEditingProject(null);
-            showToast(isCreatingProject
-                ? `"${savedProject.name}" created successfully.`
-                : `"${savedProject.name}" changes saved successfully.`,
-                "success"
+            showToast(
+                isCreatingProject
+                    ? `"${savedProject.name}" created successfully.`
+                    : `"${savedProject.name}" changes saved successfully.`,
+                'success',
             );
         } else {
             showToast(
                 `"${savedProject.name}" saved, but some section changes failed. Please review the form.`,
-                "warning"
+                'warning',
             );
         }
 
@@ -183,7 +206,7 @@ export default function ProjectPage() {
 
     // Keep the page and its open dialog mounted while save operations refresh shared data
     if (isLoading && !showForm) {
-        return <p>Loading projects...</p>
+        return <p>Loading projects...</p>;
     }
 
     if (error) {
@@ -192,7 +215,7 @@ export default function ProjectPage() {
                 <p role="alert">{error}</p>
                 <button onClick={refreshData}>Try Again</button>
             </div>
-        )
+        );
     }
 
     return (
@@ -202,7 +225,7 @@ export default function ProjectPage() {
                 <div className="project-page-header-actions">
                     <button onClick={handleCreate}>Create Project</button>
                     <button onClick={toggleProjectView} aria-pressed={showArchived}>
-                        {showArchived ? "Show Active" : "Show Archived"}
+                        {showArchived ? 'Show Active' : 'Show Archived'}
                     </button>
                 </div>
             </div>
@@ -212,8 +235,10 @@ export default function ProjectPage() {
                     project={editingProject}
                     // When creating a project, the form receives an empty sections array.
                     // When editing a project, the form receives only that project's existing sections.
-                    sections={editingProject 
-                        ? sections.filter(section => section.project_id === editingProject.id) : []
+                    sections={
+                        editingProject
+                            ? sections.filter((section) => section.project_id === editingProject.id)
+                            : []
                     }
                     onSubmit={handleFormSubmit}
                     onCancel={handleCancel}
@@ -222,39 +247,54 @@ export default function ProjectPage() {
 
             {displayedProjects.length === 0 ? (
                 <p className="project-empty-state">
-                    {showArchived ? "No archived projects found." 
-                    : "No projects found. Create your first project."}
+                    {showArchived
+                        ? 'No archived projects found.'
+                        : 'No projects found. Create your first project.'}
                 </p>
             ) : (
                 <div className="project-list">
                     {displayedProjects.map((project) => {
                         // Only display sections belonging to this project
-                        const projectSections = sections.filter((section) => section.project_id === project.id)
+                        const projectSections = sections.filter(
+                            (section) => section.project_id === project.id,
+                        );
 
                         return (
-                            <article className="project-card" key={project.id}
+                            <article
+                                className="project-card"
+                                key={project.id}
                                 style={{
-                                    borderTop: `6.5px solid ${project.color ?? "#ccc"}`,
-                                    opacity: showArchived ? 0.5 : 1
-                                }}>
-                                <header className="project-card-header" style={{ marginBottom: "16px" }}>
+                                    borderTop: `6.5px solid ${project.color ?? '#ccc'}`,
+                                    opacity: showArchived ? 0.5 : 1,
+                                }}
+                            >
+                                <header
+                                    className="project-card-header"
+                                    style={{ marginBottom: '16px' }}
+                                >
                                     <h2>{project.name}</h2>
                                 </header>
 
-                                <div className="project-details"
-                                    style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                                <div
+                                    className="project-details"
+                                    style={{
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        gap: '12px',
+                                    }}
+                                >
                                     <p style={{ lineHeight: 1.5 }}>
-                                        {project.description ?? "No description provided."}
+                                        {project.description ?? 'No description provided.'}
                                     </p>
                                     <p>
                                         <time>
-                                            {formatProjectDate(project.start_date)} to{" "}
+                                            {formatProjectDate(project.start_date)} to{' '}
                                             {formatProjectDate(project.end_date)}
                                         </time>
                                     </p>
                                     <p>
                                         <strong>
-                                            {project.archived_at ? "Archived" : "Active"}
+                                            {project.archived_at ? 'Archived' : 'Active'}
                                         </strong>
                                     </p>
                                 </div>
@@ -272,25 +312,46 @@ export default function ProjectPage() {
                                         </ul>
                                     )}
                                 </div>
-
+                                {/* Display activity history for this project */}
+                                <section className="project-activity-history">
+                                    <AuditHistoryPanel
+                                        entity="project"
+                                        entityId={project.id}
+                                        refreshKey={
+                                            activityRefresh.projectId === project.id
+                                                ? activityRefresh.key
+                                                : 0
+                                        }
+                                    />
+                                </section>
                                 <div className="project-card-actions">
                                     {showArchived ? (
-                                        <button onClick={() => handleRestore(project)}>Restore</button>
+                                        <button onClick={() => handleRestore(project)}>
+                                            Restore
+                                        </button>
                                     ) : (
                                         <div>
-                                            <button onClick={() => navigate(`/tasks?projectId=${project.id}`)}>
+                                            <button
+                                                onClick={() =>
+                                                    navigate(`/tasks?projectId=${project.id}`)
+                                                }
+                                            >
                                                 View Tasks
                                             </button>
-                                            <button onClick={() => handleEdit(project)}>Edit</button>
-                                            <button onClick={() => handleArchive(project)}>Archive</button>
+                                            <button onClick={() => handleEdit(project)}>
+                                                Edit
+                                            </button>
+                                            <button onClick={() => handleArchive(project)}>
+                                                Archive
+                                            </button>
                                         </div>
                                     )}
                                 </div>
                             </article>
-                        )
+                        );
                     })}
                 </div>
             )}
         </div>
-    )
+    );
 }

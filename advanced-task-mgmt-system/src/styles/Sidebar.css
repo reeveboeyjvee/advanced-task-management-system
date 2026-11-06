@@ -10,7 +10,9 @@
     border-right: 1px solid var(--border-color);
     box-sizing: border-box;
     flex-shrink: 0;
-    transition: width 0.25s ease, padding 0.25s ease;
+    transition:
+        width 0.25s ease,
+        padding 0.25s ease;
 }
 
 /* Reduces the sidebar width when collapsed */
@@ -126,7 +128,9 @@
     font-size: 14px;
     white-space: nowrap;
     box-sizing: border-box;
-    transition: background-color 0.2s ease, color 0.2s ease;
+    transition:
+        background-color 0.2s ease,
+        color 0.2s ease;
 }
 
 /* Styles the navigation icons */

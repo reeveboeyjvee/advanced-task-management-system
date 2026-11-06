@@ -1,9 +1,9 @@
-import { createContext, useEffect, useState, type ReactNode} from "react";
-import type { User, Session } from "@supabase/supabase-js";
-import { supabase } from "../api/supabase";
+import { createContext, useEffect, useState, type ReactNode } from 'react';
+import type { User, Session } from '@supabase/supabase-js';
+import { supabase } from '../api/supabase';
 
 // Reuse the authentication functions already created in authApi.ts.
-import { loginUser, logoutUser } from "../api/authApi";
+import { loginUser, logoutUser } from '../api/authApi';
 
 // Define the information and functions that authentication components can access.
 export interface AuthContextType {
@@ -20,7 +20,6 @@ export const AuthContext = createContext<AuthContextType | null>(null);
 
 // AuthProvider makes authentication information available to its child components.
 export function AuthProvider({ children }: { children: ReactNode }) {
-
     // Store the currently logged-in user. Null means nobody is logged in.
     const [user, setUser] = useState<User | null>(null);
 
@@ -35,7 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         async function loadSession() {
             const { data, error } = await supabase.auth.getSession(); // retrieves the existing session
             if (error) {
-                console.error("Unable to retrieve session:", error.message);
+                console.error('Unable to retrieve session:', error.message);
             }
             // Update the user and session using the information returned by Supabase.
             setSession(data.session);
@@ -45,7 +44,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loadSession();
 
         // Listen for login, logout and other authentication changes.
-        const { data: { subscription } } =
+        const {
+            data: { subscription },
+        } =
             // listens for login and logout events
             supabase.auth.onAuthStateChange((_event, newSession) => {
                 // Keep React state synchronized with Supabase authentication.

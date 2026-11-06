@@ -6,4 +6,4 @@ function AuthBrand() {
     );
 }
 
-export default AuthBrand
+export default AuthBrand;

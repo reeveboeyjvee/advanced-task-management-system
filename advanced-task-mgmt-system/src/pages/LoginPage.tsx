@@ -1,14 +1,14 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
-import { useAuth } from "../hooks/useAuth";
-import AuthBrand from "../components/ui/AuthBrand";
-import { useToast } from "../state/ToastContext";
-import "../styles/auth.css";
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { useAuth } from '../hooks/useAuth';
+import AuthBrand from '../components/ui/AuthBrand';
+import { useToast } from '../state/ToastContext';
+import '../styles/auth.css';
 
 function LoginPage() {
     // Store the email and password entered by the user.
-    const [email, setEmail] = useState<string>("");
-    const [password, setPassword] = useState<string>("");
+    const [email, setEmail] = useState<string>('');
+    const [password, setPassword] = useState<string>('');
 
     // Store validation or login error messages.
     const [errors, setErrors] = useState<string[]>([]);
@@ -28,17 +28,17 @@ function LoginPage() {
         const validationErrors: string[] = [];
 
         // Make sure the email field is not empty.
-        if (email.trim() === "") {
-            validationErrors.push("Email is required.");
-        } 
+        if (email.trim() === '') {
+            validationErrors.push('Email is required.');
+        }
         // Check whether the email has a basic valid format.
         else if (!/^\S+@\S+\.\S+$/.test(email)) {
-            validationErrors.push("Email is invalid.");
+            validationErrors.push('Email is invalid.');
         }
 
         // Make sure the password field is not empty.
-        if (password.trim() === "") {
-            validationErrors.push("Password is required.");
+        if (password.trim() === '') {
+            validationErrors.push('Password is required.');
         }
 
         return validationErrors;
@@ -62,14 +62,14 @@ function LoginPage() {
         try {
             // Call the login function from AuthContext.
             await login(email.trim(), password);
-            showToast("Login successful.", "success");
+            showToast('Login successful.', 'success');
 
             // Redirect the user to the Dashboard after successful login.
-            navigate("/");
+            navigate('/');
         } catch (error) {
             showToast(
-                error instanceof Error ? error.message : "Something went wrong. Please try again.",
-                "error"
+                error instanceof Error ? error.message : 'Something went wrong. Please try again.',
+                'error',
             );
         } finally {
             // Re-enable the login button after the request finishes.
@@ -80,34 +80,48 @@ function LoginPage() {
     // Clear login fields when the page loads or is restored by the browser.
     useEffect(() => {
         function clearFields() {
-            setEmail("");
-            setPassword("");
+            setEmail('');
+            setPassword('');
             setErrors([]);
         }
         clearFields();
-        window.addEventListener("pageshow", clearFields);
-        return () => window.removeEventListener("pageshow", clearFields);
+        window.addEventListener('pageshow', clearFields);
+        return () => window.removeEventListener('pageshow', clearFields);
     }, []);
 
     return (
         <div className="auth-screen">
             <div className="login-page">
-                <AuthBrand/>
+                <AuthBrand />
                 <h1>Login</h1>
 
                 <form onSubmit={handleSubmit} autoComplete="off">
                     {/* Email input */}
                     <div className="form-group">
                         <label htmlFor="email">Email</label>
-                        <input type="email" id="email" name="email" value={email} 
-                        onChange={(e) => setEmail(e.target.value)} required autoComplete="off"/>
+                        <input
+                            type="email"
+                            id="email"
+                            name="email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            required
+                            autoComplete="off"
+                        />
                     </div>
 
                     {/* Password input */}
                     <div className="form-group">
                         <label htmlFor="password">Password</label>
-                        <input type="password" id="password" name="password" value={password} 
-                        onChange={(e) => setPassword(e.target.value)} required autoComplete="new-password"/>
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            required
+                            autoComplete="new-password"
+                        />
                     </div>
 
                     {/* Display login errors */}
@@ -121,17 +135,21 @@ function LoginPage() {
 
                     {/* Submit the login form */}
                     <button type="submit" disabled={isLoading}>
-                        {isLoading ? "Logging in..." : "Login"}
+                        {isLoading ? 'Logging in...' : 'Login'}
                     </button>
                 </form>
 
                 <div className="auth-links">
-                    <p>Don't have an account? <Link to="/register">Register</Link></p>
-                    <p><Link to="/forgot-password">Forgot Password?</Link></p>
+                    <p>
+                        Don't have an account? <Link to="/register">Register</Link>
+                    </p>
+                    <p>
+                        <Link to="/forgot-password">Forgot Password?</Link>
+                    </p>
                 </div>
             </div>
         </div>
-    )
+    );
 }
 
-export default LoginPage
+export default LoginPage;

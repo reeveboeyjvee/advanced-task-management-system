@@ -1,10 +1,10 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { supabase } from "../api/supabase";
-import { useAuth } from "../hooks/useAuth";
-import { useToast } from "./ToastContext";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { supabase } from '../api/supabase';
+import { useAuth } from '../hooks/useAuth';
+import { useToast } from './ToastContext';
 
 // Define the available theme options.
-type Theme = "light" | "dark";
+type Theme = 'light' | 'dark';
 
 // Define the information and functions that components can access.
 interface ThemeContextType {
@@ -18,15 +18,14 @@ const ThemeContext = createContext<ThemeContextType | null>(null);
 
 // ThemeProvider makes the selected theme available to child components.
 export function ThemeProvider({ children }: { children: ReactNode }) {
-
     // Get the authenticated user and authentication loading state.
     const { user, isLoading: authLoading } = useAuth();
     const { showToast } = useToast();
 
     // Store the currently selected theme.
-    const [theme, setThemeState] = useState<Theme>("light");
-    const themeRef = useRef<Theme>("light");
-    const savedThemeRef = useRef<Theme>("light");
+    const [theme, setThemeState] = useState<Theme>('light');
+    const themeRef = useRef<Theme>('light');
+    const savedThemeRef = useRef<Theme>('light');
     const themeUpdateVersion = useRef(0);
     const saveQueue = useRef<Promise<void>>(Promise.resolve());
 
@@ -41,8 +40,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
         async function loadTheme() {
             if (!user) {
-                const storedTheme = localStorage.getItem("taskhub-theme");
-                const guestTheme: Theme = storedTheme === "dark" ? "dark" : "light";
+                const storedTheme = localStorage.getItem('taskhub-theme');
+                const guestTheme: Theme = storedTheme === 'dark' ? 'dark' : 'light';
                 themeRef.current = guestTheme;
                 savedThemeRef.current = guestTheme;
                 setThemeState(guestTheme);
@@ -54,23 +53,27 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
             const updateVersionAtStart = themeUpdateVersion.current;
             try {
-                const { data, error } = await supabase.from("users").select("theme").eq("id", user.id).single();
+                const { data, error } = await supabase
+                    .from('users')
+                    .select('theme')
+                    .eq('id', user.id)
+                    .single();
 
                 if (error) throw error;
                 if (!isActive || themeUpdateVersion.current !== updateVersionAtStart) return;
 
-                const savedTheme: Theme = data.theme === "dark" ? "dark" : "light";
+                const savedTheme: Theme = data.theme === 'dark' ? 'dark' : 'light';
                 themeRef.current = savedTheme;
                 savedThemeRef.current = savedTheme;
                 setThemeState(savedTheme);
-                localStorage.setItem("taskhub-theme", savedTheme);
+                localStorage.setItem('taskhub-theme', savedTheme);
             } catch (error) {
                 if (isActive && themeUpdateVersion.current === updateVersionAtStart) {
-                    console.error("Unable to load user theme:", error);
-                    themeRef.current = "light";
-                    savedThemeRef.current = "light";
-                    setThemeState("light");
-                    localStorage.setItem("taskhub-theme", "light");
+                    console.error('Unable to load user theme:', error);
+                    themeRef.current = 'light';
+                    savedThemeRef.current = 'light';
+                    setThemeState('light');
+                    localStorage.setItem('taskhub-theme', 'light');
                 }
             } finally {
                 if (isActive) setIsThemeLoading(false);
@@ -86,13 +89,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
     // Apply the selected theme to the entire application.
     useEffect(() => {
-
         if (isThemeLoading) return;
 
-        document.documentElement.setAttribute("data-theme", theme);
+        document.documentElement.setAttribute('data-theme', theme);
 
         // Save the selected theme in browser storage.
-        localStorage.setItem("taskhub-theme", theme);
+        localStorage.setItem('taskhub-theme', theme);
     }, [theme, isThemeLoading]);
 
     // Apply a preference immediately and persist updates in order.
@@ -104,36 +106,37 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
         if (!userId) return;
 
-        saveQueue.current = saveQueue.current.then(async () => {
-            const { data, error } = await supabase
-                .from("users")
-                .update({ theme: newTheme }, { count: "exact" })
-                .eq("id", userId)
-                .select("theme")
-                .single();
+        saveQueue.current = saveQueue.current
+            .then(async () => {
+                const { data, error } = await supabase
+                    .from('users')
+                    .update({ theme: newTheme }, { count: 'exact' })
+                    .eq('id', userId)
+                    .select('theme')
+                    .single();
 
-            if (error) throw error;
+                if (error) throw error;
 
-            console.log("Theme saved in Supabase:", data.theme);
+                console.log('Theme saved in Supabase:', data.theme);
 
-            savedThemeRef.current = newTheme;
-        }).catch((error: unknown) => {
-            console.error("Unable to save user theme:", error);
-            if (themeUpdateVersion.current === updateVersion) {
-                themeRef.current = savedThemeRef.current;
-                setThemeState(savedThemeRef.current);
-                showToast(
-                    "Theme couldn't be saved. Check the Supabase users row and its UPDATE policy.",
-                    "error"
-                );
-            }
-        });
+                savedThemeRef.current = newTheme;
+            })
+            .catch((error: unknown) => {
+                console.error('Unable to save user theme:', error);
+                if (themeUpdateVersion.current === updateVersion) {
+                    themeRef.current = savedThemeRef.current;
+                    setThemeState(savedThemeRef.current);
+                    showToast(
+                        "Theme couldn't be saved. Check the Supabase users row and its UPDATE policy.",
+                        'error',
+                    );
+                }
+            });
     }
-    
 
     // Change between light and dark themes.
     function toggleTheme() {
-        updateTheme(themeRef.current === "light" ? "dark" : "light");
+        updateTheme(themeRef.current === 'light' ? 'dark' : 'light');
     }
 
     // Allow components to select a specific theme.
@@ -154,7 +157,7 @@ export function useTheme(): ThemeContextType {
     const context = useContext(ThemeContext);
     // Prevent accidental use outside ThemeProvider.
     if (!context) {
-        throw new Error("useTheme must be used within a ThemeProvider");
+        throw new Error('useTheme must be used within a ThemeProvider');
     }
     return context;
 }

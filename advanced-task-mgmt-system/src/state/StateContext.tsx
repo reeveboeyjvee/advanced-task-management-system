@@ -1,13 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState, 
-    type ReactNode, type Dispatch
-} from "react";
-import { supabase } from "../api/supabase";
-import { useAuth } from "../hooks/useAuth";
-import { taskReducer, initialTaskState, type TaskAction } from "./taskReducer";
-import type { Task } from "../types/task";
-import type { Project } from "../types/project";    
-import { getSections } from "../api/sectionApi";
-import type { Section } from "../types/section";
+import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState, type ReactNode,
+    type Dispatch } from 'react';
+import { supabase } from '../api/supabase';
+import { useAuth } from '../hooks/useAuth';
+import { taskReducer, initialTaskState, type TaskAction } from './taskReducer';
+import type { Task } from '../types/task';
+import type { Project } from '../types/project';
+import { getSections } from '../api/sectionApi';
+import type { Section } from '../types/section';
 
 // Information and functions shared across the application.
 interface StateContextType {
@@ -18,7 +17,7 @@ interface StateContextType {
     isLoading: boolean;
     error: string | null;
     // `dispatch` is a trigger state updates by sending an "action" to a state management system
-    dispatch: Dispatch<TaskAction>; 
+    dispatch: Dispatch<TaskAction>;
     refreshData: () => Promise<void>;
     updateProjectArchiveState: (project: Project) => void;
 }
@@ -26,8 +25,9 @@ interface StateContextType {
 const StateContext = createContext<StateContextType | null>(null);
 
 // StateProvider loads shared data when an authenticated user is available
-export function StateProvider({children}: {children: ReactNode}) {
+export function StateProvider({ children }: { children: ReactNode }) {
     const { user, isLoading: authLoading } = useAuth();
+    const userId = user?.id;
 
     // Manage tasks using the task reducer.
     // Manage complex state logic in function components.
@@ -53,11 +53,11 @@ export function StateProvider({children}: {children: ReactNode}) {
     const refreshData = useCallback(async () => {
         const currentRequest = ++requestId.current;
 
-        if (!user) {
+        if (!userId) {
             setProjects([]);
             setArchivedProjects([]);
             setSections([]);
-            dispatch({type:"SET_TASKS", payload:[]});
+            dispatch({ type: 'SET_TASKS', payload: [] });
             setError(null);
             setIsLoading(false);
             return;
@@ -70,18 +70,21 @@ export function StateProvider({children}: {children: ReactNode}) {
             // Promise.all() runs both database queries at the same time instead of waiting
             // for the first query to finish before starting the second one.
             const [taskResult, projectResult, sectionResult] = await Promise.all([
-
                 // Fetch all columns (*) from the tasks table.
                 // .is("deleted_at", null) retrieves only tasks where deleted_at is NULL,
                 // meaning they have not been soft-deleted.
                 // .order() sorts the tasks by creation date, newest first.
-                supabase.from("tasks").select("*").is("deleted_at", null).order("created_at", {ascending:false}),
+                supabase
+                    .from('tasks')
+                    .select('*')
+                    .is('deleted_at', null)
+                    .order('created_at', { ascending: false }),
 
                 // Fetch all columns (*) from the projects table.
                 // .order() sorts projects alphabetically by name, A to Z.
-                supabase.from("projects").select("*").order("name", {ascending:true}),
+                supabase.from('projects').select('*').order('name', { ascending: true }),
 
-                getSections()
+                getSections(),
             ]);
 
             // Check whether the tasks query returned an error.
@@ -94,14 +97,14 @@ export function StateProvider({children}: {children: ReactNode}) {
             if (currentRequest === requestId.current) {
                 // Send an action to the TaskReducer to update the shared task state
                 dispatch({
-                    // SET_TASKS tells the reducer to replace the existing task with the tasks retrieved from 
+                    // SET_TASKS tells the reducer to replace the existing task with the tasks retrieved from
                     // Supabase.
-                    type:"SET_TASKS",
+                    type: 'SET_TASKS',
 
                     // Use the retrieved task data as the payload.
                     // If Supabase returns null instead of an array, use an empty array.
                     // `as Task[]` tells TypeScript to treat the data as an array of Task objects.
-                    payload:(taskResult.data ?? []) as Task[]
+                    payload: (taskResult.data ?? []) as Task[],
                 });
 
                 const allProjects = (projectResult.data ?? []) as Project[];
@@ -115,14 +118,18 @@ export function StateProvider({children}: {children: ReactNode}) {
             // Ignore errors from outdated requests.
             if (currentRequest === requestId.current) {
                 // Display the error in the browser console to help with debugging.
-                console.error("Unable to load application data:", error);
+                console.error('Unable to load application data:', error);
 
                 // Update the error state so the application can display an error message.
                 // If the error is a standard JavaScript Error, display its message.
                 // Otherwise, display a default error message.
-                setError(error instanceof Error ? error.message : "Unable to load tasks, projects and sections.");
+                setError(
+                    error instanceof Error
+                        ? error.message
+                        : 'Unable to load tasks, projects and sections.',
+                );
             }
-        }finally{
+        } finally {
             // Only the latest request should control the loading state.
             if (currentRequest === requestId.current) {
                 // Stop the loading state regardless of whether the queries succeeded or failed.
@@ -130,24 +137,24 @@ export function StateProvider({children}: {children: ReactNode}) {
                 setIsLoading(false);
             }
         }
-    }, [user]);
+    }, [userId]);
 
     const updateProjectArchiveState = useCallback((archivedProject: Project) => {
         if (archivedProject.archived_at === null) {
             setArchivedProjects((currentProjects) =>
-                currentProjects.filter((project) => project.id !== archivedProject.id)
+                currentProjects.filter((project) => project.id !== archivedProject.id),
             );
             setProjects((currentProjects) => [
                 ...currentProjects.filter((project) => project.id !== archivedProject.id),
-                archivedProject
+                archivedProject,
             ]);
         } else {
             setProjects((currentProjects) =>
-                currentProjects.filter((project) => project.id !== archivedProject.id)
+                currentProjects.filter((project) => project.id !== archivedProject.id),
             );
             setArchivedProjects((currentProjects) => [
                 ...currentProjects.filter((project) => project.id !== archivedProject.id),
-                archivedProject
+                archivedProject,
             ]);
         }
     }, []);
@@ -166,22 +173,33 @@ export function StateProvider({children}: {children: ReactNode}) {
             requestId.current++;
         };
 
-    // Run this effect again when the user or authentication loading state changes.
+        // Run this effect again when the user or authentication loading state changes.
     }, [authLoading, refreshData]);
 
     return (
-        <StateContext.Provider value={{tasks,projects,archivedProjects,sections,
-        isLoading,error,dispatch,refreshData,updateProjectArchiveState}}>
+        <StateContext.Provider
+            value={{
+                tasks,
+                projects,
+                archivedProjects,
+                sections,
+                isLoading,
+                error,
+                dispatch,
+                refreshData,
+                updateProjectArchiveState,
+            }}
+        >
             {children}
         </StateContext.Provider>
-    )
+    );
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function useAppState(): StateContextType {
     const context = useContext(StateContext);
     if (!context) {
-        throw new Error("useAppState must be used within a StateProvider");
+        throw new Error('useAppState must be used within a StateProvider');
     }
     return context;
 }

@@ -1,4 +1,4 @@
-import { useTheme } from "../../../state/ThemeContext";
+import { useTheme } from '../../../state/ThemeContext';
 
 // Controls the application's light and dark themes.
 function ThemeToggle() {
@@ -10,13 +10,13 @@ function ThemeToggle() {
             <button
                 type="button"
                 onClick={toggleTheme}
-                aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
-                title={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
+                aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
+                title={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
             >
-                {theme === "light" ? "🌙" : "☀️"}
+                {theme === 'light' ? '🌙' : '☀️'}
             </button>
         </div>
     );
 }
 
-export default ThemeToggle
+export default ThemeToggle;

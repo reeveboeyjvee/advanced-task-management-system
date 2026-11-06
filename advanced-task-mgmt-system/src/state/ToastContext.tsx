@@ -1,7 +1,7 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
 // Available notification types.
-export type ToastType = "success" | "error" | "warning" | "info";
+export type ToastType = 'success' | 'error' | 'warning' | 'info';
 
 interface ToastAction {
     label: string;
@@ -27,7 +27,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     const [toast, setToast] = useState<ToastMessage | null>(null);
 
     // Display a notification with an optional action button.
-    function showToast(message: string, type: ToastType = "success", action?: ToastAction) {
+    function showToast(message: string, type: ToastType = 'success', action?: ToastAction) {
         setToast({ id: Date.now(), message, type, action });
     }
 
@@ -52,8 +52,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             {children}
             {toast && (
                 <div className="toast-container">
-                    <ToastMessageDisplay key={toast.id} message={toast.message} type={toast.type}
-                    actionLabel={toast.action?.label} onAction={toast.action?.onClick} onClose={hideToast} />
+                    <ToastMessageDisplay
+                        key={toast.id}
+                        message={toast.message}
+                        type={toast.type}
+                        actionLabel={toast.action?.label}
+                        onAction={toast.action?.onClick}
+                        onClose={hideToast}
+                    />
                 </div>
             )}
         </ToastContext.Provider>
@@ -66,11 +72,11 @@ export function useToast(): ToastContextType {
     const context = useContext(ToastContext);
 
     if (!context) {
-        throw new Error("useToast must be used within a ToastProvider");
+        throw new Error('useToast must be used within a ToastProvider');
     }
 
     return context;
 }
 
 // Import the reusable Toast component.
-import ToastMessageDisplay from "../components/ui/Toast";
+import ToastMessageDisplay from '../components/ui/Toast';

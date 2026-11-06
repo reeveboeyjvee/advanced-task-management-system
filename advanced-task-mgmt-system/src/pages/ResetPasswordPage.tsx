@@ -1,14 +1,14 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
-import { resetPassword } from "../api/authApi";
-import AuthBrand from "../components/ui/AuthBrand";
-import { useToast } from "../state/ToastContext";
-import "../styles/auth.css";
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { resetPassword } from '../api/authApi';
+import AuthBrand from '../components/ui/AuthBrand';
+import { useToast } from '../state/ToastContext';
+import '../styles/auth.css';
 
 function ResetPasswordPage() {
     // Store the new password and its confirmation.
-    const [password, setPassword] = useState<string>("");
-    const [confirmPassword, setConfirmPassword] = useState<string>("");
+    const [password, setPassword] = useState<string>('');
+    const [confirmPassword, setConfirmPassword] = useState<string>('');
 
     // Store validation and request errors.
     const [errors, setErrors] = useState<string[]>([]);
@@ -23,16 +23,16 @@ function ResetPasswordPage() {
     function validateForm(): string[] {
         const validationErrors: string[] = [];
 
-        if (password.trim() === "") {
-            validationErrors.push("Password is required.");
+        if (password.trim() === '') {
+            validationErrors.push('Password is required.');
         } else if (password.length < 6) {
-            validationErrors.push("Password must be at least 6 characters long.");
+            validationErrors.push('Password must be at least 6 characters long.');
         }
 
-        if (confirmPassword.trim() === "") {
-            validationErrors.push("Please confirm your password.");
+        if (confirmPassword.trim() === '') {
+            validationErrors.push('Please confirm your password.');
         } else if (password !== confirmPassword) {
-            validationErrors.push("Passwords do not match.");
+            validationErrors.push('Passwords do not match.');
         }
 
         return validationErrors;
@@ -52,14 +52,14 @@ function ResetPasswordPage() {
         try {
             // Update the password using the active Supabase recovery session.
             await resetPassword(password);
-            showToast("Password updated successfully.", "success");
+            showToast('Password updated successfully.', 'success');
 
             // Return the user to the login page.
-            setTimeout(() => navigate("/login"), 2000);
+            setTimeout(() => navigate('/login'), 2000);
         } catch (error) {
             showToast(
-                error instanceof Error ? error.message : "Something went wrong. Please try again.",
-                "error"
+                error instanceof Error ? error.message : 'Something went wrong. Please try again.',
+                'error',
             );
         } finally {
             setIsLoading(false);
@@ -69,19 +69,19 @@ function ResetPasswordPage() {
     // Clear password input fields when the page loads or is restored by the browser.
     useEffect(() => {
         function clearFields() {
-            setPassword("");
-            setConfirmPassword("");
+            setPassword('');
+            setConfirmPassword('');
             setErrors([]);
         }
         clearFields();
-        window.addEventListener("pageshow", clearFields);
-        return () => window.removeEventListener("pageshow", clearFields);
+        window.addEventListener('pageshow', clearFields);
+        return () => window.removeEventListener('pageshow', clearFields);
     }, []);
 
     return (
         <div className="auth-screen">
             <div className="reset-password-page">
-                <AuthBrand/>
+                <AuthBrand />
                 <h1>Reset Password</h1>
                 <p>Enter and confirm your new password.</p>
 
@@ -89,9 +89,14 @@ function ResetPasswordPage() {
                     {/* New password input */}
                     <div className="form-group">
                         <label htmlFor="password">New Password</label>
-                        <input type="password" id="password" name="password" value={password}
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            value={password}
                             onChange={(e) => setPassword(e.target.value)}
-                            placeholder="Enter new password" autoComplete="new-password"
+                            placeholder="Enter new password"
+                            autoComplete="new-password"
                             required
                         />
                     </div>
@@ -99,9 +104,14 @@ function ResetPasswordPage() {
                     {/* Confirm password input */}
                     <div className="form-group">
                         <label htmlFor="confirm-password">Confirm Password</label>
-                        <input type="password" id="confirm-password" name="confirm-password"
-                            value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)}
-                            placeholder="Confirm new password" autoComplete="new-password"
+                        <input
+                            type="password"
+                            id="confirm-password"
+                            name="confirm-password"
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            placeholder="Confirm new password"
+                            autoComplete="new-password"
                             required
                         />
                     </div>
@@ -117,14 +127,16 @@ function ResetPasswordPage() {
 
                     {/* Submit the new password */}
                     <button type="submit" disabled={isLoading}>
-                        {isLoading ? "Updating..." : "Update Password"}
+                        {isLoading ? 'Updating...' : 'Update Password'}
                     </button>
                 </form>
 
-                <p><Link to="/login">Back to Login</Link></p>
+                <p>
+                    <Link to="/login">Back to Login</Link>
+                </p>
             </div>
         </div>
-    )
+    );
 }
 
-export default ResetPasswordPage
+export default ResetPasswordPage;

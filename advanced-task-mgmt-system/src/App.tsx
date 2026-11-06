@@ -1,20 +1,20 @@
-import { ThemeProvider } from "./state/ThemeContext";
-import { Routes, Route, Navigate } from "react-router";
-import "./styles/App.css";
-import AppLayout from "./components/layout/AppLayout";
-import { AuthProvider } from "./state/AuthContext";
-import { useAuth } from "./hooks/useAuth";
-import { ToastProvider } from "./state/ToastContext";
-import { StateProvider } from "./state/StateContext";
+import { ThemeProvider } from './state/ThemeContext';
+import { Routes, Route, Navigate } from 'react-router';
+import './styles/App.css';
+import AppLayout from './components/layout/AppLayout';
+import { AuthProvider } from './state/AuthContext';
+import { useAuth } from './hooks/useAuth';
+import { ToastProvider } from './state/ToastContext';
+import { StateProvider } from './state/StateContext';
 
 // Import Pages
-import LoginPage from "./pages/LoginPage";
-import RegisterPage from "./pages/RegisterPage";
-import ForgotPasswordPage from "./pages/ForgotPasswordPage";
-import ResetPasswordPage from "./pages/ResetPasswordPage";
-import ProjectPage from "./pages/ProjectPage";
-import ListPage from "./pages/ListPage";
-import { useAppState } from "./state/StateContext";
+import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
+import ProjectPage from './pages/ProjectPage';
+import ListPage from './pages/ListPage';
+import { useAppState } from './state/StateContext';
 
 // Protect application pages from users who are not logged in.
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -22,10 +22,10 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     const { user, isLoading } = useAuth();
 
     // Wait until Supabase finishes checking the existing session.
-    if (isLoading) return <p>Loading...</p>
+    if (isLoading) return <p>Loading...</p>;
 
     // Redirect unauthenticated users to the Login page.
-    if (!user) return <Navigate to="/login" replace />
+    if (!user) return <Navigate to="/login" replace />;
 
     // Allow authenticated users to access the requested page.
     return <>{children}</>;
@@ -33,27 +33,27 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
 // Temporary Dashboard page component.
 function Dashboard() {
-    return <h1>Dashboard</h1>
+    return <h1>Dashboard</h1>;
 }
 
 function Board() {
-    return <h1>Board</h1>
+    return <h1>Board</h1>;
 }
 
 function Calendar() {
-    return <h1>Calendar</h1>
+    return <h1>Calendar</h1>;
 }
 
 function Timeline() {
-    return <h1>Timeline</h1>
+    return <h1>Timeline</h1>;
 }
 
 function Team() {
-    return <h1>Team</h1>
+    return <h1>Team</h1>;
 }
 
 function NotFound() {
-    return <h1>404 - Page Not Found</h1>
+    return <h1>404 - Page Not Found</h1>;
 }
 
 // Keep the main application pages inside the existing layout.
@@ -102,4 +102,4 @@ function App() {
     );
 }
 
-export default App
+export default App;

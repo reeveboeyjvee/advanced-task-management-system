@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router";
-import { useAuth } from "../../../hooks/useAuth";
-import { useToast } from "../../../state/ToastContext";
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
+import { useAuth } from '../../../hooks/useAuth';
+import { useToast } from '../../../state/ToastContext';
 
 // Displays the user profile button and its dropdown menu.
 function UserMenu() {
@@ -22,10 +22,10 @@ function UserMenu() {
             }
         }
 
-        document.addEventListener("mousedown", handleOutsideClick);
+        document.addEventListener('mousedown', handleOutsideClick);
 
         return () => {
-            document.removeEventListener("mousedown", handleOutsideClick);
+            document.removeEventListener('mousedown', handleOutsideClick);
         };
     }, []);
 
@@ -34,28 +34,36 @@ function UserMenu() {
         try {
             await logout();
             setIsOpen(false);
-            showToast("Logged out successfully.", "success");
-            navigate("/login");
+            showToast('Logged out successfully.', 'success');
+            navigate('/login');
         } catch (error) {
             showToast(
-                error instanceof Error ? error.message : "Unable to log out. Please try again.",
-                "error"
+                error instanceof Error ? error.message : 'Unable to log out. Please try again.',
+                'error',
             );
         }
     }
 
     return (
         <div className="user-menu" ref={menuRef}>
-            <button type="button" className="profile-button"
+            <button
+                type="button"
+                className="profile-button"
                 onClick={() => setIsOpen((currentState) => !currentState)}
-                aria-label="User menu" aria-expanded={isOpen}>
+                aria-label="User menu"
+                aria-expanded={isOpen}
+            >
                 <span className="profile-avatar">👤</span>
             </button>
 
             {isOpen && (
                 <div className="dropdown-menu">
-                    <button type="button" className="dropdown-item">Profile</button>
-                    <button type="button" className="dropdown-item">Settings</button>
+                    <button type="button" className="dropdown-item">
+                        Profile
+                    </button>
+                    <button type="button" className="dropdown-item">
+                        Settings
+                    </button>
                     <button type="button" className="dropdown-item" onClick={handleLogout}>
                         Log Out
                     </button>
@@ -65,4 +73,4 @@ function UserMenu() {
     );
 }
 
-export default UserMenu
+export default UserMenu;

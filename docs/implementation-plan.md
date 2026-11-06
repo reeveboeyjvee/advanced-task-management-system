@@ -18,15 +18,16 @@ The initial development stage focuses on establishing a functional task manageme
 The initial MVP foundation includes:
 - React, TypeScript, Vite, and React Router setup.
 - Supabase database integration and persistent data storage.
-- Project management, including creation, editing, archiving, and restoration.
+- Project management, including creation, editing, archiving and restoration.
 - Section management within projects.
-- Core task operations: create, view, edit, duplicate, archive, restore, and delete.
-- Task titles, descriptions, statuses, priorities, start dates, and due dates.
+- Core task operations: create, view, edit, duplicate, archive, restore and delete.
+- Task titles, descriptions, statuses, priorities, start dates and due dates.
 - Task organization through project and section assignments.
 - A basic List view with project filtering and section grouping.
 - Inline task status and priority updates.
-- Form validation and appropriate loading, error, empty, and success states.
+- Form validation and appropriate loading, error, empty and success states.
 - Confirmation and undo safeguards for destructive operations.
+- Testing and code-quality foundation using TypeScript, ESLint, Prettier, Vitest and React Testing Library.
 
 The initial foundation is considered established when users can manage projects, sections and tasks, save changes to Supabase, retrieve persisted records and maintain correct relationships between the records after refreshing the application.
 
@@ -69,6 +70,7 @@ After the MVP is working reliably, additional features will be implemented in st
 4. Establish a consistent folder structure for pages, components, types, hooks, services, utilities, validation schemas, and tests.
 5. Configure Git for version control and create an initial project checkpoint.
 6. Establish a basic application layout with navigation and a main content area.
+7. Configure initial testing and code-quality tools.
 **Completion criteria:** The application runs locally, routes load correctly, and the project structure supports further development.
 
 ### Step 2: Establish the Development Conventions
@@ -77,6 +79,8 @@ After the MVP is working reliably, additional features will be implemented in st
 3. Define the initial TypeScript types for core entities.
 4. Identify reusable UI components, such as buttons, inputs, dialogs, dropdowns, and task cards.
 5. Establish a consistent approach to environment variables and configuration.
+6. Configure ESLint for code-quality checks and Prettier for consistent code formatting.
+7. Establish automated testing conventions using Vitest and React Testing Library.
 **Completion criteria:** The project has clear development conventions that can be followed throughout implementation.
 
 ## 4. Database Design and Backend Integration
@@ -192,6 +196,29 @@ The completed workflow covers:
 - **Incremental development:** Implement and verify one workflow at a time before moving on to more complex features.
 - **Code quality:** Use TypeScript checks and browser console inspection to identify and resolve issues during development.
 - **AI-assisted development:** Review AI suggestions, understand the proposed changes, and verify that the solution works before integrating it.
+- **Automated testing:** Learn how to test React components, verify rendered content, and simulate user interactions using React Testing Library.
+- **Code quality tools:** Use ESLint to identify potential code issues and Prettier to maintain consistent formatting.
+- **Test verification:** Run automated tests regularly to verify expected component behavior and catch regressions.
+
+### 5.4 Assumptions and Known Limitations
+**Current Assumptions**
+- Each task belongs to a project.
+- A task may be assigned to a section within its project.
+- Deleting a section does not delete its tasks; the affected tasks remain available without their previous section assignment.
+- Archiving a project preserves its historical records.
+- Task deletion and archiving are separate operations.
+- Destructive task operations support undo where implemented.
+
+**Current Limitations**
+- Task assignment to users or team members has not yet been implemented.
+- Tags, subtasks, comments, and activity history are pending.
+- Advanced search, sorting, filtering, and saved views are pending.
+- Kanban, Calendar, Dashboard, and Timeline/Gantt views are pending.
+- Task dependencies and dependency-aware deletion are pending.
+- Testing and code-quality tools have been configured, and initial Toast component tests have been implemented.
+- Automated tests for task logic, database integration, other components, and end-to-end workflows are still pending.
+
+These limitations will be addressed progressively in the subsequent development stages.
 
 ## 6. Task Organization and Business Rules
 ### Step 7: Implement Projects, Sections, and Tags
@@ -343,6 +370,37 @@ All views must use the same underlying task data and business rules. Changes mad
 **Completion criteria:** Users can find and execute supported commands through the keyboard without relying entirely on mouse navigation.
 
 ## 11. Testing and Quality Assurance
+
+### 11.1 Testing and Code-Quality Foundation — Completed
+The initial testing and code-quality environment has been established.
+
+**Code Quality**
+- TypeScript strict type checking through the production build.
+- ESLint configured with TypeScript, React Hooks and React Refresh rules.
+- Prettier configured for consistent formatting.
+- Formatting and lint checks verified successfully.
+
+**Automated Testing**
+- Vitest configured as the test runner.
+- jsdom configured as the browser testing environment.
+- React Testing Library configured for component testing.
+- jest-dom configured for DOM assertions.
+- user-event installed for simulating user interactions.
+
+**Initial Test Verification**
+- Created a basic test to verify the testing environment.
+- Implemented five component tests for Toast.
+- Verified notification rendering, accessibility role, close action, conditional action button rendering and undo action.
+- All six tests passed.
+
+**Verification Commands**
+- `npm run build`
+- `npm run lint`
+- `npm run format:check`
+- `npm run test:run`
+
+**Outcome:** The initial testing and code-quality foundation is configured and verified. Further automated tests will be added progressively during feature development.
+
 ### Step 23: Implement Automated Tests
 Write tests throughout development instead of postponing all testing until the end.
 1. Use unit tests for task validation, date calculations, completion percentages, and dependency rules.
@@ -385,12 +443,12 @@ New technologies, including Supabase and database relationships, should be learn
 The objective is to build a reliable application while developing the ability to understand, implement, debug, and maintain the code independently.
 
 ## 14. Implementation Priority
-Development should follow this order:
-**First:** Project setup, initial database design, Supabase integration, and core task operations.
-**Second:** Task validation, projects, sections, tags, assignments, subtasks, comments, and deadline handling.
-**Third:** List view, Kanban board, Calendar, Dashboard, and Timeline/Gantt view.
-**Fourth:** Dependencies, recurring tasks, bulk operations, global search, filters, and saved views.
-**Fifth:** Responsive design, accessibility, advanced requirements, and interface refinements.
-**Finally:** Comprehensive automated testing, security verification, production build, and documentation.
-
+Development should follow this order:<br>
+**First:** Project setup, initial database design, Supabase integration, and core task operations.<br>
+**Second:** Task validation, projects, sections, tags, assignments, subtasks, comments, and deadline handling.<br>
+**Third:** List view, Kanban board, Calendar, Dashboard, and Timeline/Gantt view.<br>
+**Fourth:** Dependencies, recurring tasks, bulk operations, global search, filters, and saved views.<br>
+**Fifth:** Responsive design, accessibility, advanced requirements, and interface refinements.<br>
+**Finally:** Comprehensive automated testing, security verification, production build, and documentation.<br>
+<br>
 Each stage should be implemented and verified incrementally. Advanced features should be built on top of reliable core functionality rather than implemented all at once.

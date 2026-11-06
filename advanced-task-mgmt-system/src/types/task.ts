@@ -1,8 +1,8 @@
 // Available task priorities from the Supabase CHECK constraint
-export type TaskPriority = "Low" | "Medium" | "High" | "Urgent"
+export type TaskPriority = 'Low' | 'Medium' | 'High' | 'Urgent';
 
 // Available task statuses from the Supabase CHECK constraint
-export type TaskStatus = "Backlog" | "To Do" | "In Progress" | "In Review" | "Done"
+export type TaskStatus = 'Backlog' | 'To Do' | 'In Progress' | 'In Review' | 'Done';
 
 // Matches the columns in public.tasks
 export interface Task {

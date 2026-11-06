@@ -1,5 +1,5 @@
-import type { Project } from "../../../types/project";
-import { useNavigate, useSearchParams } from "react-router";
+import type { Project } from '../../../types/project';
+import { useNavigate, useSearchParams } from 'react-router';
 
 interface ProjectSwitcherProps {
     projects: Project[];
@@ -9,10 +9,10 @@ interface ProjectSwitcherProps {
 function ProjectSwitcher({ projects, isLoading }: ProjectSwitcherProps) {
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
-    const selectedProjectId = searchParams.get("projectId") ?? "";
+    const selectedProjectId = searchParams.get('projectId') ?? '';
 
     function handleProjectChange(projectId: string) {
-        navigate(projectId ? `/tasks?projectId=${encodeURIComponent(projectId)}` : "/tasks");
+        navigate(projectId ? `/tasks?projectId=${encodeURIComponent(projectId)}` : '/tasks');
     }
 
     return (
@@ -26,10 +26,14 @@ function ProjectSwitcher({ projects, isLoading }: ProjectSwitcherProps) {
             >
                 <option value="">All Projects</option>
                 {isLoading && projects.length === 0 && (
-                    <option value="" disabled>Loading projects...</option>
+                    <option value="" disabled>
+                        Loading projects...
+                    </option>
                 )}
                 {!isLoading && projects.length === 0 && (
-                    <option value="" disabled>No projects yet</option>
+                    <option value="" disabled>
+                        No projects yet
+                    </option>
                 )}
                 {projects.map((project) => (
                     <option key={project.id} value={project.id}>
@@ -38,7 +42,7 @@ function ProjectSwitcher({ projects, isLoading }: ProjectSwitcherProps) {
                 ))}
             </select>
         </div>
-    )
+    );
 }
 
-export default ProjectSwitcher
+export default ProjectSwitcher;

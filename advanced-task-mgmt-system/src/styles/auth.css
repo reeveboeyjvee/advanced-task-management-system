@@ -110,8 +110,8 @@
     margin-top: 8px;
     border: none;
     border-radius: 7px;
-    background: #4F46E5;
-    color: #FFFFFF;
+    background: #4f46e5;
+    color: #ffffff;
     font-size: 15px;
     font-weight: 600;
     cursor: pointer;
@@ -121,7 +121,7 @@
 .register-page button:hover,
 .forgot-password-page button:hover,
 .reset-password-page button:hover {
-    background: #4338CA;
+    background: #4338ca;
 }
 
 .login-page button:disabled,
@@ -138,13 +138,13 @@
 .error-messages {
     margin: 12px 0;
     padding-left: 20px;
-    color: #DC2626;
+    color: #dc2626;
     font-size: 13px;
 }
 
 .success-message {
     margin: 12px 0;
-    color: #15803D;
+    color: #15803d;
     font-size: 13px;
 }
 

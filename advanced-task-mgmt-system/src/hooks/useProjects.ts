@@ -1,8 +1,14 @@
-import { createProject, updateProject, archiveProject, restoreProject, type CreateProjectInput, 
-    type UpdateProjectInput} from "../api/projectApi";
-import type { Project } from "../types/project";
-import { useAppState } from "../state/StateContext";
-import { useToast } from "../state/ToastContext";
+import {
+    createProject,
+    updateProject,
+    archiveProject,
+    restoreProject,
+    type CreateProjectInput,
+    type UpdateProjectInput,
+} from '../api/projectApi';
+import type { Project } from '../types/project';
+import { useAppState } from '../state/StateContext';
+import { useToast } from '../state/ToastContext';
 
 interface ProjectActionOptions {
     notify?: boolean;
@@ -14,46 +20,58 @@ export function useProjects() {
     const { showToast } = useToast();
 
     // Create a project and return its saved database record.
-    async function addProject(project: CreateProjectInput, options: ProjectActionOptions = {}): 
-    Promise<Project | null> {
+    async function addProject(
+        project: CreateProjectInput,
+        options: ProjectActionOptions = {},
+    ): Promise<Project | null> {
         try {
             const createdProject = await createProject(project);
             await refreshData();
             if (options.notify !== false) {
-                showToast(`"${createdProject.name}" created successfully.`, "success");
+                showToast(`"${createdProject.name}" created successfully.`, 'success');
             }
             return createdProject;
         } catch (error) {
-            console.error("Unable to create project:", error);
+            console.error('Unable to create project:', error);
             if (options.notify !== false) {
-                showToast(`Failed to create "${project.name}".`, "error");
+                showToast(`Failed to create "${project.name}".`, 'error');
             }
             return null;
         }
     }
 
     // Update a project and return its saved database record.
-    async function editProject(projectId: string, updates: UpdateProjectInput, options: ProjectActionOptions = 
-        {}): Promise<Project | null> {
+    async function editProject(
+        projectId: string,
+        updates: UpdateProjectInput,
+        options: ProjectActionOptions = {},
+    ): Promise<Project | null> {
         try {
             const updatedProject = await updateProject(projectId, updates);
             await refreshData();
             if (options.notify !== false) {
-                showToast(`"${updatedProject.name}" updated successfully.`, "success");
+                showToast(`"${updatedProject.name}" updated successfully.`, 'success');
             }
             return updatedProject;
         } catch (error) {
-            console.error("Unable to update project:", error);
+            console.error('Unable to update project:', error);
             if (options.notify !== false) {
-                showToast(`Failed to update "${projects.find((project) => project.id === projectId)?.name 
-                    ?? "project"}".`, "error");
+                showToast(
+                    `Failed to update "${
+                        projects.find((project) => project.id === projectId)?.name ?? 'project'
+                    }".`,
+                    'error',
+                );
             }
             return null;
         }
     }
 
     // Archive a project without permanently deleting its database record.
-    async function removeProject(projectId: string, options: ProjectActionOptions = {}): Promise<boolean> {
+    async function removeProject(
+        projectId: string,
+        options: ProjectActionOptions = {},
+    ): Promise<boolean> {
         try {
             const archivedProject = await archiveProject(projectId);
             if (options.refresh === false) {
@@ -62,23 +80,30 @@ export function useProjects() {
                 await refreshData();
             }
             if (options.notify !== false) {
-                showToast(`"${archivedProject.name}" archived successfully.`, "success");
+                showToast(`"${archivedProject.name}" archived successfully.`, 'success');
             }
             return true;
         } catch (error) {
-            console.error("Unable to archive project:", error);
+            console.error('Unable to archive project:', error);
             if (options.notify !== false) {
-                showToast(`Failed to archive "${projects.find((project) => project.id === projectId)?.name 
-                    ?? "project"}".`, "error");
+                showToast(
+                    `Failed to archive "${
+                        projects.find((project) => project.id === projectId)?.name ?? 'project'
+                    }".`,
+                    'error',
+                );
             }
             return false;
         }
     }
 
     // Restore an archived project and refresh the shared application data.
-    async function restoreExistingProject(projectId: string, options: ProjectActionOptions = {}): 
-    Promise<boolean> {
-        const projectName = archivedProjects.find((project) => project.id === projectId)?.name ?? "project";
+    async function restoreExistingProject(
+        projectId: string,
+        options: ProjectActionOptions = {},
+    ): Promise<boolean> {
+        const projectName =
+            archivedProjects.find((project) => project.id === projectId)?.name ?? 'project';
         try {
             const restoredProject = await restoreProject(projectId);
             if (options.refresh === false) {
@@ -87,17 +112,17 @@ export function useProjects() {
                 await refreshData();
             }
             if (options.notify !== false) {
-                showToast(`"${projectName}" restored successfully.`, "success");
+                showToast(`"${projectName}" restored successfully.`, 'success');
             }
             return true;
         } catch (error) {
-            console.error("Unable to restore project:", error);
+            console.error('Unable to restore project:', error);
             if (options.notify !== false) {
-                showToast(`Failed to restore "${projectName}".`, "error");
+                showToast(`Failed to restore "${projectName}".`, 'error');
             }
             return false;
         }
     }
 
-    return { addProject, editProject, removeProject, restoreExistingProject }
+    return { addProject, editProject, removeProject, restoreExistingProject };
 }

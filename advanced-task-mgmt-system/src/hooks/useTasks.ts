@@ -1,11 +1,16 @@
-import { createTask, updateTask, deleteTask, restoreTask, 
+import {
+    createTask,
+    updateTask,
+    deleteTask,
+    restoreTask,
     duplicateTask as duplicateTaskApi,
     archiveTask as archiveTaskApi,
-    restoreArchivedTask as restoreArchivedTaskApi } from "../api/taskApi";
-import type { CreateTaskInput, UpdateTaskInput } from "../api/taskApi";
-import type { Task } from "../types/task";
-import { useAppState } from "../state/StateContext";
-import { useToast } from "../state/ToastContext";
+    restoreArchivedTask as restoreArchivedTaskApi,
+} from '../api/taskApi';
+import type { CreateTaskInput, UpdateTaskInput } from '../api/taskApi';
+import type { Task } from '../types/task';
+import { useAppState } from '../state/StateContext';
+import { useToast } from '../state/ToastContext';
 
 export function useTasks() {
     // Get the function used to reload shared task and project data after database changes
@@ -14,54 +19,57 @@ export function useTasks() {
     // Get the function used to display success and error messages to the user
     const { showToast } = useToast();
 
-    // Create a new task, reload the shared state and inform the user of the result
+    // Create a new task and add the saved record to shared state without reloading all data.
     async function addTask(task: CreateTaskInput): Promise<boolean> {
         try {
             // Send the new task details to Supabase through the API function
             const createdTask = await createTask(task);
 
-            // Reload shared data so the newly created task appears in the application
-            await refreshData();
+            // New tasks are ordered newest first throughout the application.
+            dispatch({ type: 'PREPEND_TASK', payload: createdTask });
 
             // Show a success message and return true to indicate the operation worked
-            showToast(`"${createdTask.title}" created successfully.`, "success");
+            showToast(`"${createdTask.title}" created successfully.`, 'success');
             return true;
         } catch (error) {
             // Log the actual error in the browser console to help with debugging
-            console.error("Unable to create task:", error);
+            console.error('Unable to create task:', error);
 
             // Show an error message and return false if the operation fails
-            showToast(`Failed to create "${task.title}".`, "error");
+            showToast(`Failed to create "${task.title}".`, 'error');
             return false;
         }
     }
 
     // Update an existing task by using its ID and the fields that need to change
-    async function editTask(taskId: string, updates: UpdateTaskInput, options: { refresh?: boolean } = {}): 
-    Promise<boolean> {
+    async function editTask(
+        taskId: string,
+        updates: UpdateTaskInput,
+        options: { refresh?: boolean } = {},
+    ): Promise<boolean> {
         const currentTask = tasks.find((task) => task.id === taskId);
-        const taskTitle = updates.title ?? currentTask?.title ?? "Task";
+        const taskTitle = updates.title ?? currentTask?.title ?? 'Task';
 
         try {
             // Send the task ID and updated information to the API
             const updatedTask = await updateTask(taskId, updates);
 
             if (options.refresh === false) {
-                dispatch({ type: "UPDATE_TASK", payload: updatedTask });
+                dispatch({ type: 'UPDATE_TASK', payload: updatedTask });
             } else {
                 // Reload shared data so the latest task information is displayed
                 await refreshData();
             }
 
             // Inform the user that the task was updated successfully
-            showToast(`"${updatedTask.title}" updated successfully.`, "success");
+            showToast(`"${updatedTask.title}" updated successfully.`, 'success');
             return true;
         } catch (error) {
             // Log the error to help identify why the update failed
-            console.error("Unable to update task:", error);
+            console.error('Unable to update task:', error);
 
             // Inform the user that the task could not be updated
-            showToast(`Failed to update "${taskTitle}".`, "error");
+            showToast(`Failed to update "${taskTitle}".`, 'error');
             return false;
         }
     }
@@ -71,13 +79,15 @@ export function useTasks() {
         try {
             // Restore the original task record in Supabase.
             const restoredTask = await restoreTask(taskId);
-            dispatch({ type: "RESTORE_TASK", payload: restoredTask });
+            dispatch({ type: 'RESTORE_TASK', payload: restoredTask });
 
-            showToast(`"${restoredTask.title}" restored successfully.`, "success");
+            showToast(`"${restoredTask.title}" restored successfully.`, 'success');
         } catch (error) {
-            console.error("Unable to restore task:", error);
-            showToast(`Failed to restore "${tasks.find((task) => task.id === taskId)?.title 
-                ?? "task"}".`, "error");
+            console.error('Unable to restore task:', error);
+            showToast(
+                `Failed to restore "${tasks.find((task) => task.id === taskId)?.title ?? 'task'}".`,
+                'error',
+            );
         }
     }
 
@@ -86,13 +96,13 @@ export function useTasks() {
         try {
             // Create a separate task using the original task's details.
             const duplicatedTask = await duplicateTaskApi(task);
-            dispatch({ type: "PREPEND_TASK", payload: duplicatedTask });
+            dispatch({ type: 'PREPEND_TASK', payload: duplicatedTask });
 
-            showToast(`"${duplicatedTask.title}" duplicated successfully.`, "success");
+            showToast(`"${duplicatedTask.title}" duplicated successfully.`, 'success');
             return true;
         } catch (error) {
-            console.error("Unable to duplicate task:", error);
-            showToast(`Failed to duplicate "${task.title}".`, "error");
+            console.error('Unable to duplicate task:', error);
+            showToast(`Failed to duplicate "${task.title}".`, 'error');
             return false;
         }
     }
@@ -101,20 +111,22 @@ export function useTasks() {
     async function archiveTask(taskId: string): Promise<boolean> {
         try {
             const archivedTask = await archiveTaskApi(taskId);
-            dispatch({ type: "UPDATE_TASK", payload: archivedTask });
+            dispatch({ type: 'UPDATE_TASK', payload: archivedTask });
 
-            showToast(`"${archivedTask.title}" archived.`, "success", {
-                label: "Undo",
+            showToast(`"${archivedTask.title}" archived.`, 'success', {
+                label: 'Undo',
                 onClick: () => {
                     void restoreArchivedTask(taskId);
-                }
+                },
             });
 
             return true;
         } catch (error) {
-            console.error("Unable to archive task:", error);
-            showToast(`Failed to archive "${tasks.find((task) => task.id === taskId)?.title 
-                ?? "task"}".`, "error");
+            console.error('Unable to archive task:', error);
+            showToast(
+                `Failed to archive "${tasks.find((task) => task.id === taskId)?.title ?? 'task'}".`,
+                'error',
+            );
             return false;
         }
     }
@@ -124,14 +136,16 @@ export function useTasks() {
         try {
             // Reset archived_at in Supabase.
             const restoredTask = await restoreArchivedTaskApi(taskId);
-            dispatch({ type: "UPDATE_TASK", payload: restoredTask });
+            dispatch({ type: 'UPDATE_TASK', payload: restoredTask });
 
-            showToast(`"${restoredTask.title}" restored successfully.`, "success");
+            showToast(`"${restoredTask.title}" restored successfully.`, 'success');
             return true;
         } catch (error) {
-            console.error("Unable to restore archived task:", error);
-            showToast(`Failed to restore "${tasks.find((task) => task.id === taskId)?.title 
-                ?? "task"}".`, "error");
+            console.error('Unable to restore archived task:', error);
+            showToast(
+                `Failed to restore "${tasks.find((task) => task.id === taskId)?.title ?? 'task'}".`,
+                'error',
+            );
             return false;
         }
     }
@@ -143,25 +157,27 @@ export function useTasks() {
             const deletedTask = await deleteTask(taskId);
 
             // Remove the deleted task from the current shared state.
-            dispatch({ type: "DELETE_TASK", payload: taskId });
+            dispatch({ type: 'DELETE_TASK', payload: taskId });
 
             // Allow the user to restore the task from the notification.
-            showToast(`"${deletedTask.title}" deleted.`, "success", {
-                label: "Undo",
+            showToast(`"${deletedTask.title}" deleted.`, 'success', {
+                label: 'Undo',
                 onClick: () => {
                     void undoDeleteTask(taskId);
-                }
+                },
             });
 
             return true;
         } catch (error) {
-            console.error("Unable to delete task:", error);
-            showToast(`Failed to delete "${tasks.find((task) => task.id === taskId)?.title 
-                ?? "task"}".`, "error");
+            console.error('Unable to delete task:', error);
+            showToast(
+                `Failed to delete "${tasks.find((task) => task.id === taskId)?.title ?? 'task'}".`,
+                'error',
+            );
             return false;
         }
     }
 
     // Make these task operations available to components that use this custom hook
-    return { addTask, editTask, removeTask, duplicateTask, archiveTask, restoreArchivedTask }
+    return { addTask, editTask, removeTask, duplicateTask, archiveTask, restoreArchivedTask };
 }
