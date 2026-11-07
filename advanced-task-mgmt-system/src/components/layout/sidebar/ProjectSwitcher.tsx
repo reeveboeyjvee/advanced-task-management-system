@@ -1,5 +1,5 @@
 import type { Project } from '../../../types/project';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 
 interface ProjectSwitcherProps {
     projects: Project[];
@@ -7,14 +7,23 @@ interface ProjectSwitcherProps {
 }
 
 function ProjectSwitcher({ projects, isLoading }: ProjectSwitcherProps) {
-    const navigate = useNavigate();
-    const [searchParams] = useSearchParams();
+    const [searchParams, setSearchParams] = useSearchParams();
     const selectedProjectId = searchParams.get('projectId') ?? '';
 
     function handleProjectChange(projectId: string) {
-        navigate(projectId ? `/tasks?projectId=${encodeURIComponent(projectId)}` : '/tasks');
-    }
+        setSearchParams((currentParams) => {
+            const updatedParams = new URLSearchParams(currentParams);
 
+            if (projectId === '') {
+                updatedParams.delete('projectId');
+            } else {
+                updatedParams.set('projectId', projectId);
+            }
+
+            return updatedParams;
+        });
+    }
+    
     return (
         <div className="project-switcher">
             <select
@@ -45,4 +54,4 @@ function ProjectSwitcher({ projects, isLoading }: ProjectSwitcherProps) {
     );
 }
 
-export default ProjectSwitcher;
+export default ProjectSwitcher

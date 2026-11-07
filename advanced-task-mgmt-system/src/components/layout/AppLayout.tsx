@@ -20,7 +20,7 @@ function AppLayout({ projects, isLoading, children }: LayoutProps) {
                 <PageArea>{children}</PageArea>
             </div>
         </div>
-    );
+    )
 }
 
-export default AppLayout;
+export default AppLayout

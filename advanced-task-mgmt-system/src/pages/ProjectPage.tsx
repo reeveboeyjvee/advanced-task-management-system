@@ -5,8 +5,9 @@ import type { Project } from '../types/project';
 import type { CreateProjectInput } from '../api/projectApi';
 import { useState } from 'react';
 import { useSections } from '../hooks/useSections';
-import { useToast } from '../state/ToastContext';
+import { useToast } from '../state/ToastContext';   
 import { useSearchParams, useNavigate } from 'react-router';
+import { getProjectProgress } from '../logic/progressCalculation';
 import AuditHistoryPanel from '../features/projects/AuditHistoryPanel';
 
 function formatProjectDate(date: string | null): string {
@@ -18,7 +19,7 @@ function formatProjectDate(date: string | null): string {
     return parsedDate.toLocaleDateString(undefined, {
         day: 'numeric',
         month: 'short',
-        year: 'numeric',
+        year: 'numeric'
     });
 }
 
@@ -26,7 +27,7 @@ export default function ProjectPage() {
     // Store the selected project view in the URL so reloads and shared links keep it.
     const [searchParams, setSearchParams] = useSearchParams();
     const navigate = useNavigate();
-    const { projects, archivedProjects, sections, isLoading, error, refreshData } = useAppState();
+    const { tasks, projects, archivedProjects, sections, isLoading, error, refreshData } = useAppState();
     const { addProject, editProject, removeProject, restoreExistingProject } = useProjects();
     const { addSection, editSection, removeSection } = useSections();
     const { showToast } = useToast();
@@ -50,10 +51,49 @@ export default function ProjectPage() {
     }
 
     // Handle creating or updating a project.
-    async function handleFormSubmit(
-        projectData: CreateProjectInput,
-        sectionNames: string[],
-    ): Promise<string[] | null> {
+    async function handleFormSubmit(projectData: CreateProjectInput, sectionNames: string[]): 
+    Promise<string[] | null | false> {
+        // Check whether any existing sections will be permanently deleted.
+        const existingSectionsBeforeSave = editingProject
+            ? sections.filter((section) => section.project_id === editingProject.id)
+            : [];
+
+        const unmatchedSectionsBeforeSave = [...existingSectionsBeforeSave];
+        const newSectionNames: string[] = [];
+
+        // Match existing section names before checking for deletions.
+        for (const sectionName of sectionNames) {
+            const matchingIndex = unmatchedSectionsBeforeSave.findIndex(
+                (section) => section.name.toLowerCase() === sectionName.toLowerCase(),
+            );
+
+            if (matchingIndex !== -1) {
+                unmatchedSectionsBeforeSave.splice(matchingIndex, 1);
+            } else {
+                newSectionNames.push(sectionName);
+            }
+        }
+
+        const renameCountBeforeSave = Math.min(
+            unmatchedSectionsBeforeSave.length,
+            newSectionNames.length,
+        );
+
+        const sectionsToDeleteBeforeSave = unmatchedSectionsBeforeSave.slice(renameCountBeforeSave);
+
+        // Confirm before saving any project or section changes.
+        if (sectionsToDeleteBeforeSave.length > 0) {
+            const sectionNamesToDelete = sectionsToDeleteBeforeSave
+                .map((section) => section.name)
+                .join(', ');
+
+            const confirmed = window.confirm(
+                `Are you sure you want to permanently delete these sections: ${sectionNamesToDelete}?`
+            );
+
+            if (!confirmed) return false;
+        }
+
         const isCreatingProject = editingProject === null;
         let savedProject: Project | null;
 
@@ -70,15 +110,13 @@ export default function ProjectPage() {
 
         setActivityRefresh((current) => ({
             projectId: savedProject.id,
-            key: current.key + 1,
+            key: current.key + 1
         }));
 
         // Keep the saved project selected if section creation needs to be retried.
         if (!editingProject) setEditingProject(savedProject);
 
-        const existingSections = sections.filter(
-            (section) => section.project_id === savedProject.id,
-        );
+        const existingSections = sections.filter((section) => section.project_id === savedProject.id);
 
         const unmatchedSections = [...existingSections];
         const sectionAssignments: { name: string; sectionId: string | null }[] = [];
@@ -86,30 +124,21 @@ export default function ProjectPage() {
         // Match submitted names with existing sections first.
         for (const sectionName of sectionNames) {
             const matchingIndex = unmatchedSections.findIndex(
-                (section) => section.name.toLowerCase() === sectionName.toLowerCase(),
+                (section) => section.name.toLowerCase() === sectionName.toLowerCase()
             );
 
             if (matchingIndex !== -1) {
                 const matchingSection = unmatchedSections.splice(matchingIndex, 1)[0];
-
-                sectionAssignments.push({
-                    name: sectionName,
-                    sectionId: matchingSection.id,
-                });
+                sectionAssignments.push({ name: sectionName, sectionId: matchingSection.id });
             } else {
-                sectionAssignments.push({
-                    name: sectionName,
-                    sectionId: null,
-                });
+                sectionAssignments.push({ name: sectionName, sectionId: null });
             }
         }
 
         const failedSectionNames: string[] = [];
 
         // Match renamed sections with their previous IDs.
-        const newAssignments = sectionAssignments.filter(
-            (assignment) => assignment.sectionId === null,
-        );
+        const newAssignments = sectionAssignments.filter((assignment) => assignment.sectionId === null);
 
         const renameCount = Math.min(unmatchedSections.length, newAssignments.length);
 
@@ -128,18 +157,18 @@ export default function ProjectPage() {
                     assignment.sectionId,
                     {
                         name: assignment.name,
-                        position,
+                        position
                     },
-                    { notify: false },
+                    { notify: false }
                 );
             } else {
                 success = await addSection(
                     {
                         project_id: savedProject.id,
                         name: assignment.name,
-                        position,
+                        position
                     },
-                    { notify: false },
+                    { notify: false }
                 );
             }
 
@@ -148,8 +177,11 @@ export default function ProjectPage() {
             }
         }
 
+        // Identify sections that were removed rather than renamed.
+        const sectionsToDelete = unmatchedSections.slice(renameCount);
+
         // Delete existing sections that were removed.
-        for (const section of unmatchedSections.slice(renameCount)) {
+        for (const section of sectionsToDelete) {
             const success = await removeSection(section.id, { notify: false });
 
             if (!success) {
@@ -164,12 +196,12 @@ export default function ProjectPage() {
                 isCreatingProject
                     ? `"${savedProject.name}" created successfully.`
                     : `"${savedProject.name}" changes saved successfully.`,
-                'success',
+                'success'
             );
         } else {
             showToast(
                 `"${savedProject.name}" saved, but some section changes failed. Please review the form.`,
-                'warning',
+                'warning'
             );
         }
 
@@ -206,7 +238,7 @@ export default function ProjectPage() {
 
     // Keep the page and its open dialog mounted while save operations refresh shared data
     if (isLoading && !showForm) {
-        return <p>Loading projects...</p>;
+        return <p>Loading projects...</p>
     }
 
     if (error) {
@@ -255,9 +287,10 @@ export default function ProjectPage() {
                 <div className="project-list">
                     {displayedProjects.map((project) => {
                         // Only display sections belonging to this project
-                        const projectSections = sections.filter(
-                            (section) => section.project_id === project.id,
-                        );
+                        const projectSections = sections.filter((section) => section.project_id === project.id);
+
+                        // Calculate the completion progress for this project.
+                        const projectProgress = getProjectProgress(tasks, project.id);
 
                         return (
                             <article
@@ -265,7 +298,7 @@ export default function ProjectPage() {
                                 key={project.id}
                                 style={{
                                     borderTop: `6.5px solid ${project.color ?? '#ccc'}`,
-                                    opacity: showArchived ? 0.5 : 1,
+                                    opacity: showArchived ? 0.5 : 1
                                 }}
                             >
                                 <header
@@ -274,13 +307,12 @@ export default function ProjectPage() {
                                 >
                                     <h2>{project.name}</h2>
                                 </header>
-
                                 <div
                                     className="project-details"
                                     style={{
                                         display: 'flex',
                                         flexDirection: 'column',
-                                        gap: '12px',
+                                        gap: '12px'
                                     }}
                                 >
                                     <p style={{ lineHeight: 1.5 }}>
@@ -297,6 +329,25 @@ export default function ProjectPage() {
                                             {project.archived_at ? 'Archived' : 'Active'}
                                         </strong>
                                     </p>
+                                    {/* Display the project's task completion progress. */}
+                                    <div className="project-progress">
+                                        <div className="project-progress-label">
+                                            <span>
+                                                {projectProgress.completedTasks} of{' '}
+                                                {projectProgress.totalTasks} tasks completed
+                                            </span>
+                                            <span>{projectProgress.percentage}%</span>
+                                        </div>
+
+                                        {/* The progress element visually represents the completion percentage. */}
+                                        <progress
+                                            className="project-progress-bar"
+                                            value={projectProgress.percentage}
+                                            max={100}
+                                            aria-label={`${project.name} task completion progress`}
+                                            style={{ accentColor: project.color ?? '#ccc' }}
+                                        />
+                                    </div>
                                 </div>
 
                                 {/* Display sections belonging to this project */}
@@ -326,32 +377,22 @@ export default function ProjectPage() {
                                 </section>
                                 <div className="project-card-actions">
                                     {showArchived ? (
-                                        <button onClick={() => handleRestore(project)}>
-                                            Restore
-                                        </button>
+                                        <button onClick={() => handleRestore(project)}>Restore</button>
                                     ) : (
                                         <div>
-                                            <button
-                                                onClick={() =>
-                                                    navigate(`/tasks?projectId=${project.id}`)
-                                                }
-                                            >
+                                            <button onClick={() => navigate(`/tasks?projectId=${project.id}`)}>
                                                 View Tasks
                                             </button>
-                                            <button onClick={() => handleEdit(project)}>
-                                                Edit
-                                            </button>
-                                            <button onClick={() => handleArchive(project)}>
-                                                Archive
-                                            </button>
+                                            <button onClick={() => handleEdit(project)}>Edit</button>
+                                            <button onClick={() => handleArchive(project)}>Archive</button>
                                         </div>
                                     )}
                                 </div>
                             </article>
-                        );
+                        )
                     })}
                 </div>
             )}
         </div>
-    );
+    )
 }

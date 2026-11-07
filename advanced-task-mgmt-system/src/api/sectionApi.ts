@@ -29,10 +29,7 @@ export async function createSection(section: CreateSectionInput): Promise<Sectio
 }
 
 // Update a section using its ID
-export async function updateSection(
-    sectionId: string,
-    updates: UpdateSectionInput,
-): Promise<Section> {
+export async function updateSection(sectionId: string, updates: UpdateSectionInput): Promise<Section> {
     const { data, error } = await supabase
         .from('sections')
         .update(updates)

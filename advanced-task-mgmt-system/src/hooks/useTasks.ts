@@ -37,7 +37,9 @@ export function useTasks() {
     }
 
     // Update an existing task by using its ID and the fields that need to change
-    async function editTask(taskId: string, updates: UpdateTaskInput, options: { refresh?: boolean } = {}
+    async function editTask(taskId: string, updates: UpdateTaskInput, options: { refresh?: boolean, 
+        showToast?: boolean
+     } = {}
     ): Promise<boolean> {
         const currentTask = tasks.find((task) => task.id === taskId);
         const taskTitle = updates.title ?? currentTask?.title ?? 'Task';
@@ -87,15 +89,19 @@ export function useTasks() {
                 await refreshData();
             }
 
-            // Inform the user that the task was updated successfully
-            showToast(`"${updatedTask.title}" updated successfully.`, 'success');
+            // Allow bulk operations to show one summary notification instead.
+            if (options.showToast !== false) {
+                showToast(`"${updatedTask.title}" updated successfully.`, 'success');
+            }
             return true;
         } catch (error) {
             // Log the error to help identify why the update failed
             console.error('Unable to update task:', error);
 
-            // Inform the user that the task could not be updated
-            showToast(`Failed to update "${taskTitle}".`, 'error');
+            // Suppress individual error notifications during bulk updates.
+            if (options.showToast !== false) {
+                showToast(`Failed to update "${taskTitle}".`, 'error');
+            }
             return false;
         }
     }
@@ -176,6 +182,40 @@ export function useTasks() {
         }
     }
 
+    // Update multiple selected tasks using the existing editTask function.
+    async function bulkEditTasks(taskIds: string[], updates: UpdateTaskInput): Promise<{ updatedCount: number; 
+        failedCount: number }> {
+        let updatedCount = 0;
+        let failedCount = 0;
+
+        // Update tasks one by one so each task keeps its existing
+        // Supabase saving, audit history and recurring-task behaviour.
+        for (const taskId of taskIds) {
+            const success = await editTask(taskId, updates, {
+                refresh: false,
+                showToast: false,
+            });
+
+            if (success) {
+                updatedCount++;
+            } else {
+                failedCount++;
+            }
+        }
+
+        // Show one summary notification instead of one per task.
+        if (failedCount === 0) {
+            showToast(`${updatedCount} tasks updated successfully.`, 'success');
+        } else {
+            showToast(
+                `${updatedCount} tasks updated. ${failedCount} tasks failed.`,
+                'error',
+            );
+        }
+
+        return { updatedCount, failedCount }
+    }
+
     // Soft-delete a task and provide an Undo option.
     async function removeTask(taskId: string): Promise<boolean> {
         try {
@@ -205,5 +245,5 @@ export function useTasks() {
     }
 
     // Make these task operations available to components that use this custom hook
-    return { addTask, editTask, removeTask, duplicateTask, archiveTask, restoreArchivedTask };
+    return { addTask, editTask, bulkEditTasks, removeTask, duplicateTask, archiveTask, restoreArchivedTask }
 }

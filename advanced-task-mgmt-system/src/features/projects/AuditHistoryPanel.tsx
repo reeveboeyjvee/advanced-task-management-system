@@ -17,11 +17,14 @@ export default function AuditHistoryPanel({
 }: AuditHistoryPanelProps) {
     const [logs, setLogs] = useState<Audit[]>([]);
     const [users, setUsers] = useState<UserProfile[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+    const [isExpanded, setIsExpanded] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    // Retrieve activity records and user profiles.
+    // Load activity only when requested, not for every project as the page opens.
     useEffect(() => {
+        if (!isExpanded) return;
+
         let isActive = true;
 
         async function loadHistory() {
@@ -56,49 +59,56 @@ export default function AuditHistoryPanel({
         return () => {
             isActive = false;
         };
-    }, [entity, entityId, refreshKey]);
-
-    if (isLoading) {
-        return <p>Loading activity history...</p>;
-    }
-
-    if (error) {
-        return <p role="alert">{error}</p>;
-    }
-
-    if (logs.length === 0) {
-        return <p>No activity recorded yet.</p>;
-    }
+    }, [entity, entityId, refreshKey, isExpanded]);
 
     return (
         <section>
-            <h3>Activity History</h3>
-            {logs.map((log) => {
-                const user = users.find((item) => item.id === log.user_id);
+            <button
+                type="button"
+                aria-expanded={isExpanded}
+                onClick={() => setIsExpanded((expanded) => !expanded)}
+            >
+                {isExpanded ? 'Hide Activity History' : 'Show Activity History'}
+            </button>
+            {isExpanded && (
+                <div>
+                    <h3>Activity History</h3>
+                    {isLoading ? (
+                        <p>Loading activity history...</p>
+                    ) : error ? (
+                        <p role="alert">{error}</p>
+                    ) : logs.length === 0 ? (
+                        <p>No activity recorded yet.</p>
+                    ) : (
+                        logs.map((log) => {
+                            const user = users.find((item) => item.id === log.user_id);
 
-                return (
-                    <article key={log.id}>
-                        <p>
-                            <strong>{user?.name ?? 'Unknown user'}</strong> {log.action}{' '}
-                            {log.entity}
-                        </p>
+                            return (
+                                <article key={log.id}>
+                                    <p>
+                                        <strong>{user?.name ?? 'Unknown user'}</strong> {log.action}{' '}
+                                        {log.entity}
+                                    </p>
 
-                        <small>{new Date(log.changed_at).toLocaleString()}</small>
+                                    <small>{new Date(log.changed_at).toLocaleString()}</small>
 
-                        {log.changes && (
-                            <ul>
-                                {Object.entries(log.changes).map(([field, change]) => (
-                                    <li key={field}>
-                                        {field}: {String(change.old ?? 'None')}
-                                        {' → '}
-                                        {String(change.new ?? 'None')}
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </article>
-                );
-            })}
+                                    {log.changes && (
+                                        <ul>
+                                            {Object.entries(log.changes).map(([field, change]) => (
+                                                <li key={field}>
+                                                    {field}: {String(change.old ?? 'None')}
+                                                    {' → '}
+                                                    {String(change.new ?? 'None')}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </article>
+                            );
+                        })
+                    )}
+                </div>
+            )}
         </section>
     );
 }

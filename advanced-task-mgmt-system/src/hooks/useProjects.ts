@@ -1,11 +1,5 @@
-import {
-    createProject,
-    updateProject,
-    archiveProject,
-    restoreProject,
-    type CreateProjectInput,
-    type UpdateProjectInput,
-} from '../api/projectApi';
+import { createProject, updateProject, archiveProject, restoreProject, type CreateProjectInput,
+    type UpdateProjectInput } from '../api/projectApi';
 import type { Project } from '../types/project';
 import { useAppState } from '../state/StateContext';
 import { useToast } from '../state/ToastContext';
@@ -20,10 +14,8 @@ export function useProjects() {
     const { showToast } = useToast();
 
     // Create a project and return its saved database record.
-    async function addProject(
-        project: CreateProjectInput,
-        options: ProjectActionOptions = {},
-    ): Promise<Project | null> {
+    async function addProject(project: CreateProjectInput, options: ProjectActionOptions = {}): 
+    Promise<Project | null> {
         try {
             const createdProject = await createProject(project);
             await refreshData();
@@ -41,10 +33,7 @@ export function useProjects() {
     }
 
     // Update a project and return its saved database record.
-    async function editProject(
-        projectId: string,
-        updates: UpdateProjectInput,
-        options: ProjectActionOptions = {},
+    async function editProject(projectId: string, updates: UpdateProjectInput, options: ProjectActionOptions = {}
     ): Promise<Project | null> {
         try {
             const updatedProject = await updateProject(projectId, updates);
@@ -57,10 +46,9 @@ export function useProjects() {
             console.error('Unable to update project:', error);
             if (options.notify !== false) {
                 showToast(
-                    `Failed to update "${
-                        projects.find((project) => project.id === projectId)?.name ?? 'project'
+                    `Failed to update "${projects.find((project) => project.id === projectId)?.name ?? 'project'
                     }".`,
-                    'error',
+                    'error'
                 );
             }
             return null;
@@ -68,10 +56,7 @@ export function useProjects() {
     }
 
     // Archive a project without permanently deleting its database record.
-    async function removeProject(
-        projectId: string,
-        options: ProjectActionOptions = {},
-    ): Promise<boolean> {
+    async function removeProject(projectId: string, options: ProjectActionOptions = {}): Promise<boolean> {
         try {
             const archivedProject = await archiveProject(projectId);
             if (options.refresh === false) {
@@ -80,7 +65,12 @@ export function useProjects() {
                 await refreshData();
             }
             if (options.notify !== false) {
-                showToast(`"${archivedProject.name}" archived successfully.`, 'success');
+                // Let the user undo the archive operation.
+                showToast(`"${archivedProject.name}" archived successfully.`, 'success', {
+                    label: 'Undo',
+                    // Restore the project when the user clicks Undo.
+                    onClick: () => {restoreExistingProject(projectId, { refresh: false })}
+                });
             }
             return true;
         } catch (error) {
@@ -90,7 +80,7 @@ export function useProjects() {
                     `Failed to archive "${
                         projects.find((project) => project.id === projectId)?.name ?? 'project'
                     }".`,
-                    'error',
+                    'error'
                 );
             }
             return false;
@@ -98,10 +88,7 @@ export function useProjects() {
     }
 
     // Restore an archived project and refresh the shared application data.
-    async function restoreExistingProject(
-        projectId: string,
-        options: ProjectActionOptions = {},
-    ): Promise<boolean> {
+    async function restoreExistingProject( projectId: string, options: ProjectActionOptions = {}): Promise<boolean> {
         const projectName =
             archivedProjects.find((project) => project.id === projectId)?.name ?? 'project';
         try {
@@ -124,5 +111,5 @@ export function useProjects() {
         }
     }
 
-    return { addProject, editProject, removeProject, restoreExistingProject };
+    return { addProject, editProject, removeProject, restoreExistingProject }
 }

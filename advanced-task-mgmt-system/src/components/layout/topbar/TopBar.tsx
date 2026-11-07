@@ -13,7 +13,7 @@ function TopBar() {
             <ThemeToggle />
             <UserMenu />
         </div>
-    );
+    )
 }
 
-export default TopBar;
+export default TopBar

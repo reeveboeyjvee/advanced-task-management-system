@@ -320,6 +320,25 @@ body,
     margin-top: 0;
 }
 
+.project-sections {
+    margin-top: 12px;
+}
+
+.project-sections h3 {
+    margin: 0 0 6px;
+}
+
+.project-sections p {
+    margin: 0;
+}
+
+.project-sections ul {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding-left: 18px;
+}
+
 .project-details p {
     display: flex;
     align-items: center;
@@ -573,6 +592,95 @@ body,
     flex-wrap: wrap;
     align-items: center;
     gap: 12px;
+}
+
+.bulk-action-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: 100%;
+    max-width: 100%;
+    padding: 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--accent-bg);
+    color: var(--sidebar-active-text);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        box-shadow 160ms ease;
+}
+
+.bulk-action-toolbar > span {
+    flex: 0 0 auto;
+    padding: 0 8px;
+}
+
+.bulk-action-toolbar select,
+.bulk-action-toolbar button {
+    min-width: 0;
+    min-height: 38px;
+    padding: 6px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 9px;
+    background: var(--surface-bg);
+    color: var(--text-primary);
+    font: inherit;
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        box-shadow 160ms ease;
+}
+
+.bulk-action-toolbar select {
+    flex: 0 1 170px;
+    width: auto;
+    max-width: 100%;
+    cursor: pointer;
+}
+
+.bulk-action-toolbar button {
+    flex: 0 0 auto;
+    cursor: pointer;
+}
+
+.bulk-action-toolbar select:hover,
+.bulk-action-toolbar button:hover {
+    border-color: var(--accent);
+    background: var(--hover-bg);
+}
+
+.bulk-action-toolbar select:focus-visible,
+.bulk-action-toolbar button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+    .bulk-action-toolbar > span {
+        flex-basis: 100%;
+        padding: 2px 6px;
+    }
+
+    .bulk-action-toolbar select {
+        flex: 0 1 160px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bulk-action-toolbar {
+        transition: none;
+    }
+
+    .bulk-action-toolbar select,
+    .bulk-action-toolbar button {
+        transition: none;
+    }
 }
 
 .list-page-header button,
@@ -1131,6 +1239,16 @@ body,
         padding: 20px;
     }
 
+    .list-page-header,
+    .project-page-header {
+        align-items: flex-start;
+    }
+
+    .task-list-controls,
+    .project-page-header-actions {
+        flex-wrap: wrap;
+    }
+
     .project-list {
         gap: 16px;
     }
@@ -1177,10 +1295,16 @@ body,
     .task-list-controls > button,
     .project-page-header-actions > button {
         flex: 1 1 140px;
+        min-height: 44px;
     }
 
     .project-card {
         padding: 16px;
+    }
+
+    .project-card-actions button,
+    .list-page-empty button {
+        min-height: 44px;
     }
 
     .project-form-dialog,
@@ -1228,6 +1352,11 @@ body,
         padding: 7px 9px;
     }
 
+    .list-page-header,
+    .project-page-header {
+        gap: 12px;
+    }
+
     .project-card-actions button {
         flex-basis: 100%;
     }
@@ -1241,4 +1370,153 @@ body,
     .task-form-actions button {
         width: 100%;
     }
+}
+
+/* Display both deadline cards side by side. */
+.dashboard-page-title {
+    margin: 0 0 12px;
+}
+
+.dashboard-deadline-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    align-items: stretch;
+    gap: 12px;
+}
+
+/* Highlight overdue task dates. */
+.overdue-date {
+    color: #dc2626;
+    font-weight: 600;
+}
+
+/* Deadline cards */
+.overdue-card,
+.upcoming-deadlines-card {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    background: var(--surface-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.overdue-title,
+.upcoming-deadlines-title {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    margin-bottom: 4px;
+}
+
+.overdue-title h2,
+.upcoming-deadlines-title h2 {
+    margin: 0;
+    font-size: clamp(18px, 2vw, 21px);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+/* Task list */
+.overdue-list,
+.upcoming-deadlines-list {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Individual overdue task row */
+.overdue-item,
+.upcoming-deadlines-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 0;
+    min-width: 0;
+}
+
+.overdue-task-title,
+.upcoming-deadlines-task-title {
+    min-width: 0;
+    font-size: 15px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+/* Overdue date label */
+.overdue-date {
+    padding: 3px 6px;
+    border-radius: 6px;
+    color: #dc2626;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Upcoming date label */
+.upcoming-date {
+    padding: 3px 6px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.dashboard-card-empty {
+    display: grid;
+    flex: 1;
+    min-height: 44px;
+    margin: 0;
+    place-items: center;
+    color: var(--text-secondary);
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+/* Adjust layout on smaller screens */
+@media (max-width: 768px) {
+    .overdue-item,
+    .upcoming-deadlines-item {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 2px;
+        padding: 7px 0;
+    }
+
+    .overdue-date,
+    .upcoming-date {
+        white-space: normal;
+        padding: 2px 0 0;
+    }
+}
+
+@media (max-width: 360px) {
+    .overdue-card,
+    .upcoming-deadlines-card {
+        padding: 10px;
+    }
+}
+
+/* Arrange the progress label and percentage on one row. */
+.project-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.project-progress-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* Use the browser's native progress bar with the application's accent colour. */
+.project-progress-bar {
+    width: 100%;
+    height: 10px;
+    accent-color: var(--primary-color, #4f46e5);
 }

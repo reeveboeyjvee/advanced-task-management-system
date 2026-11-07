@@ -317,3 +317,11 @@
         font-size: clamp(20px, 6vw, 24px);
     }
 }
+
+@media (max-height: 600px) {
+    .auth-screen {
+        align-items: flex-start;
+        padding-top: 16px;
+        padding-bottom: 16px;
+    }
+}

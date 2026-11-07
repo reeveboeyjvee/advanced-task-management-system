@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AuditHistoryPanel from './AuditHistoryPanel';
 
@@ -22,10 +22,14 @@ describe('AuditHistoryPanel', () => {
         getUsersMock.mockResolvedValue([]);
     });
 
-    it('reloads activity when the refresh key changes after a project save', async () => {
+    it('loads activity only when expanded and reloads when the refresh key changes', async () => {
         const props = { entity: 'project' as const, entityId: 'project-1' };
         const { rerender } = render(<AuditHistoryPanel {...props} refreshKey={0} />);
 
+        expect(getAuditLogsMock).not.toHaveBeenCalled();
+        expect(screen.getByRole('button', { name: 'Show Activity History' })).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Show Activity History' }));
         await waitFor(() => expect(getAuditLogsMock).toHaveBeenCalledTimes(1));
         expect(screen.getByText('No activity recorded yet.')).toBeInTheDocument();
 

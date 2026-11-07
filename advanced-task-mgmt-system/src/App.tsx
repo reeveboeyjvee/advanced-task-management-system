@@ -15,6 +15,7 @@ import ResetPasswordPage from './pages/ResetPasswordPage';
 import ProjectPage from './pages/ProjectPage';
 import ListPage from './pages/ListPage';
 import { useAppState } from './state/StateContext';
+import DashboardPage from './pages/DashboardPage';
 
 // Protect application pages from users who are not logged in.
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -32,10 +33,6 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 }
 
 // Temporary Dashboard page component.
-function Dashboard() {
-    return <h1>Dashboard</h1>;
-}
-
 function Board() {
     return <h1>Board</h1>;
 }
@@ -64,7 +61,7 @@ function MainApp() {
         <ProtectedRoute>
             <AppLayout projects={projects} isLoading={isLoading}>
                 <Routes>
-                    <Route path="/" element={<Dashboard />} />
+                    <Route path="/" element={<DashboardPage />} />
                     <Route path="/tasks" element={<ListPage />} />
                     <Route path="/board" element={<Board />} />
                     <Route path="/calendar" element={<Calendar />} />
@@ -102,4 +99,4 @@ function App() {
     );
 }
 
-export default App;
+export default App

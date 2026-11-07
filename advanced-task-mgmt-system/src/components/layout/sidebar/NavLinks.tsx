@@ -1,10 +1,15 @@
-import { NavLink } from 'react-router';
+import { NavLink, useSearchParams } from 'react-router';
 
 // Displays the application's navigation links.
 // Hides navigation labels and section headings when collapsed.
 function NavLinks({ isCollapsed }: { isCollapsed: boolean }) {
+    const [searchParams] = useSearchParams();
+
+    // Keep the selected project when switching between pages.
+    const currentQuery = searchParams.toString();
+
     return (
-        <>
+        <div>
             {/* Workspace navigation section */}
             <nav className="sidebar-navigation">
                 {/* Displays the section heading only when expanded */}
@@ -14,7 +19,7 @@ function NavLinks({ isCollapsed }: { isCollapsed: boolean }) {
                     <li>
                         {/* Opens the dashboard homepage */}
                         <NavLink
-                            to="/"
+                            to={currentQuery ? `/?${currentQuery}` : '/'}
                             end
                             title="Dashboard"
                             className={({ isActive }) => (isActive ? 'active' : '')}
@@ -27,7 +32,7 @@ function NavLinks({ isCollapsed }: { isCollapsed: boolean }) {
                     <li>
                         {/* Opens the user's task list */}
                         <NavLink
-                            to="/tasks"
+                            to={currentQuery ? `/tasks?${currentQuery}` : '/tasks'}
                             title="My Tasks"
                             className={({ isActive }) => (isActive ? 'active' : '')}
                         >
@@ -39,7 +44,7 @@ function NavLinks({ isCollapsed }: { isCollapsed: boolean }) {
                     <li>
                         {/* Opens the Kanban board view */}
                         <NavLink
-                            to="/board"
+                            to={currentQuery ? `/board?${currentQuery}` : '/board'}
                             title="Board"
                             className={({ isActive }) => (isActive ? 'active' : '')}
                         >
@@ -51,7 +56,7 @@ function NavLinks({ isCollapsed }: { isCollapsed: boolean }) {
                     <li>
                         {/* Opens the calendar view */}
                         <NavLink
-                            to="/calendar"
+                            to={currentQuery ? `/calendar?${currentQuery}` : '/calendar'}
                             title="Calendar"
                             className={({ isActive }) => (isActive ? 'active' : '')}
                         >
@@ -63,7 +68,7 @@ function NavLinks({ isCollapsed }: { isCollapsed: boolean }) {
                     <li>
                         {/* Opens the timeline view */}
                         <NavLink
-                            to="/timeline"
+                            to={currentQuery ? `/timeline?${currentQuery}` : '/timeline'}
                             title="Timeline"
                             className={({ isActive }) => (isActive ? 'active' : '')}
                         >
@@ -105,8 +110,8 @@ function NavLinks({ isCollapsed }: { isCollapsed: boolean }) {
                     </li>
                 </ul>
             </nav>
-        </>
-    );
+        </div>
+    )
 }
 
-export default NavLinks;
+export default NavLinks
