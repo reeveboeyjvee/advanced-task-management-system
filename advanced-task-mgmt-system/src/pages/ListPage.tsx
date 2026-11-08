@@ -2,12 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router';
 import type { Task, TaskPriority, TaskStatus } from '../types/task';
-import { useAppState } from '../state/StateContext';
+import { useAppState } from '../state/StateContext';    
 import { useTasks } from '../hooks/useTasks';
 import TaskDialog from '../components/tasks/TaskDialog';
 import { getUsers } from '../api/userApi';
 import type { UserProfile } from '../types/user';
 import { isTaskOverdue } from '../logic/taskFilters';
+import { getContrastingTextColor } from '../utils/tagColor';
+import { getTags, getTaskTagAssignments } from '../api/tagApi';
+import type { Tag } from '../types/tag';
 
 // Database date-only values are parsed with an explicit local midnight so formatting
 // them for display does not shift the calendar day because of a UTC timezone offset.
@@ -60,6 +63,16 @@ export default function ListPage() {
     const [isLoadingUsers, setIsLoadingUsers] = useState<boolean>(true);
     const [userLoadError, setUserLoadError] = useState<string | null>(null);
 
+    // Store all available tags and their task assignments.
+    const [tags, setTags] = useState<Tag[]>([]);
+    const [taskTagAssignments, setTaskTagAssignments] = useState<
+        { task_id: string; tag_id: string }[]
+    >([]);
+
+    // Store the tag selected in the filter.
+    // An empty string means that no tag filter is currently applied.
+    const [selectedTagId, setSelectedTagId] = useState<string>('');
+
     // Update the task view in the URL while preserving other parameters.
     function handleTaskViewChange(showArchived: boolean) {
         setSearchParams((currentParams) => {
@@ -89,16 +102,42 @@ export default function ListPage() {
     // the original tasks array and recalculates only when its inputs change.
     const activeTasks = useMemo(() => {
         return tasks.filter(
-            (task) => task.archived_at === null && (!projectId || task.project_id === projectId),
+            (task) =>
+                task.parent_task_id === null &&
+                task.archived_at === null &&
+                (!projectId || task.project_id === projectId)
         );
     }, [tasks, projectId]);
 
     // Keep archived tasks separate so the Active/Archived switch can reuse the same data.
     const archivedTasks = useMemo(() => {
         return tasks.filter(
-            (task) => task.archived_at !== null && (!projectId || task.project_id === projectId),
+            (task) =>
+                task.parent_task_id === null &&
+                task.archived_at !== null &&
+                (!projectId || task.project_id === projectId)
         );
     }, [tasks, projectId]);
+
+    // Filter tasks by the selected tag before grouping them into sections.
+    // An empty selectedTagId means all tasks should remain visible.
+    const tagFilteredTasks = useMemo(() => {
+        const currentTasks = showArchivedTasks ? archivedTasks : activeTasks;
+
+        if (!selectedTagId) {
+            return currentTasks;
+        }
+
+        // Check whether each task has an assignment matching the selected tag ID.
+        // Array.some() returns true when at least one assignment matches.
+        return currentTasks.filter((task) =>
+            taskTagAssignments.some(
+                (assignment) =>
+                    assignment.task_id === task.id &&
+                    assignment.tag_id === selectedTagId
+            )
+        );
+    }, [activeTasks, archivedTasks, showArchivedTasks, taskTagAssignments, selectedTagId]);
 
     // Group the currently selected active/archived list by section. A section ID lookup
     // makes each task's section easy to find, while the Map collects tasks per group.
@@ -106,7 +145,7 @@ export default function ListPage() {
         const sectionMap = new Map(sections.map((section) => [section.id, section]));
         const groups = new Map<string, { id: string; name: string; position: number; tasks: Task[] }>();
 
-        for (const task of showArchivedTasks ? archivedTasks : activeTasks) {
+        for (const task of tagFilteredTasks) {
             const section = task.section_id ? sectionMap.get(task.section_id) : undefined;
             // Normalize section names for the grouping key; tasks without a valid section
             // are collected into one final "No Section" group.
@@ -131,7 +170,7 @@ export default function ListPage() {
         return Array.from(groups.values()).sort(
             (a, b) => a.position - b.position || a.name.localeCompare(b.name),
         );
-    }, [activeTasks, archivedTasks, sections, showArchivedTasks]);
+    }, [tagFilteredTasks, sections]);
 
     // Add or remove one task from the current selection.
     function handleTaskSelection(taskId: string) {
@@ -149,10 +188,13 @@ export default function ListPage() {
         });
     }
 
-    // Check whether every currently visible active task is selected.
+    // Check whether every active task currently visible after tag filtering is selected.
     const areAllActiveTasksSelected =
-        activeTasks.length > 0 && activeTasks.every((task) => selectedTaskIds.has(task.id));
-    const selectedActiveTasks = activeTasks.filter((task) => selectedTaskIds.has(task.id));
+        tagFilteredTasks.length > 0 &&
+        tagFilteredTasks.every((task) => selectedTaskIds.has(task.id));
+
+    // Get only the selected tasks that are currently visible after tag filtering.
+    const selectedActiveTasks = tagFilteredTasks.filter((task) => selectedTaskIds.has(task.id));
 
     // Select all visible active tasks, or clear the selection if all are selected.
     function handleSelectAllTasks() {
@@ -161,7 +203,8 @@ export default function ListPage() {
             return;
         }
 
-        setSelectedTaskIds(new Set(activeTasks.map((task) => task.id)));
+        // Select only active tasks currently visible after tag filtering.
+        setSelectedTaskIds(new Set(tagFilteredTasks.map((task) => task.id)));
     }
 
     function updateDeleteMenuPosition() {
@@ -266,6 +309,33 @@ export default function ListPage() {
             isActive = false;
         };
     }, []);
+
+    // Load tags and their assignments for the tasks in shared state.
+    useEffect(() => {
+        let isActive = true;
+
+        async function loadTaskTags() {
+            try {
+                const [allTags, assignments] = await Promise.all([
+                    getTags(),
+                    getTaskTagAssignments(tasks.map((task) => task.id))
+                ]);
+
+                if (isActive) {
+                    setTags(allTags);
+                    setTaskTagAssignments(assignments);
+                }
+            } catch (error) {
+                console.error('Unable to load task tags:', error);
+            }
+        }
+
+        loadTaskTags();
+
+        return () => {
+            isActive = false;
+        };
+    }, [tasks]);
 
     // A null selected task tells TaskDialog/TaskForm to show an empty create form.
     function handleCreate() {
@@ -428,6 +498,20 @@ export default function ListPage() {
                     </p>
                 </div>
                 <div className="task-list-controls">
+                    {/* Let users filter tasks by a shared tag across different projects. */}
+                    <select aria-label="Filter tasks by tag" value={selectedTagId}
+                        onChange={(e) => setSelectedTagId(e.target.value)}
+                    >
+                        {/* An empty value means no tag filter is applied. */}
+                        <option value="">All Tags</option>
+                        {/* Use each tag's database ID as its option value.
+                            This keeps filtering reliable even if a tag name changes. */}
+                        {tags.map((tag) => (
+                            <option key={tag.id} value={tag.id}>
+                                {tag.name}
+                            </option>
+                        ))}
+                    </select>
                     {/* These controls only switch the displayed subset; the source tasks
                         remain in shared state and are not fetched again. */}
                     {showArchivedTasks && (
@@ -469,8 +553,8 @@ export default function ListPage() {
                     Unable to load tasks: {error}
                 </p>
             )}
-            {/* Show a helpful empty state instead of an empty table. */}
-            {(showArchivedTasks ? archivedTasks : activeTasks).length === 0 ? (
+            {/* Check the filtered results, not the original task list. */}
+            {tagFilteredTasks.length === 0 ? (
                 <div className="list-page-empty">
                     <p>{showArchivedTasks ? 'No archived tasks found.' : 'No tasks found.'}</p>
                     {!showArchivedTasks && (
@@ -608,9 +692,35 @@ export default function ListPage() {
                                                     </td>
                                                 )}
                                                 <td>
-                                                    {/* Lookups convert foreign-key IDs to readable labels. */}
+                                                    {/* Display the task title and description. */}
                                                     <strong>{task.title}</strong>
                                                     {task.description && <p>{task.description}</p>}
+
+                                                    {/* Find and display the tags assigned to this task. */}
+                                                    <div className="task-tags">
+                                                        {taskTagAssignments
+                                                            .filter((assignment) => 
+                                                                assignment.task_id === task.id)
+                                                            .map((assignment) => {
+                                                                const tag = tags.find((item) => 
+                                                                    item.id === assignment.tag_id);
+
+                                                                if (!tag) return null;
+
+                                                                return (
+                                                                    <span key={tag.id} className="task-tag"
+                                                                        style={{
+                                                                            backgroundColor: tag.color 
+                                                                            ?? '#e5e7eb',
+                                                                            color: getContrastingTextColor(
+                                                                                tag.color ?? '#e5e7eb'
+                                                                            )
+                                                                        }}>
+                                                                        {tag.name}
+                                                                    </span>
+                                                                )
+                                                            })}
+                                                    </div>
                                                 </td>
                                                 {!projectId && (
                                                     <td>
@@ -621,8 +731,9 @@ export default function ListPage() {
                                                     </td>
                                                 )}
                                                 <td>
-                                                    {/* Controlled inputs reflect shared state. Successful saves
-                                                        dispatch updated records, which changes these values. */}
+                                                    {/* Controlled inputs reflect shared state. 
+                                                        Successful saves dispatch updated records, 
+                                                        which changes these values. */}
                                                     <select
                                                         id={`task-priority-${task.id}`}
                                                         name={`task-priority-${task.id}`}
@@ -631,7 +742,7 @@ export default function ListPage() {
                                                         onChange={(e) =>
                                                             handlePriorityChange(
                                                                 task,
-                                                                e.target.value as TaskPriority,
+                                                                e.target.value as TaskPriority
                                                             )
                                                         }
                                                         disabled={
@@ -654,7 +765,7 @@ export default function ListPage() {
                                                         onChange={(e) =>
                                                             handleStatusChange(
                                                                 task,
-                                                                e.target.value as TaskStatus,
+                                                                e.target.value as TaskStatus
                                                             )
                                                         }
                                                         disabled={
@@ -690,7 +801,7 @@ export default function ListPage() {
                                                         <span
                                                             style={{
                                                                 color: '#dc2626',
-                                                                fontWeight: 600,
+                                                                fontWeight: 600
                                                             }}
                                                         >
                                                             {formatDate(task.due_date)}

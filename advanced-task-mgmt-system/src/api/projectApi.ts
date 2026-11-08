@@ -85,7 +85,7 @@ export async function updateProject(projectId: string, updates: UpdateProjectInp
             entity: 'project',
             entityId: projectId,
             action: 'updated',
-            changes,
+            changes
         });
     }
 
@@ -109,7 +109,7 @@ export async function archiveProject(projectId: string): Promise<Project> {
     await addAuditLog({
         entity: 'project',
         entityId: projectId,
-        action: 'archived',
+        action: 'archived'
     });
 
     return archivedProject;
@@ -132,7 +132,7 @@ export async function restoreProject(projectId: string): Promise<Project> {
     await addAuditLog({
         entity: 'project',
         entityId: projectId,
-        action: 'restored',
+        action: 'restored'
     });
 
     return restoredProject;

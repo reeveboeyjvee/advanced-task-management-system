@@ -32,7 +32,7 @@ export function taskReducer(state: Task[], action: TaskAction): Task[] {
             // Tasks are shown newest first. Find the first task that was created
             // before the restored task so it can be placed in its original order.
             const restoreIndex = state.findIndex(
-                (task) => task.created_at < action.payload.created_at,
+                (task) => task.created_at < action.payload.created_at
             );
 
             // If no older task is found, add this task to the end of the list.

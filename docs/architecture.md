@@ -853,6 +853,7 @@ src/
 │   ├── sectionApi.ts
 │   ├── notificationApi.ts
 │   ├── commentApi.ts
+│   ├── tagApi.ts
 │   └── auditApi.ts
 │
 ├── components/
@@ -952,6 +953,7 @@ src/
 │   ├── useTasks.ts
 │   ├── useProjects.ts
 │   ├── useSections.ts
+│   ├── useTags.ts
 │   ├── useNotifications.ts
 │   └── useDebounce.ts
 │
@@ -978,6 +980,7 @@ src/
 │   ├── task.ts
 │   ├── project.ts
 │   ├── section.ts
+│   ├── tag.ts
 │   ├── user.ts
 │   ├── checklist.ts
 │   ├── comment.ts
@@ -1007,7 +1010,7 @@ src/
 │   ├── Theme.css
 │   └── TopBar.css
 |
-├── styles/
+├── utils/
 │   └── formDraft.ts
 |
 ├── test/

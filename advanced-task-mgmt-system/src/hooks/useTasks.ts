@@ -6,6 +6,7 @@ import type { Task } from '../types/task';
 import { useAppState } from '../state/StateContext';
 import { useToast } from '../state/ToastContext';
 import { getNextRecurrenceDate } from '../logic/recurrenceRules';
+import { canAddChecklistItem, validateChecklistTitle } from '../logic/checklistRules';
 
 export function useTasks() {
     // Get the function used to reload shared task and project data after database changes
@@ -14,8 +15,25 @@ export function useTasks() {
     // Get the function used to display success and error messages to the user
     const { showToast } = useToast();
 
-    // Create a new task and add the saved record to shared state without reloading all data.
-    async function addTask(task: CreateTaskInput): Promise<boolean> {
+    // Create a task and return its saved record for callers that need its generated ID.
+    async function addTaskWithResult(task: CreateTaskInput): Promise<Task | null> {
+        // Validate checklist items before sending them to Supabase.
+        if (task.parent_task_id) {
+            const parentTask = tasks.find((item) => item.id === task.parent_task_id);
+
+            // A checklist item must have an existing, active parent below the maximum depth.
+            if (!parentTask || !canAddChecklistItem(parentTask, tasks)) {
+                showToast('Unable to add checklist item. Invalid parent task.', 'error');
+                return null;
+            }
+
+            // Prevent empty checklist item titles.
+            if (!validateChecklistTitle(task.title)) {
+                showToast('Checklist item title cannot be empty.', 'error');
+                return null;
+            }
+        }
+
         try {
             // Send the new task details to Supabase through the API function
             const createdTask = await createTask(task);
@@ -25,15 +43,20 @@ export function useTasks() {
 
             // Show a success message and return true to indicate the operation worked
             showToast(`"${createdTask.title}" created successfully.`, 'success');
-            return true;
+            return createdTask;
         } catch (error) {
             // Log the actual error in the browser console to help with debugging
             console.error('Unable to create task:', error);
 
             // Show an error message and return false if the operation fails
             showToast(`Failed to create "${task.title}".`, 'error');
-            return false;
+            return null;
         }
+    }
+
+    // Preserve the boolean result used by checklist creation and other callers.
+    async function addTask(task: CreateTaskInput): Promise<boolean> {
+        return (await addTaskWithResult(task)) !== null;
     }
 
     // Update an existing task by using its ID and the fields that need to change
@@ -118,7 +141,7 @@ export function useTasks() {
             console.error('Unable to restore task:', error);
             showToast(
                 `Failed to restore "${tasks.find((task) => task.id === taskId)?.title ?? 'task'}".`,
-                'error',
+                'error'
             );
         }
     }
@@ -147,9 +170,7 @@ export function useTasks() {
 
             showToast(`"${archivedTask.title}" archived.`, 'success', {
                 label: 'Undo',
-                onClick: () => {
-                    void restoreArchivedTask(taskId);
-                },
+                onClick: () => {restoreArchivedTask(taskId)}
             });
 
             return true;
@@ -157,7 +178,7 @@ export function useTasks() {
             console.error('Unable to archive task:', error);
             showToast(
                 `Failed to archive "${tasks.find((task) => task.id === taskId)?.title ?? 'task'}".`,
-                'error',
+                'error'
             );
             return false;
         }
@@ -176,7 +197,7 @@ export function useTasks() {
             console.error('Unable to restore archived task:', error);
             showToast(
                 `Failed to restore "${tasks.find((task) => task.id === taskId)?.title ?? 'task'}".`,
-                'error',
+                'error'
             );
             return false;
         }
@@ -193,7 +214,7 @@ export function useTasks() {
         for (const taskId of taskIds) {
             const success = await editTask(taskId, updates, {
                 refresh: false,
-                showToast: false,
+                showToast: false
             });
 
             if (success) {
@@ -209,7 +230,7 @@ export function useTasks() {
         } else {
             showToast(
                 `${updatedCount} tasks updated. ${failedCount} tasks failed.`,
-                'error',
+                'error'
             );
         }
 
@@ -228,9 +249,7 @@ export function useTasks() {
             // Allow the user to restore the task from the notification.
             showToast(`"${deletedTask.title}" deleted.`, 'success', {
                 label: 'Undo',
-                onClick: () => {
-                    void undoDeleteTask(taskId);
-                },
+                onClick: () => {undoDeleteTask(taskId)}
             });
 
             return true;
@@ -238,12 +257,13 @@ export function useTasks() {
             console.error('Unable to delete task:', error);
             showToast(
                 `Failed to delete "${tasks.find((task) => task.id === taskId)?.title ?? 'task'}".`,
-                'error',
+                'error'
             );
             return false;
         }
     }
 
     // Make these task operations available to components that use this custom hook
-    return { addTask, editTask, bulkEditTasks, removeTask, duplicateTask, archiveTask, restoreArchivedTask }
+    return { addTask, addTaskWithResult, editTask, bulkEditTasks, removeTask, duplicateTask, archiveTask, 
+        restoreArchivedTask }
 }

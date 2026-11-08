@@ -2,13 +2,13 @@ import { supabase } from './supabase';
 import type { Task } from '../types/task';
 import { addAuditLog } from './auditApi';
 import type { AuditChange } from '../types/audit';
+import { canAddChecklistItem, getTaskDepth, MAX_CHECKLIST_DEPTH, validateChecklistTitle} from 
+'../logic/checklistRules';
 
 // Fields that can be supplied when creating a task.
-// To define the required and optional fields when creating a task.
-export type CreateTaskInput = Pick<Task, 'title' | 'priority' | 'status'> & Partial<Pick<Task, 'project_id'
-| 'section_id' | 'parent_task_id' | 'assignee_id' | 'recurrence_source_id' | 'description' | 'start_date' 
-| 'due_date' | 'recurrence'>
->;
+export type CreateTaskInput = Pick<Task, 'title' | 'priority' | 'status'> &
+    Partial<Pick<Task, 'project_id' | 'section_id' | 'parent_task_id' | 'assignee_id' | 'recurrence_source_id'
+    | 'description' | 'start_date' | 'due_date' | 'recurrence'>>;
 
 // Allow existing task fields to be updated without requiring every field.
 export type UpdateTaskInput = Partial<CreateTaskInput>;
@@ -23,8 +23,8 @@ function getTaskChanges(previous: Task, updates: UpdateTaskInput): Record<string
         if (oldValue !== newValue) {
             changes[key] = {
                 old: oldValue,
-                new: newValue,
-            }
+                new: newValue
+            };
         }
     }
 
@@ -58,21 +58,84 @@ export async function getRecurringOccurrence(sourceTaskId: string): Promise<Task
 
 // Insert a new task and return the created database record.
 export async function createTask(task: CreateTaskInput): Promise<Task> {
-    // Returns the updated database record.
-    const { data, error } = await supabase.from('tasks').insert(task).select('*').single(); 
+    // Validate checklist items before inserting them into Supabase.
+    if (task.parent_task_id) {
+        // Retrieve active tasks so the parent hierarchy can be checked.
+        const { data: tasksData, error: tasksError } = await supabase
+            .from('tasks')
+            .select('*')
+            .is('deleted_at', null);
 
-    if (error) throw error; // Return the database error if the request fails.
+        if (tasksError) {
+            throw tasksError;
+        }
 
-    const createdTask = data as Task;
-    await addAuditLog({
-        entity: 'task',
-        entityId: createdTask.id,
-        action: 'created'
-    });
-    return createdTask;
+        const currentTasks = (tasksData ?? []) as Task[];
+
+        // Find the proposed parent task.
+        const parentTask = currentTasks.find((item) => item.id === task.parent_task_id);
+
+        if (!parentTask) {
+            throw new Error('Unable to find the parent task.');
+        }
+
+        // Prevent checklist items from exceeding the maximum nesting depth.
+        if (!canAddChecklistItem(parentTask, currentTasks)) {
+            throw new Error('Unable to add checklist item at this nesting level.');
+        }
+
+        // Prevent empty checklist item titles.
+        if (!validateChecklistTitle(task.title)) {
+            throw new Error('Checklist item title cannot be empty.');
+        }
+    }
+
+    const { data, error } = await supabase.from('tasks').insert(task).select('*').single();
+
+    if (error) throw error;
+    return data as Task;
 }
 
-// Update a task by ID, ensuring that deleted tasks cannot be modified.
+// Collect a task's descendants and calculate their deepest level.
+function getDescendantInfo(taskId: string, tasks: Task[]): { ids: Set<string>; depth: number } {
+    let maxDepth = 0;
+    const descendants = new Set<string>();
+    const childrenByParentId = new Map<string, Task[]>();
+
+    for (const task of tasks) {
+        if (task.parent_task_id === null) continue;
+
+        const children = childrenByParentId.get(task.parent_task_id) ?? [];
+        children.push(task);
+        childrenByParentId.set(task.parent_task_id, children);
+    }
+
+    const queue: { id: string; depth: number }[] = [{ id: taskId, depth: 0 }];
+    const visitedTaskIds = new Set<string>([taskId]);
+
+    for (let index = 0; index < queue.length; index++) {
+        const current = queue[index];
+        const children = childrenByParentId.get(current.id) ?? [];
+
+        for (const child of children) {
+            // Prevent an invalid circular relationship.
+            if (visitedTaskIds.has(child.id)) {
+                throw new Error('Circular checklist relationship detected.');
+            }
+
+            visitedTaskIds.add(child.id);
+            descendants.add(child.id);
+
+            const childDepth = current.depth + 1;
+            maxDepth = Math.max(maxDepth, childDepth);
+            queue.push({ id: child.id, depth: childDepth });
+        }
+    }
+
+    return { ids: descendants, depth: maxDepth };
+}
+
+// Update a task by ID while validating checklist relationships.
 export async function updateTask(taskId: string, updates: UpdateTaskInput): Promise<Task> {
     // Retrieve the task before making changes.
     const { data: previousData, error: previousError } = await supabase
@@ -81,22 +144,84 @@ export async function updateTask(taskId: string, updates: UpdateTaskInput): Prom
         .eq('id', taskId)
         .is('deleted_at', null)
         .single();
+
     if (previousError) throw previousError;
+
     const previousTask = previousData as Task;
+
+    // Validate checklist-specific changes.
+    const isChecklistItem =
+        updates.parent_task_id !== undefined
+            ? updates.parent_task_id !== null
+            : previousTask.parent_task_id !== null;
+
+    if (isChecklistItem) {
+        // Prevent empty checklist titles.
+        const title = updates.title ?? previousTask.title;
+
+        if (!validateChecklistTitle(title)) {
+            throw new Error('Checklist item title cannot be empty.');
+        }
+    }
+
+    // Validate the parent relationship if it is being changed.
+    if (updates.parent_task_id !== undefined) {
+        if (updates.parent_task_id === taskId) {
+            throw new Error('A task cannot be its own parent.');
+        }
+
+        if (updates.parent_task_id !== null) {
+            const { data: tasksData, error: tasksError } = await supabase
+                .from('tasks')
+                .select('*')
+                .is('deleted_at', null);
+
+            if (tasksError) throw tasksError;
+
+            const currentTasks = (tasksData ?? []) as Task[];
+
+            const parentTask = currentTasks.find((item) => item.id === updates.parent_task_id);
+
+            if (!parentTask) {
+                throw new Error('Unable to find the parent task.');
+            }
+
+            const descendants = getDescendantInfo(taskId, currentTasks);
+
+            if (descendants.ids.has(parentTask.id)) {
+                throw new Error('A task cannot be moved under its own descendant.');
+            }
+
+            // Check the maximum depth after moving the task.
+            const parentDepth = getTaskDepth(parentTask, currentTasks);
+
+            if (parentDepth + 1 + descendants.depth > MAX_CHECKLIST_DEPTH) {
+                throw new Error('Moving this task would exceed the maximum nesting depth.');
+            }
+
+            // Check whether the new parent can contain checklist items.
+            if (!canAddChecklistItem(parentTask, currentTasks)) {
+                throw new Error('Unable to use this parent at the selected nesting level.');
+            }
+        }
+    }
 
     // Identify the changed fields.
     const changes = getTaskChanges(previousTask, updates);
+
     const { data, error } = await supabase
         .from('tasks')
-        .update(updates) // Updates only the supplied fields.
-        .eq('id', taskId) // Targets the selected task.
-        .is('deleted_at', null) // Prevents updating soft-deleted tasks.
+        .update(updates)
+        .eq('id', taskId)
+        .is('deleted_at', null)
         .select('*')
-        .single(); // Returns the updated database record.
-    if (error) throw error; // Return the database error if the request fails.
+        .single();
+
+    if (error) throw error;
+
     const updatedTask = data as Task;
 
-     // Record the update only when something actually changed.
+    // Record the update only when something actually changed.
     if (changes) {
         await addAuditLog({
             entity: 'task',
@@ -105,50 +230,118 @@ export async function updateTask(taskId: string, updates: UpdateTaskInput): Prom
             changes
         });
     }
+
     return updatedTask;
 }
 
-// Soft-delete a task and record the deletion.
+// Soft-delete a task and all its active descendants.
 export async function deleteTask(taskId: string): Promise<Task> {
+    // Retrieve active tasks to identify the complete checklist hierarchy.
+    const { data: tasksData, error: tasksError } = await supabase
+        .from('tasks')
+        .select('*')
+        .is('deleted_at', null);
+
+    if (tasksError) throw tasksError;
+
+    const currentTasks = (tasksData ?? []) as Task[];
+
+    // Check that the selected task exists.
+    const selectedTask = currentTasks.find((task) => task.id === taskId);
+
+    if (!selectedTask) {
+        throw new Error('Unable to find the task to delete.');
+    }
+
+    // Collect all descendants belonging to the selected task.
+    const descendants = getDescendantInfo(taskId, currentTasks);
+
+    const taskIds = [taskId, ...descendants.ids];
+    const deletedAt = new Date().toISOString();
+
+    // Soft-delete the selected task and its descendants together.
     const { data, error } = await supabase
         .from('tasks')
-        .update({ deleted_at: new Date().toISOString() })
-        .eq('id', taskId)
+        .update({ deleted_at: deletedAt })
+        .in('id', taskIds)
         .is('deleted_at', null)
-        .select('*')
-        .single();
+        .select('*');
 
     if (error) throw error;
 
-    const deletedTask = data as Task;
+    const deletedTasks = (data ?? []) as Task[];
 
+    const deletedTask = deletedTasks.find((task) => task.id === taskId);
+
+    if (!deletedTask) {
+        throw new Error('Unable to delete the selected task.');
+    }
+
+    // Record the deletion against the selected parent task.
     await addAuditLog({
         entity: 'task',
         entityId: taskId,
-        action: 'deleted',
+        action: 'deleted'
     });
 
     return deletedTask;
 }
 
-// Restore a soft-deleted task and record the restoration.
+// Restore a deleted task and its descendants deleted at the same time.
 export async function restoreTask(taskId: string): Promise<Task> {
+    // Retrieve tasks so the deleted checklist hierarchy can be identified.
+    const { data: tasksData, error: tasksError } = await supabase
+        .from('tasks')
+        .select('*');
+
+    if (tasksError) throw tasksError;
+
+    const currentTasks = (tasksData ?? []) as Task[];
+
+    const selectedTask = currentTasks.find(
+        (task) => task.id === taskId && task.deleted_at !== null
+    );
+
+    if (!selectedTask) {
+        throw new Error('Unable to find the deleted task to restore.');
+    }
+
+    // Find descendants belonging to the selected task.
+    const descendants = getDescendantInfo(taskId, currentTasks);
+
+    // Only restore descendants deleted together with the selected task.
+    const taskIdsToRestore = [
+        taskId,
+        ...Array.from(descendants.ids).filter((id) => {
+            const descendant = currentTasks.find((task) => task.id === id);
+
+            return descendant?.deleted_at === selectedTask.deleted_at;
+        })
+    ];
+
+    // Restore the selected task and its matching descendants.
     const { data, error } = await supabase
         .from('tasks')
         .update({ deleted_at: null })
-        .eq('id', taskId)
+        .in('id', taskIdsToRestore)
         .not('deleted_at', 'is', null)
-        .select('*')
-        .single();
+        .select('*');
 
     if (error) throw error;
 
-    const restoredTask = data as Task;
+    const restoredTasks = (data ?? []) as Task[];
 
+    const restoredTask = restoredTasks.find((task) => task.id === taskId);
+
+    if (!restoredTask) {
+        throw new Error('Unable to restore the selected task.');
+    }
+
+    // Record the restoration against the selected parent task.
     await addAuditLog({
         entity: 'task',
         entityId: taskId,
-        action: 'restored',
+        action: 'restored'
     });
 
     return restoredTask;
@@ -168,7 +361,7 @@ export async function duplicateTask(task: Task): Promise<Task> {
         start_date: task.start_date,
         due_date: task.due_date,
         recurrence: task.recurrence
-    }
+    };
 
     return createTask(duplicate);
 }
@@ -191,7 +384,7 @@ export async function archiveTask(taskId: string): Promise<Task> {
     await addAuditLog({
         entity: 'task',
         entityId: taskId,
-        action: 'archived',
+        action: 'archived'
     });
 
     return archivedTask;
@@ -215,7 +408,7 @@ export async function restoreArchivedTask(taskId: string): Promise<Task> {
     await addAuditLog({
         entity: 'task',
         entityId: taskId,
-        action: 'restored',
+        action: 'restored'
     });
 
     return restoredTask;

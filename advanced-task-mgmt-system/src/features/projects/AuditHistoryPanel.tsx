@@ -10,11 +10,7 @@ interface AuditHistoryPanelProps {
     refreshKey?: number;
 }
 
-export default function AuditHistoryPanel({
-    entity,
-    entityId,
-    refreshKey = 0,
-}: AuditHistoryPanelProps) {
+export default function AuditHistoryPanel({ entity, entityId, refreshKey = 0}: AuditHistoryPanelProps) {
     const [logs, setLogs] = useState<Audit[]>([]);
     const [users, setUsers] = useState<UserProfile[]>([]);
     const [isExpanded, setIsExpanded] = useState(false);
@@ -34,7 +30,7 @@ export default function AuditHistoryPanel({
 
                 const [auditData, userData] = await Promise.all([
                     getAuditLogs(entity, entityId),
-                    getUsers(),
+                    getUsers()
                 ]);
 
                 if (isActive) {
@@ -43,9 +39,7 @@ export default function AuditHistoryPanel({
                 }
             } catch (err) {
                 if (isActive) {
-                    setError(
-                        err instanceof Error ? err.message : 'Unable to load activity history.',
-                    );
+                    setError(err instanceof Error ? err.message : 'Unable to load activity history.');
                 }
             } finally {
                 if (isActive) {
@@ -104,11 +98,11 @@ export default function AuditHistoryPanel({
                                         </ul>
                                     )}
                                 </article>
-                            );
+                            )
                         })
                     )}
                 </div>
             )}
         </section>
-    );
+    )
 }

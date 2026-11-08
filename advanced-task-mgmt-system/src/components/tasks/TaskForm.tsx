@@ -8,13 +8,17 @@ import { useAuth } from '../../hooks/useAuth';
 import { clearFormDraft, getFormDraftKey, readFormDraft, saveFormDraft} from '../../utils/formDraft';
 import { getUsers } from '../../api/userApi';
 import type { UserProfile } from '../../types/user';
+import TagSelect from './TagSelect';
+import { getTaskTagIds } from '../../api/tagApi';
+
+export type TaskFormSubmitData = CreateTaskInput & { tagIds: string[] };
 
 interface TaskFormProps {
     task?: Task | null;
     initialProjectId?: string | null;
     projects: Project[];
     sections: Section[];
-    onSubmit: (task: CreateTaskInput) => Promise<boolean>;
+    onSubmit: (task: TaskFormSubmitData) => Promise<boolean>;
     onCancel: () => void;
     children?: ReactNode;
 }
@@ -30,6 +34,10 @@ interface TaskFormValues {
     startDate: string;
     dueDate: string;
     recurrence: TaskRecurrence | '';
+
+    // Store the IDs of tags selected for this task.
+    // Optional so older saved drafts remain valid.
+    tagIds?: string[];
 }
 
 function isTaskFormValues(value: unknown): value is TaskFormValues {
@@ -45,8 +53,11 @@ function isTaskFormValues(value: unknown): value is TaskFormValues {
         ['Low', 'Medium', 'High', 'Urgent'].includes(formValues.priority ?? '') &&
         ['Backlog', 'To Do', 'In Progress', 'In Review', 'Done'].includes(formValues.status ?? '') &&
         typeof formValues.startDate === 'string' &&
-        typeof formValues.dueDate === 'string'
-    );
+        typeof formValues.dueDate === 'string' && 
+        (formValues.tagIds === undefined ||
+        (Array.isArray(formValues.tagIds) && formValues.tagIds.every((id) => typeof id === 'string')))
+        
+    )
 }
 
 function getTaskFormValues(task?: Task | null, initialProjectId?: string | null): TaskFormValues {
@@ -116,6 +127,36 @@ export default function TaskForm({ task, initialProjectId, projects, sections, o
         };
     }, []);
 
+    // Retrieve previously assigned tags when editing an existing task.
+    useEffect(() => {
+        if (!task) return;
+
+        const taskId = task.id;
+        let isActive = true;
+
+        async function loadTaskTags() {
+            try {
+                const tagIds = await getTaskTagIds(taskId);
+
+                if (isActive) {
+                    setFormValues((currentValues) => ({
+                        ...currentValues,
+                        // Preserve tags from a saved draft if they already exist.
+                        tagIds: currentValues.tagIds ?? tagIds
+                    }));
+                }
+            } catch (error) {
+                console.error('Unable to load task tags:', error);
+            }
+        }
+
+        loadTaskTags();
+
+        return () => {
+            isActive = false;
+        };
+    }, [task]);
+
     useEffect(() => {
         saveFormDraft(draftKey, formValues);
     }, [draftKey, formValues]);
@@ -163,7 +204,8 @@ export default function TaskForm({ task, initialProjectId, projects, sections, o
                 status: formValues.status,
                 start_date: formValues.startDate || null,
                 due_date: formValues.dueDate || null,
-                recurrence: formValues.recurrence || null
+                recurrence: formValues.recurrence || null,
+                tagIds: formValues.tagIds ?? []
             });
             if (saved) clearFormDraft(draftKey);
         } finally {
@@ -289,6 +331,11 @@ export default function TaskForm({ task, initialProjectId, projects, sections, o
                     <option value="weekly">Weekly</option>
                     <option value="monthly">Monthly</option>
                 </select>
+                {/* Allow users to select multiple tags for this task. */}
+                <TagSelect
+                    selectedTagIds={formValues.tagIds ?? []}
+                    onChange={(tagIds) => updateFormValues({ tagIds })}
+                />
             </div>
 
             {error && <p className="task-form-error" role="alert">{error}</p>}

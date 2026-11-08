@@ -3,11 +3,7 @@ export function getFormDraftKey(userId: string, formType: string, recordId?: str
     return `taskhub-form-draft:${userId}:${formType}:${recordId ?? 'new'}`;
 }
 
-export function readFormDraft<T>(
-    key: string,
-    fallback: T,
-    isValid: (value: unknown) => value is T,
-): T {
+export function readFormDraft<T>(key: string, fallback: T, isValid: (value: unknown) => value is T): T {
     try {
         const storedDraft = window.localStorage.getItem(key);
         if (storedDraft === null) return fallback;

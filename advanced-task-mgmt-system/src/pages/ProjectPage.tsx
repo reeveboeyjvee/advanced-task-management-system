@@ -9,6 +9,7 @@ import { useToast } from '../state/ToastContext';
 import { useSearchParams, useNavigate } from 'react-router';
 import { getProjectProgress } from '../logic/progressCalculation';
 import AuditHistoryPanel from '../features/projects/AuditHistoryPanel';
+import TagManager from '../features/projects/TagManager';
 
 function formatProjectDate(date: string | null): string {
     if (!date) return 'N/A';
@@ -261,7 +262,9 @@ export default function ProjectPage() {
                     </button>
                 </div>
             </div>
-
+            {/* Display tag management on the Projects page.
+                Keeping it here allows users to manage tags without navigating to a separate page. */}
+            <TagManager />
             {showForm && (
                 <ProjectForm
                     project={editingProject}
@@ -287,7 +290,9 @@ export default function ProjectPage() {
                 <div className="project-list">
                     {displayedProjects.map((project) => {
                         // Only display sections belonging to this project
-                        const projectSections = sections.filter((section) => section.project_id === project.id);
+                        const projectSections = sections.filter(
+                            (section) => section.project_id === project.id
+                        );
 
                         // Calculate the completion progress for this project.
                         const projectProgress = getProjectProgress(tasks, project.id);
@@ -339,7 +344,8 @@ export default function ProjectPage() {
                                             <span>{projectProgress.percentage}%</span>
                                         </div>
 
-                                        {/* The progress element visually represents the completion percentage. */}
+                                        {/* The progress element visually represents the completion 
+                                            percentage. */}
                                         <progress
                                             className="project-progress-bar"
                                             value={projectProgress.percentage}
@@ -369,9 +375,7 @@ export default function ProjectPage() {
                                         entity="project"
                                         entityId={project.id}
                                         refreshKey={
-                                            activityRefresh.projectId === project.id
-                                                ? activityRefresh.key
-                                                : 0
+                                            activityRefresh.projectId === project.id ? activityRefresh.key : 0
                                         }
                                     />
                                 </section>

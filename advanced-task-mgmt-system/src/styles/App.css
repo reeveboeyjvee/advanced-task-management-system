@@ -594,6 +594,47 @@ body,
     gap: 12px;
 }
 
+/* Style the tag filter dropdown in the task list controls. */
+.task-list-controls select {
+    min-width: 150px;
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background-color: var(--surface-bg);
+    color: var(--text-primary);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+/* Highlight the dropdown when users interact with it. */
+.task-list-controls select:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* Display assigned task tags as small, readable labels. */
+.task-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+/* Individual tag label displayed beside a task. */
+.task-tag {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    padding: 3px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
 .bulk-action-toolbar {
     display: flex;
     align-items: center;
@@ -916,6 +957,109 @@ body,
     border-radius: 12px;
     background-color: var(--surface-bg);
     box-shadow: 0 24px 70px rgb(0 0 0 / 30%);
+}
+
+/* Subtask checklist section */
+.task-dialog-subtasks {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-color);
+}
+
+.task-dialog-subtasks h3 {
+    margin-bottom: 12px;
+    color: var(--text-primary);
+}
+
+.subtask-input-group {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.subtask-input-group input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    background: var(--app-bg);
+    color: var(--text-primary);
+}
+
+.subtask-input-group button {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 7px;
+    background: var(--primary-button-bg);
+    color: var(--primary-button-text);
+    cursor: pointer;
+}
+
+.subtask-input-group button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.subtask-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    list-style: none;
+}
+
+/* Keep each checklist item and its nested content in a vertical layout. */
+.subtask-list li {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    color: var(--text-primary);
+}
+
+/* Align the checkbox and checklist item title. */
+.checklist-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+/* Indent nested checklist items under their parent subtask. */
+.nested-checklist-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-left: 26px;
+    padding-left: 14px;
+    border-left: 2px solid var(--border-color);
+    list-style: none;
+}
+
+/* Keep nested item titles readable. */
+.checklist-item span {
+    overflow-wrap: anywhere;
+}
+
+/* Add spacing between a subtask and its nested checklist input. */
+.nested-input-group {
+    margin-left: 26px;
+}
+
+/* Keep nested progress visually separate from the parent item. */
+.nested-progress {
+    margin-left: 26px;
+}
+
+.subtask-list input[type='checkbox'] {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+}
+
+.subtask-list input[type='checkbox']:checked + span {
+    color: var(--text-secondary);
+    text-decoration: line-through;
 }
 
 .task-dialog-comments {
@@ -1519,4 +1663,381 @@ body,
     width: 100%;
     height: 10px;
     accent-color: var(--primary-color, #4f46e5);
+}
+
+/* ==============================
+   TAG MANAGEMENT
+================================ */
+/* Main tag management container */
+.tag-manager {
+    margin-top: 28px;
+    margin-bottom: 20px;
+    padding: 22px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background-color: var(--surface-bg);
+}
+
+/* Header containing the title and Create Tag button */
+.tag-manager-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.tag-manager-header h2 {
+    margin-bottom: 6px;
+    color: var(--text-primary);
+    font-size: 20px;
+}
+
+.tag-manager-header p {
+    color: var(--text-secondary);
+    font-size: 14px;
+}
+
+/* Tag management buttons */
+.tag-manager button {
+    padding: 10px 15px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background-color: var(--surface-bg);
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s, opacity 0.2s;
+}
+
+.tag-manager button:hover:not(:disabled) {
+    background-color: var(--hover-bg);
+}
+
+.tag-manager button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.tag-manager button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Create Tag button */
+.tag-manager-header button {
+    border-color: transparent;
+    background-color: var(--primary-button-bg);
+    color: var(--primary-button-text);
+}
+
+/* Create and edit form */
+.tag-manager-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 480px;
+    margin-bottom: 24px;
+    padding: 18px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background-color: var(--app-bg);
+}
+
+.tag-manager-form h3 {
+    color: var(--text-primary);
+    font-size: 17px;
+}
+
+.tag-manager-form > div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.tag-manager-form label {
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Tag name input */
+.tag-manager-form input[type='text'] {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    background-color: var(--surface-bg);
+    color: var(--text-primary);
+    font-size: 14px;
+}
+
+/* Tag color picker */
+.tag-manager-form input[type='color'] {
+    width: 65px;
+    height: 40px;
+    padding: 3px;
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    background-color: var(--surface-bg);
+    cursor: pointer;
+}
+
+.tag-manager-form input:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+/* Form action buttons */
+.tag-manager-form > div:last-child {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.tag-manager-form button[type='submit'] {
+    border-color: transparent;
+    background-color: var(--primary-button-bg);
+    color: var(--primary-button-text);
+}
+
+/* Tag list */
+.tag-manager-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+    gap: 12px;
+}
+
+/* Individual tag card */
+.tag-manager-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 13px;
+    border: 1px solid var(--border-color);
+    border-radius: 9px;
+    background-color: var(--app-bg);
+}
+
+.tag-manager-item-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+/* Small circle showing the tag's selected color */
+.tag-color-indicator {
+    flex-shrink: 0;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+}
+
+/* Edit and Delete buttons */
+.tag-manager-item-actions {
+    display: flex;
+    flex-shrink: 0;
+    gap: 6px;
+}
+
+.tag-manager-item-actions button {
+    padding: 7px 10px;
+    font-size: 12px;
+}
+
+.tag-manager-item-actions button:last-child {
+    color: #dc2626;
+}
+
+[data-theme='dark'] .tag-manager-item-actions button:last-child {
+    color: #ffaaa3;
+}
+
+/* Loading, empty and error messages */
+.tag-manager > p {
+    padding: 20px 0;
+    color: var(--text-secondary);
+    font-size: 14px;
+}
+
+.tag-manager > div:not(.tag-manager-header, .tag-manager-form, .tag-manager-list) {
+    padding: 12px 0;
+}
+
+.tag-manager [role='alert'] {
+    margin-bottom: 10px;
+    color: #dc2626;
+    font-size: 14px;
+}
+
+/* Responsive tag management layout */
+@media (max-width: 600px) {
+    .tag-manager {
+        padding: 16px;
+    }
+
+    .tag-manager-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .tag-manager-header button {
+        width: 100%;
+    }
+
+    .tag-manager-item {
+        flex-wrap: wrap;
+    }
+
+    .tag-manager-item-actions {
+        width: 100%;
+    }
+
+    .tag-manager-item-actions button {
+        flex: 1;
+    }
+}
+
+@media (max-width: 360px) {
+    .tag-manager {
+        padding: 12px;
+    }
+
+    .tag-manager-form {
+        padding: 12px;
+    }
+}
+
+/* Style task-form tag selection with the active light or dark theme. */
+.tag-select {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    color: var(--text-primary);
+}
+
+.tag-select legend {
+    margin-bottom: 4px;
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.tag-select > div:not(.tag-select-selected, .tag-select-controls) {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.tag-select-selected {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: 24px;
+}
+
+.tag-select-selected > p,
+.tag-select > div > p {
+    color: var(--text-secondary);
+    font-size: 14px;
+}
+
+.tag-select-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background-color: var(--accent-bg);
+    color: var(--text-primary);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.tag-select-chip .tag-color-indicator {
+    width: 10px;
+    height: 10px;
+    border: 1px solid currentColor;
+}
+
+.tag-select-chip button {
+    flex: 0 0 auto;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.tag-select-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.tag-select-controls select,
+.tag-select-controls input {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background-color: var(--app-bg);
+    color: var(--text-primary);
+    font: inherit;
+}
+
+.tag-select-controls select:focus,
+.tag-select-controls input:focus {
+    border-color: var(--accent);
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.tag-select-controls input::placeholder {
+    color: var(--text-secondary);
+    opacity: 1;
+}
+
+.tag-select .tag-select-add-button {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background-color: var(--surface-bg);
+    color: var(--text-primary);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.tag-select .tag-select-add-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.tag-select [role='alert'] {
+    color: #dc2626;
+    font-size: 14px;
+}
+
+@media (max-width: 480px) {
+    .tag-select-controls {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
