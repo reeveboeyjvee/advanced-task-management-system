@@ -60,18 +60,11 @@ function TaskSectionScroller({ children }: { children: ReactNode }) {
 
         return (
             <div className="task-section-scroll-controls">
-                <button
-                    type="button"
-                    aria-label={`Scroll task section left from ${position}`}
-                    onClick={() => scrollByPage(-1)}
-                    disabled={scrollPosition.left <= 0}
-                >
+                <button type="button" aria-label={`Scroll task section left from ${position}`}
+                    onClick={() => scrollByPage(-1)} disabled={scrollPosition.left <= 0}>
                     &larr;
                 </button>
-                <input
-                    type="range"
-                    min="0"
-                    max={scrollPosition.max}
+                <input type="range" min="0" max={scrollPosition.max}
                     value={Math.min(scrollPosition.left, scrollPosition.max)}
                     aria-label={`Scroll task section horizontally from ${position}`}
                     onChange={(event) => {
@@ -83,16 +76,12 @@ function TaskSectionScroller({ children }: { children: ReactNode }) {
                         }
                     }}
                 />
-                <button
-                    type="button"
-                    aria-label={`Scroll task section right from ${position}`}
-                    onClick={() => scrollByPage(1)}
-                    disabled={scrollPosition.left >= scrollPosition.max}
-                >
+                <button type="button" aria-label={`Scroll task section right from ${position}`}
+                    onClick={() => scrollByPage(1)}disabled={scrollPosition.left >= scrollPosition.max - 1}>
                     &rarr;
                 </button>
             </div>
-        );
+        )
     }
 
     return (
@@ -101,7 +90,7 @@ function TaskSectionScroller({ children }: { children: ReactNode }) {
             {children}
             {renderScrollControls('bottom')}
         </div>
-    );
+    )
 }
 
 export default function ListPage() {
@@ -151,9 +140,13 @@ export default function ListPage() {
 
     // Store all available tags and their task assignments.
     const [tags, setTags] = useState<Tag[]>([]);
+    const [isLoadingTags, setIsLoadingTags] = useState<boolean>(true);
+    const [tagLoadError, setTagLoadError] = useState<string | null>(null);
     const [taskTagAssignments, setTaskTagAssignments] = useState<
         { task_id: string; tag_id: string }[]
     >([]);
+    const [isLoadingTaskTagAssignments, setIsLoadingTaskTagAssignments] = useState(false);
+    const [taskTagAssignmentsError, setTaskTagAssignmentsError] = useState<string | null>(null);
 
     // Store the tag selected in the filter.
     // An empty string means that no tag filter is currently applied.
@@ -469,7 +462,14 @@ export default function ListPage() {
                     setTags(allTags);
                 }
             } catch (error) {
-                console.error('Unable to load tags:', error);
+                if (isActive) {
+                    setTagLoadError('Unable to load tags.');
+                    console.error('Unable to load tags:', error);
+                }
+            } finally {
+                if (isActive) {
+                    setIsLoadingTags(false);
+                }
             }
         }
 
@@ -492,26 +492,35 @@ export default function ListPage() {
 
                 if (isActive) {
                     setTaskTagAssignments(assignments);
+                    setTaskTagAssignmentsError(null);
                 }
             } catch (error) {
-                console.error('Unable to load task-tag assignments:', error);
+                if (isActive) {
+                    setTaskTagAssignmentsError('Unable to load task tags.');
+                    console.error('Unable to load task-tag assignments:', error);
+                }
+            } finally {
+                if (isActive) {
+                    setIsLoadingTaskTagAssignments(false);
+                }
             }
         }
 
         if (tasks.length > 0) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setIsLoadingTaskTagAssignments(true);
+            setTaskTagAssignmentsError(null);
             loadAssignments();
+        } else {
+            setTaskTagAssignments([]);
+            setTaskTagAssignmentsError(null);
+            setIsLoadingTaskTagAssignments(false);
         }
 
         return () => {
             isActive = false;
         };
     }, [tasks]);
-
-    // A null selected task tells TaskDialog/TaskForm to show an empty create form.
-    function handleCreate() {
-        setSelectedTask(null);
-        setIsDialogOpen(true);
-    }
 
     // Passing the chosen task lets the same dialog populate its fields for editing.
     function handleEdit(task: Task) {
@@ -675,6 +684,10 @@ export default function ListPage() {
                     >
                         {/* An empty value means no tag filter is applied. */}
                         <option value="">All Tags</option>
+                        {isLoadingTags && <option disabled>Loading tags...</option>}
+                        {!isLoadingTags && tagLoadError && (
+                            <option disabled>Tags unavailable</option>
+                        )}
                         {/* Use each tag's database ID as its option value.
                             This keeps filtering reliable even if a tag name changes. */}
                         {tags.map((tag) => (
@@ -711,11 +724,6 @@ export default function ListPage() {
                             Archived Tasks
                         </button>
                     )}
-                    {!showArchivedTasks && (
-                        <button type="button" onClick={handleCreate}>
-                            Create Task
-                        </button>
-                    )}
                 </div>
             </header>
             {/* Keep the page visible and show a useful message if shared-data loading failed. */}
@@ -728,11 +736,6 @@ export default function ListPage() {
             {tagFilteredTasks.length === 0 ? (
                 <div className="list-page-empty">
                     <p>{showArchivedTasks ? 'No archived tasks found.' : 'No tasks found.'}</p>
-                    {!showArchivedTasks && (
-                        <button type="button" onClick={handleCreate}>
-                            Create your first task
-                        </button>
-                    )}
                 </div>
             ) : (
                 <div className="task-list-container">
@@ -782,8 +785,11 @@ export default function ListPage() {
                                 disabled={isLoadingUsers || Boolean(userLoadError)}
                                 onChange={(e) => handleBulkAssigneeChange(e.target.value)}>
                                 <option value="" disabled>
-                                    {isLoadingUsers ? 'Loading assignees...' : userLoadError ? 
-                                    'Assignees unavailable' : 'Change assignee'}
+                                    {isLoadingUsers
+                                        ? 'Loading assignees...'
+                                        : userLoadError
+                                          ? 'Assignees unavailable'
+                                          : 'Change assignee'}
                                 </option>
                                 <option value="unassigned">Unassigned</option>
                                 {users.map((user) => (
@@ -880,7 +886,11 @@ export default function ListPage() {
 
                                                     {/* Find and display the tags assigned to this task. */}
                                                     <div className="task-tags">
-                                                        {taskTagAssignments
+                                                        {isLoadingTags || isLoadingTaskTagAssignments
+                                                            ? 'Loading tags...'
+                                                            : tagLoadError || taskTagAssignmentsError
+                                                              ? 'Tags unavailable'
+                                                              : taskTagAssignments
                                                             .filter((assignment) => 
                                                                 assignment.task_id === task.id)
                                                             .map((assignment) => {
@@ -965,10 +975,10 @@ export default function ListPage() {
                                                     </select>
                                                 </td>
                                                 <td>
-                                                    {/* Show a clear loading/failure state until assignee profiles
-                                                        are ready; never present a missing name as a valid one. */}
+                                                    {/* Keep rows visually stable while assignee profiles 
+                                                        load. */}
                                                     {isLoadingUsers
-                                                        ? 'Loading...'
+                                                        ? '—'
                                                         : userLoadError
                                                           ? 'Unable to load users'
                                                           : task.assignee_id
@@ -978,7 +988,8 @@ export default function ListPage() {
                                                 </td>
                                                 <td>{formatDateOnly(task.start_date)}</td>
                                                 <td>
-                                                    {/* Display an overdue label beside overdue task dates. */}
+                                                    {/* Display an overdue label beside overdue task 
+                                                        dates. */}
                                                     {isTaskOverdue(task) ? (
                                                         <div className="task-overdue-indicator">
                                                             <span>{formatDateOnly(task.due_date)}</span>
@@ -988,8 +999,9 @@ export default function ListPage() {
                                                     )}
                                                 </td>
                                                 <td className="task-actions-cell">
-                                                    {/* Archived tasks can only be restored. Active tasks expose
-                                                        edit, duplicate, archive, and confirmed-delete actions. */}
+                                                    {/* Archived tasks can only be restored. Active tasks 
+                                                        expose edit, duplicate, archive, and confirmed-delete 
+                                                        actions. */}
                                                     {showArchivedTasks ? (
                                                         <button
                                                             type="button"

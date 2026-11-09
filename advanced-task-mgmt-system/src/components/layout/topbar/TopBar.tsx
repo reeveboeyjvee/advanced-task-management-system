@@ -1,14 +1,18 @@
 import GlobalSearch from './GlobalSearch';
 import NotificationBell from './NotificationBell';
 import ThemeToggle from './ThemeToggle';
-import '../../../styles/TopBar.css';
 import UserMenu from './UserMenu';
+import '../../../styles/TopBar.css';
 
-// Combines the individual components into one top navigation bar.
-function TopBar() {
+interface TopBarProps {
+    onCreateTask: () => void;
+}
+
+function TopBar({ onCreateTask }: TopBarProps) {
     return (
         <div className="topbar">
             <GlobalSearch />
+            <button type="button" className="topbar-create-task" onClick={onCreateTask}>Create Task</button>
             <NotificationBell />
             <ThemeToggle />
             <UserMenu />

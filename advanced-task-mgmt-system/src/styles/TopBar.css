@@ -12,6 +12,9 @@
     color: var(--text-primary);
     border-bottom: 1px solid var(--border-color);
     box-sizing: border-box;
+    position: sticky;
+    top: 0;
+    z-index: 100;
 }
 
 /* Search bar stays on the left */
@@ -48,6 +51,24 @@
 .global-search input:focus {
     border-color: var(--sidebar-active-text);
     box-shadow: 0 0 0 2px var(--sidebar-active-bg);
+}
+
+/* Task creation button */
+.topbar-create-task {
+    padding: 12px 18px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background-color: var(--primary-button-bg);
+    color: var(--primary-button-text);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity 0.2s;
+}
+
+.topbar-create-task:hover {
+    opacity: 0.85;
 }
 
 /* Notification bell button */
