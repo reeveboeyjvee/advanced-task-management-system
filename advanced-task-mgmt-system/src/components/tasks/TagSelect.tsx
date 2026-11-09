@@ -54,16 +54,16 @@ export default function TagSelect({ selectedTagIds, onChange }: TagSelectProps) 
         <fieldset className="tag-select">
             <legend>Tags</legend>
 
-            {isLoading && <p>Loading tags...</p>}
+            {isLoading && tags.length === 0 && <p>Loading tags...</p>}
 
-            {!isLoading && error && (
+            {error && (
                 <div>
                     <p role="alert">{error}</p>
                     <button type="button" onClick={refreshTags}>Try Again</button>
                 </div>
             )}
 
-            {!isLoading && !error && (
+            {(tags.length > 0 || (!isLoading && !error)) && (
                 <div>
                     {/* Display selected tags. */}
                     <div className="tag-select-selected">

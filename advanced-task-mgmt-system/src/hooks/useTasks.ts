@@ -1,12 +1,12 @@
-import { createTask, updateTask, deleteTask, restoreTask, duplicateTask as duplicateTaskApi,
-    archiveTask as archiveTaskApi, restoreArchivedTask as restoreArchivedTaskApi, 
-    getRecurringOccurrence } from '../api/taskApi';
+import { createTask, getTasks, updateTask, deleteTask, restoreTask, duplicateTask as duplicateTaskApi,
+    archiveTask as archiveTaskApi, restoreArchivedTask as restoreArchivedTaskApi } from '../api/taskApi';
 import type { CreateTaskInput, UpdateTaskInput } from '../api/taskApi';
-import type { Task } from '../types/task';
+import type { Task, TaskDependency } from '../types/task';
 import { useAppState } from '../state/StateContext';
 import { useToast } from '../state/ToastContext';
-import { getNextRecurrenceDate } from '../logic/recurrenceRules';
 import { canAddChecklistItem, validateChecklistTitle } from '../logic/checklistRules';
+import { getTaskDependencies } from '../api/taskDependencyApi';
+import { orderTasksByDependencies } from '../logic/dependencyRules';
 
 export function useTasks() {
     // Get the function used to reload shared task and project data after database changes
@@ -60,68 +60,67 @@ export function useTasks() {
     }
 
     // Update an existing task by using its ID and the fields that need to change
-    async function editTask(taskId: string, updates: UpdateTaskInput, options: { refresh?: boolean, 
-        showToast?: boolean
+    async function editTask(taskId: string, updates: UpdateTaskInput, options: {
+        refresh?: boolean;
+        showToast?: boolean;
+        completedDependencyTaskIds?: ReadonlySet<string>;
      } = {}
     ): Promise<boolean> {
         const currentTask = tasks.find((task) => task.id === taskId);
         const taskTitle = updates.title ?? currentTask?.title ?? 'Task';
 
         try {
-            // Send the task ID and updated information to the API
-            const updatedTask = await updateTask(taskId, updates);
+            // Check whether all required dependencies are completed first.
+            if (updates.status === 'Done') {
+                const allDependencies = await getTaskDependencies();
+                const currentTasks = await getTasks();
 
-            // Generate the next occurrence only when a task first becomes Done.
-            const justCompleted = currentTask?.status !== 'Done' && updatedTask.status === 'Done';
+                const unresolvedDependencies = allDependencies.filter((dependency) => {
+                    if (dependency.task_id !== taskId) return false;
+                    if (options.completedDependencyTaskIds?.has(dependency.depends_on_task_id)) {
+                        return false;
+                    }
 
-            if (justCompleted && updatedTask.recurrence) {
-                 // Check whether the next occurrence already exists.
-                const existingOccurrence = await getRecurringOccurrence(updatedTask.id);
+                    const requiredTask = currentTasks.find(
+                        (task) => task.id === dependency.depends_on_task_id
+                    );
 
-                if (!existingOccurrence) {
-                    const nextDueDate = updatedTask.due_date
-                        ? getNextRecurrenceDate(updatedTask.due_date, updatedTask.recurrence)
-                        : null;
+                    // A missing or unfinished dependency is considered unresolved.
+                    return !requiredTask || requiredTask.status !== 'Done';
+                });
 
-                    const nextStartDate = updatedTask.start_date
-                        ? getNextRecurrenceDate(updatedTask.start_date, updatedTask.recurrence)
-                        : null;
+                if (unresolvedDependencies.length > 0) {
+                    const requiredTaskTitle = currentTasks.find((task) =>
+                        unresolvedDependencies.some(
+                            (dependency) => dependency.depends_on_task_id === task.id
+                        )
+                    )?.title ?? 'the required task';
 
-                    const nextTask = await createTask({
-                        title: updatedTask.title,
-                        description: updatedTask.description,
-                        priority: updatedTask.priority,
-                        status: 'To Do',
-                        project_id: updatedTask.project_id,
-                        section_id: updatedTask.section_id,
-                        assignee_id: updatedTask.assignee_id,
-                        start_date: nextStartDate,
-                        due_date: nextDueDate,
-                        recurrence: updatedTask.recurrence,
-                        recurrence_source_id: updatedTask.id
-                    });
+                    if (options.showToast !== false) {
+                        showToast(
+                            `Cannot complete this yet. Finish "${requiredTaskTitle}" first.`,
+                            'error'
+                        );
+                    }
 
-                    dispatch({ type: 'PREPEND_TASK', payload: nextTask });
+                    return false;
                 }
             }
+            // Send the task ID and updated information to the API.
+            const updatedTask = await updateTask(taskId, updates);
+            dispatch({ type: 'UPDATE_TASK', payload: updatedTask });
 
-            if (options.refresh === false) {
-                dispatch({ type: 'UPDATE_TASK', payload: updatedTask });
-            } else {
-                // Reload shared data so the latest task information is displayed
+            if (options.refresh !== false) {
                 await refreshData();
             }
 
-            // Allow bulk operations to show one summary notification instead.
             if (options.showToast !== false) {
                 showToast(`"${updatedTask.title}" updated successfully.`, 'success');
             }
+
             return true;
         } catch (error) {
-            // Log the error to help identify why the update failed
             console.error('Unable to update task:', error);
-
-            // Suppress individual error notifications during bulk updates.
             if (options.showToast !== false) {
                 showToast(`Failed to update "${taskTitle}".`, 'error');
             }
@@ -135,6 +134,8 @@ export function useTasks() {
             // Restore the original task record in Supabase.
             const restoredTask = await restoreTask(taskId);
             dispatch({ type: 'RESTORE_TASK', payload: restoredTask });
+            // Restore may also revive nested checklist items; reload them into shared state.
+            await refreshData();
 
             showToast(`"${restoredTask.title}" restored successfully.`, 'success');
         } catch (error) {
@@ -208,17 +209,37 @@ export function useTasks() {
         failedCount: number }> {
         let updatedCount = 0;
         let failedCount = 0;
+        let taskIdsInDependencyOrder = taskIds;
+
+        if (updates.status === 'Done') {
+            let dependencies: TaskDependency[];
+            try {
+                dependencies = await getTaskDependencies();
+            } catch (error) {
+                console.error('Unable to load dependencies for bulk completion:', error);
+                showToast('Unable to verify task dependencies. No tasks were updated.', 'error');
+                return { updatedCount: 0, failedCount: taskIds.length };
+            }
+
+            taskIdsInDependencyOrder = orderTasksByDependencies(taskIds, dependencies);
+        }
+
+        const completedTaskIds = new Set<string>();
 
         // Update tasks one by one so each task keeps its existing
         // Supabase saving, audit history and recurring-task behaviour.
-        for (const taskId of taskIds) {
+        for (const taskId of taskIdsInDependencyOrder) {
             const success = await editTask(taskId, updates, {
                 refresh: false,
-                showToast: false
+                showToast: false,
+                completedDependencyTaskIds: completedTaskIds
             });
 
             if (success) {
                 updatedCount++;
+                if (updates.status === 'Done') {
+                    completedTaskIds.add(taskId);
+                }
             } else {
                 failedCount++;
             }

@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router';
-import type { Task, TaskPriority, TaskStatus } from '../types/task';
+import type { Task, TaskDependency, TaskPriority, TaskStatus } from '../types/task';
 import { useAppState } from '../state/StateContext';    
 import { useTasks } from '../hooks/useTasks';
 import TaskDialog from '../components/tasks/TaskDialog';
@@ -10,14 +10,98 @@ import type { UserProfile } from '../types/user';
 import { isTaskOverdue } from '../logic/taskFilters';
 import { getContrastingTextColor } from '../utils/tagColor';
 import { getTags, getTaskTagAssignments } from '../api/tagApi';
+import { getTaskDependencies } from '../api/taskDependencyApi';
 import type { Tag } from '../types/tag';
+import { formatDateOnly } from '../utils/dateUtils';
 
-// Database date-only values are parsed with an explicit local midnight so formatting
-// them for display does not shift the calendar day because of a UTC timezone offset.
-function formatDate(date: string | null): string {
-    if (!date) return 'Not set';
+function TaskSectionScroller({ children }: { children: ReactNode }) {
+    const wrapperRef = useRef<HTMLDivElement>(null);
+    const [scrollPosition, setScrollPosition] = useState({ left: 0, max: 0 });
 
-    return new Date(`${date}T00:00:00`).toLocaleDateString();
+    useEffect(() => {
+        const section = wrapperRef.current?.querySelector<HTMLElement>('.task-section-group');
+        if (!section) return;
+
+        const updateScrollPosition = () => {
+            setScrollPosition({
+                left: section.scrollLeft,
+                max: Math.max(0, section.scrollWidth - section.clientWidth)
+            });
+        };
+
+        updateScrollPosition();
+        const resizeObserver = new ResizeObserver(updateScrollPosition);
+        resizeObserver.observe(section);
+        if (section.firstElementChild) {
+            resizeObserver.observe(section.firstElementChild);
+        }
+        section.addEventListener('scroll', updateScrollPosition, { passive: true });
+        window.addEventListener('resize', updateScrollPosition);
+
+        return () => {
+            resizeObserver.disconnect();
+            section.removeEventListener('scroll', updateScrollPosition);
+            window.removeEventListener('resize', updateScrollPosition);
+        };
+    }, []);
+
+    function scrollByPage(direction: -1 | 1) {
+        const section = wrapperRef.current?.querySelector<HTMLElement>('.task-section-group');
+        if (!section) return;
+
+        section.scrollBy({
+            left: direction * section.clientWidth * 0.8,
+            behavior: 'smooth'
+        });
+    }
+
+    function renderScrollControls(position: 'top' | 'bottom') {
+        if (scrollPosition.max === 0) return null;
+
+        return (
+            <div className="task-section-scroll-controls">
+                <button
+                    type="button"
+                    aria-label={`Scroll task section left from ${position}`}
+                    onClick={() => scrollByPage(-1)}
+                    disabled={scrollPosition.left <= 0}
+                >
+                    &larr;
+                </button>
+                <input
+                    type="range"
+                    min="0"
+                    max={scrollPosition.max}
+                    value={Math.min(scrollPosition.left, scrollPosition.max)}
+                    aria-label={`Scroll task section horizontally from ${position}`}
+                    onChange={(event) => {
+                        const section = wrapperRef.current?.querySelector<HTMLElement>(
+                            '.task-section-group'
+                        );
+                        if (section) {
+                            section.scrollLeft = Number(event.target.value);
+                        }
+                    }}
+                />
+                <button
+                    type="button"
+                    aria-label={`Scroll task section right from ${position}`}
+                    onClick={() => scrollByPage(1)}
+                    disabled={scrollPosition.left >= scrollPosition.max}
+                >
+                    &rarr;
+                </button>
+            </div>
+        );
+    }
+
+    return (
+        <div ref={wrapperRef} className="task-section-scroll-wrapper">
+            {renderScrollControls('top')}
+            {children}
+            {renderScrollControls('bottom')}
+        </div>
+    );
 }
 
 export default function ListPage() {
@@ -37,6 +121,8 @@ export default function ListPage() {
     // The dialog is shared for create and edit: a null selected task means create mode.
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+    const [taskDependencies, setTaskDependencies] = useState<TaskDependency[]>([]);
+    const [dependencyRefreshKey, setDependencyRefreshKey] = useState(0);
 
     // Read the selected task view from the URL.
     // The default view is Active Tasks.
@@ -97,6 +183,29 @@ export default function ListPage() {
     const userNames = useMemo(() => {
         return new Map(users.map((user) => [user.id, user.name]));
     }, [users]);
+
+    const blockedTaskIds = useMemo(() => {
+        const tasksById = new Map(tasks.map((task) => [task.id, task]));
+        return new Set(
+            taskDependencies
+                .filter((dependency) => {
+                    const requiredTask = tasksById.get(dependency.depends_on_task_id);
+                    return !requiredTask || requiredTask.status !== 'Done';
+                })
+                .map((dependency) => dependency.task_id)
+        );
+    }, [taskDependencies, tasks]);
+
+    // Find active tasks that depend on the task awaiting deletion.
+    const pendingDeleteDependents = useMemo(() => {
+        if (!taskPendingDelete) return [];
+
+        const dependentTaskIds = taskDependencies
+            .filter((dependency) => dependency.depends_on_task_id === taskPendingDelete)
+            .map((dependency) => dependency.task_id);
+
+        return tasks.filter((task) => dependentTaskIds.includes(task.id));
+    }, [taskPendingDelete, taskDependencies, tasks]);
 
     // Derive visible active tasks from shared state. Filtering here does not mutate
     // the original tasks array and recalculates only when its inputs change.
@@ -195,6 +304,20 @@ export default function ListPage() {
 
     // Get only the selected tasks that are currently visible after tag filtering.
     const selectedActiveTasks = tagFilteredTasks.filter((task) => selectedTaskIds.has(task.id));
+
+    // Find active tasks that depend on selected tasks but are not selected.
+    const bulkDeleteDependents = useMemo(() => {
+        const selectedIds = new Set(selectedActiveTasks.map((task) => task.id));
+
+        const dependentTaskIds = taskDependencies
+            .filter((dependency) =>
+                selectedIds.has(dependency.depends_on_task_id) &&
+                !selectedIds.has(dependency.task_id)
+            )
+            .map((dependency) => dependency.task_id);
+
+        return tasks.filter((task) => dependentTaskIds.includes(task.id));
+    }, [selectedActiveTasks, taskDependencies, tasks]);
 
     // Select all visible active tasks, or clear the selection if all are selected.
     function handleSelectAllTasks() {
@@ -310,27 +433,74 @@ export default function ListPage() {
         };
     }, []);
 
-    // Load tags and their assignments for the tasks in shared state.
+    // Load dependency relationships so blocked tasks can be identified in the list.
     useEffect(() => {
         let isActive = true;
 
-        async function loadTaskTags() {
+        async function loadTaskDependencies() {
             try {
-                const [allTags, assignments] = await Promise.all([
-                    getTags(),
-                    getTaskTagAssignments(tasks.map((task) => task.id))
-                ]);
-
+                const dependencies = await getTaskDependencies();
                 if (isActive) {
-                    setTags(allTags);
-                    setTaskTagAssignments(assignments);
+                    setTaskDependencies(dependencies);
                 }
             } catch (error) {
-                console.error('Unable to load task tags:', error);
+                if (isActive) {
+                    console.error('Unable to load task dependencies:', error);
+                }
             }
         }
 
-        loadTaskTags();
+        loadTaskDependencies();
+
+        return () => {
+            isActive = false;
+        };
+    }, [dependencyRefreshKey]);
+
+    // Load tags separately so the task list does not need to wait for them.
+    useEffect(() => {
+        let isActive = true;
+
+        async function loadTags() {
+            try {
+                const allTags = await getTags();
+
+                if (isActive) {
+                    setTags(allTags);
+                }
+            } catch (error) {
+                console.error('Unable to load tags:', error);
+            }
+        }
+
+        loadTags();
+
+        return () => {
+            isActive = false;
+        };
+    }, []);
+
+    // Load task-tag assignments separately in the background.
+    useEffect(() => {
+        let isActive = true;
+
+        async function loadAssignments() {
+            try {
+                const assignments = await getTaskTagAssignments(
+                    tasks.map((task) => task.id)
+                );
+
+                if (isActive) {
+                    setTaskTagAssignments(assignments);
+                }
+            } catch (error) {
+                console.error('Unable to load task-tag assignments:', error);
+            }
+        }
+
+        if (tasks.length > 0) {
+            loadAssignments();
+        }
 
         return () => {
             isActive = false;
@@ -353,6 +523,7 @@ export default function ListPage() {
     function handleClose() {
         setIsDialogOpen(false);
         setSelectedTask(null);
+        setDependencyRefreshKey((previous) => previous + 1);
     }
 
     // Apply the selected priority to every currently selected task.
@@ -656,12 +827,13 @@ export default function ListPage() {
                     )}
                     {/* Each section group gets its own heading and table. */}
                     {groupedTasks.map((group) => (
-                        <section className="task-section-group" key={group.id}>
-                            <div className="task-section-content">
-                                <h2 className="task-section-header">
-                                    {group.name} ({group.tasks.length})
-                                </h2>
-                                <table className="task-list-table">
+                        <TaskSectionScroller key={group.id}>
+                            <section className="task-section-group">
+                                <div className="task-section-content">
+                                    <h2 className="task-section-header">
+                                        {group.name} ({group.tasks.length})
+                                    </h2>
+                                    <table className="task-list-table">
                                     <thead>
                                         <tr>
                                             {!showArchivedTasks && <th>Select</th>}
@@ -694,6 +866,16 @@ export default function ListPage() {
                                                 <td>
                                                     {/* Display the task title and description. */}
                                                     <strong>{task.title}</strong>
+                                                    {blockedTaskIds.has(task.id) && (
+                                                        <span
+                                                            className="task-blocked-indicator"
+                                                            role="img"
+                                                            aria-label="Blocked by another tasks"
+                                                            title="Blocked by another tasks"
+                                                        >
+                                                            ⛔
+                                                        </span>
+                                                    )}
                                                     {task.description && <p>{task.description}</p>}
 
                                                     {/* Find and display the tags assigned to this task. */}
@@ -794,20 +976,15 @@ export default function ListPage() {
                                                               'Unknown user')
                                                             : 'Unassigned'}
                                                 </td>
-                                                <td>{formatDate(task.start_date)}</td>
+                                                <td>{formatDateOnly(task.start_date)}</td>
                                                 <td>
-                                                    {/* Highlight overdue due dates using the shared date rule. */}
+                                                    {/* Display an overdue label beside overdue task dates. */}
                                                     {isTaskOverdue(task) ? (
-                                                        <span
-                                                            style={{
-                                                                color: '#dc2626',
-                                                                fontWeight: 600
-                                                            }}
-                                                        >
-                                                            {formatDate(task.due_date)}
-                                                        </span>
+                                                        <div className="task-overdue-indicator">
+                                                            <span>{formatDateOnly(task.due_date)}</span>
+                                                        </div>
                                                     ) : (
-                                                        formatDate(task.due_date)
+                                                        formatDateOnly(task.due_date)
                                                     )}
                                                 </td>
                                                 <td className="task-actions-cell">
@@ -872,9 +1049,10 @@ export default function ListPage() {
                                             </tr>
                                         ))}
                                     </tbody>
-                                </table>
-                            </div>
-                        </section>
+                                    </table>
+                                </div>
+                            </section>
+                        </TaskSectionScroller>
                     ))}
                 </div>
             )}
@@ -908,6 +1086,22 @@ export default function ListPage() {
                             right: 'auto'
                         }}
                     >
+                        {pendingDeleteDependents.length > 0 && (
+                            <div className="delete-dependency-warning" role="alert">
+                                <strong>This task is required by:</strong>
+                                <ul>
+                                    {pendingDeleteDependents.map((dependentTask) => (
+                                        <li key={dependentTask.id}>
+                                            {dependentTask.title}
+                                        </li>
+                                    ))}
+                                </ul>
+                                <p>
+                                    Deleting this task may affect the tasks listed above.
+                                    Their dependency records will be preserved.
+                                </p>
+                            </div>
+                        )}
                         <button
                             type="button"
                             className="dropdown-item delete-menu-confirm"
@@ -947,6 +1141,24 @@ export default function ListPage() {
                             right: 'auto'
                         }}
                     >
+                        {bulkDeleteDependents.length > 0 && (
+                            <div className="delete-dependency-warning" role="alert">
+                                <strong>Other tasks depend on the selected tasks:</strong>
+
+                                <ul>
+                                    {bulkDeleteDependents.map((dependentTask) => (
+                                        <li key={dependentTask.id}>
+                                            {dependentTask.title}
+                                        </li>
+                                    ))}
+                                </ul>
+
+                                <p>
+                                    Deleting the selected tasks may affect the tasks listed above.
+                                    Their dependency records will be preserved.
+                                </p>
+                            </div>
+                        )}
                         <button
                             type="button"
                             className="dropdown-item delete-menu-confirm"

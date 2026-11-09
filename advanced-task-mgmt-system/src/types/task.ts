@@ -27,3 +27,10 @@ export interface Task {
     archived_at: string | null;
     deleted_at: string | null;
 }
+
+// Matches the columns in public.task_dependencies
+export interface TaskDependency {
+    id: string;
+    task_id: string;
+    depends_on_task_id: string;
+}

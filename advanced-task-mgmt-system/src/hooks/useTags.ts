@@ -1,45 +1,115 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { createTag, getTags, updateTag, deleteTag, type CreateTagInput, type UpdateTagInput } 
 from '../api/tagApi';
 import type { Tag } from '../types/tag';
 import { useToast } from '../state/ToastContext';
+import { useAuth } from './useAuth';
 
-export function useTags() {
-    const [tags, setTags] = useState<Tag[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
-    const { showToast } = useToast();
+interface TagStore {
+    tags: Tag[];
+    isLoading: boolean;
+    error: string | null;
+    hasLoaded: boolean;
+}
 
-    // Load all available tags from Supabase.
-    async function refreshTags() {
+const tagStores = new Map<string, TagStore>();
+const refreshPromises = new Map<string, Promise<void>>();
+const listeners = new Set<() => void>();
+
+function getTagStore(userId: string): TagStore {
+    let store = tagStores.get(userId);
+    if (!store) {
+        store = {
+            tags: [],
+            isLoading: true,
+            error: null,
+            hasLoaded: false
+        };
+        tagStores.set(userId, store);
+    }
+    return store;
+}
+
+function subscribe(listener: () => void) {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+}
+
+function getSnapshot(userId: string) {
+    return getTagStore(userId);
+}
+
+function updateTagStore(userId: string, updates: Partial<TagStore>) {
+    tagStores.set(userId, { ...getTagStore(userId), ...updates });
+    listeners.forEach((listener) => listener());
+}
+
+async function refreshTagStore(userId: string) {
+    const existingRequest = refreshPromises.get(userId);
+    if (existingRequest) return existingRequest;
+
+    const currentStore = getTagStore(userId);
+    updateTagStore(userId, {
+        isLoading: currentStore.tags.length === 0,
+        error: null
+    });
+
+    const request = (async () => {
         try {
-            setIsLoading(true);
-            setError(null);
-
             const tagData = await getTags();
-            setTags(tagData);
+            updateTagStore(userId, {
+                tags: tagData,
+                error: null,
+                hasLoaded: true
+            });
         } catch (error) {
             console.error('Unable to load tags:', error);
-            setError('Unable to load tags. Please try again.');
+            updateTagStore(userId, {
+                error: 'Unable to load tags. Please try again.',
+                hasLoaded: true
+            });
         } finally {
-            setIsLoading(false);
+            updateTagStore(userId, { isLoading: false });
+            refreshPromises.delete(userId);
         }
+    })();
+
+    refreshPromises.set(userId, request);
+    return request;
+}
+
+export function useTags() {
+    const { user } = useAuth();
+    const userId = user?.id ?? 'anonymous';
+    const { tags, isLoading, error } = useSyncExternalStore(
+        subscribe,
+        () => getSnapshot(userId),
+        () => getSnapshot(userId)
+    );
+    const { showToast } = useToast();
+
+    useEffect(() => {
+        if (!getTagStore(userId).hasLoaded) {
+            void refreshTagStore(userId);
+        }
+    }, [userId]);
+
+    // Load tags on demand. Existing cached tags remain available while refreshing.
+    async function refreshTags() {
+        await refreshTagStore(userId);
     }
 
-    // Load tags when the page first uses this hook.
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        refreshTags();
-    }, []);
-
-    // Create a tag and update the local tag list.
+    // Create a tag and update the shared tag list.
     async function addTag(tag: CreateTagInput): Promise<Tag | null> {
         try {
             const createdTag = await createTag(tag);
 
-            setTags((previous) =>
-                [...previous, createdTag].sort((a, b) => a.name.localeCompare(b.name))
-            );
+            updateTagStore(userId, {
+                tags: [...getTagStore(userId).tags, createdTag]
+                    .sort((a, b) => a.name.localeCompare(b.name)),
+                error: null,
+                hasLoaded: true
+            });
 
             showToast(`"${createdTag.name}" created successfully.`, 'success');
             return createdTag;
@@ -49,17 +119,19 @@ export function useTags() {
             return null;
         }
     }
-    
-    // Update a tag and refresh its information in the local list.
+
+    // Update a tag in the shared list.
     async function editTag(tagId: string, updates: UpdateTagInput): Promise<boolean> {
         try {
             const updatedTag = await updateTag(tagId, updates);
 
-            setTags((previous) =>
-                previous
+            updateTagStore(userId, {
+                tags: getTagStore(userId).tags
                     .map((tag) => tag.id === tagId ? updatedTag : tag)
-                    .sort((a, b) => a.name.localeCompare(b.name))
-            );
+                    .sort((a, b) => a.name.localeCompare(b.name)),
+                error: null,
+                hasLoaded: true
+            });
 
             showToast(`"${updatedTag.name}" updated successfully.`, 'success');
             return true;
@@ -70,12 +142,16 @@ export function useTags() {
         }
     }
 
-    // Delete a tag and remove it from the local list.
+    // Delete a tag from the shared list.
     async function removeTag(tagId: string): Promise<boolean> {
         try {
             await deleteTag(tagId);
 
-            setTags((previous) => previous.filter((tag) => tag.id !== tagId));
+            updateTagStore(userId, {
+                tags: getTagStore(userId).tags.filter((tag) => tag.id !== tagId),
+                error: null,
+                hasLoaded: true
+            });
 
             showToast('Tag deleted successfully.', 'success');
             return true;
@@ -86,5 +162,13 @@ export function useTags() {
         }
     }
 
-    return { tags, isLoading, error, refreshTags, addTag, editTag, removeTag }
+    return {
+        tags,
+        isLoading: isLoading && tags.length === 0,
+        error,
+        refreshTags,
+        addTag,
+        editTag,
+        removeTag
+    };
 }

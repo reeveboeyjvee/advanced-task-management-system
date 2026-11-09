@@ -4,7 +4,7 @@ import type { Task } from '../types/task';
 export type TaskAction =
     // `type` tells the reducer what action to perform
     // `payload` carries the task data needed to perform that action
-    | { type: 'SET_TASKS'; payload: Task[] } /* An array of tasks */
+    { type: 'SET_TASKS'; payload: Task[] } /* An array of tasks */
     | { type: 'ADD_TASK'; payload: Task } /* A task to add */
     | { type: 'PREPEND_TASK'; payload: Task }
     | { type: 'RESTORE_TASK'; payload: Task }
@@ -31,9 +31,7 @@ export function taskReducer(state: Task[], action: TaskAction): Task[] {
 
             // Tasks are shown newest first. Find the first task that was created
             // before the restored task so it can be placed in its original order.
-            const restoreIndex = state.findIndex(
-                (task) => task.created_at < action.payload.created_at
-            );
+            const restoreIndex = state.findIndex((task) => task.created_at < action.payload.created_at);
 
             // If no older task is found, add this task to the end of the list.
             if (restoreIndex === -1) return [...state, action.payload];

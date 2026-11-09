@@ -90,10 +90,10 @@ export default function TagManager() {
             </div>
 
             {/* Display the loading state while the hook retrieves tags from Supabase. */}
-            {isLoading &&  <p>Loading tags...</p>}
+            {isLoading && tags.length === 0 && <p>Loading tags...</p>}
 
             {/* Display an error message and allow the user to retry loading tags. */}
-            {!isLoading && error && (
+            {error && (
                 <div>
                     <p role="alert">{error}</p>
                     <button onClick={refreshTags}>Try Again</button>
@@ -125,36 +125,34 @@ export default function TagManager() {
                 </form>
             )}
 
-            {/* Display all available tags after loading is complete. */}
-            {!isLoading && !error && (
+            {/* Keep cached tags visible while navigating or retrying a failed request. */}
+            {tags.length > 0 && (
                 <div className="tag-manager-list">
-                    {tags.length === 0 ? (
-                        <p>No tags created yet.</p>
-                    ) : (
-                        tags.map((tag) => (
-                            <article className="tag-manager-item" key={tag.id}>
-                                <div className="tag-manager-item-info">
-                                    {/* Use the saved tag color as a visual identifier. */}
-                                    <span className="tag-color-indicator"
-                                        style={{
-                                            backgroundColor: tag.color ?? '#ccc'
-                                        }}
-                                        aria-hidden="true"
-                                    />
-                                    <span>{tag.name}</span>
-                                </div>
+                    {tags.map((tag) => (
+                        <article className="tag-manager-item" key={tag.id}>
+                            <div className="tag-manager-item-info">
+                                {/* Use the saved tag color as a visual identifier. */}
+                                <span className="tag-color-indicator"
+                                    style={{
+                                        backgroundColor: tag.color ?? '#ccc'
+                                    }}
+                                    aria-hidden="true"
+                                />
+                                <span>{tag.name}</span>
+                            </div>
 
-                                <div className="tag-manager-item-actions">
-                                    <button type="button" onClick={() => handleEdit(tag)}>Edit</button>
-                                    <button type="button" onClick={() => handleDelete(tag)}>
-                                        Delete
-                                    </button>
-                                </div>
-                            </article>
-                        ))
-                    )}
+                            <div className="tag-manager-item-actions">
+                                <button type="button" onClick={() => handleEdit(tag)}>Edit</button>
+                                <button type="button" onClick={() => handleDelete(tag)}>
+                                    Delete
+                                </button>
+                            </div>
+                        </article>
+                    ))}
                 </div>
             )}
+
+            {!isLoading && !error && tags.length === 0 && <p>No tags created yet.</p>}
         </section>
     )
 }

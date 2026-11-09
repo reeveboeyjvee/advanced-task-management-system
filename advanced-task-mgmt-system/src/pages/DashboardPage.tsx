@@ -1,6 +1,7 @@
 import { useAppState } from '../state/StateContext'
 import { getOverdueTasks, getUpcomingTasks } from '../logic/taskFilters';
 import { useSearchParams } from 'react-router';
+import { formatDateOnly } from '../utils/dateUtils';
 
 function DashboardPage() {
     // Read the selected project from the URL.
@@ -17,11 +18,6 @@ function DashboardPage() {
     // Calculate deadlines using the filtered tasks.
     const overdueTasks = getOverdueTasks(displayedTasks);
     const upcomingTasks = getUpcomingTasks(displayedTasks);
-
-    function formatDate(date: string | null): string {
-        if (!date) return 'Not set';
-        return new Date(`${date}T00:00:00`).toLocaleDateString();
-    }
  
     return (
         <div className='dashboard-page'>
@@ -38,7 +34,7 @@ function DashboardPage() {
                             {overdueTasks.map((task) => (
                                 <div className='overdue-item' key={task.id}>
                                     <span className='overdue-task-title'>{task.title}</span>
-                                    <span className='overdue-date'>Overdue: {formatDate(task.due_date)}</span>
+                                    <span className='overdue-date'>{formatDateOnly(task.due_date)}</span>
                                 </div>
                             ))}
                         </div>
@@ -55,7 +51,7 @@ function DashboardPage() {
                             {upcomingTasks.map((task) => (
                                 <div className='upcoming-deadlines-item' key={task.id}>
                                     <span className='upcoming-deadlines-task-title'>{task.title}</span>
-                                    <span className='upcoming-date'>{formatDate(task.due_date)}</span>
+                                    <span className='upcoming-date'>{formatDateOnly(task.due_date)}</span>
                                 </div>
                             ))}
                         </div>

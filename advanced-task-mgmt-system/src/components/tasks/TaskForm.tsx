@@ -1,6 +1,11 @@
+import { isBefore } from 'date-fns';
+import { formatDateOnly, parseDateOnly } from '../../utils/dateUtils';
 import { useEffect, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import type { Task, TaskPriority, TaskStatus, TaskRecurrence } from '../../types/task';
+import type { Task, TaskPriority, TaskStatus, TaskRecurrence, TaskDependency } from '../../types/task';
+import { getTaskScheduleConflicts, getDependentTaskScheduleConflicts, shiftTaskScheduleToStart,
+    type TaskScheduleDates
+} from '../../logic/dependencyRules';
 import type { Project } from '../../types/project';
 import type { CreateTaskInput } from '../../api/taskApi';
 import type { Section } from '../../types/section';
@@ -11,13 +16,16 @@ import type { UserProfile } from '../../types/user';
 import TagSelect from './TagSelect';
 import { getTaskTagIds } from '../../api/tagApi';
 
-export type TaskFormSubmitData = CreateTaskInput & { tagIds: string[] };
+export type TaskFormSubmitData = CreateTaskInput & { tagIds: string[] }
 
 interface TaskFormProps {
     task?: Task | null;
     initialProjectId?: string | null;
     projects: Project[];
     sections: Section[];
+    tasks: Task[];
+    dependencies: TaskDependency[];
+    onRescheduleTask: (taskId: string, dates: TaskScheduleDates) => Promise<boolean>;
     onSubmit: (task: TaskFormSubmitData) => Promise<boolean>;
     onCancel: () => void;
     children?: ReactNode;
@@ -75,7 +83,8 @@ function getTaskFormValues(task?: Task | null, initialProjectId?: string | null)
     };
 }
 
-export default function TaskForm({ task, initialProjectId, projects, sections, onSubmit, onCancel, children}:
+export default function TaskForm({ task, initialProjectId, projects, sections, tasks, dependencies, 
+    onRescheduleTask, onSubmit, onCancel, children}:
     TaskFormProps) {
     const { user } = useAuth();
     const draftKey = getFormDraftKey(user?.id ?? 'anonymous', 'task', task?.id);
@@ -86,6 +95,20 @@ export default function TaskForm({ task, initialProjectId, projects, sections, o
     const [error, setError] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [isCreating, setIsCreating] = useState(false);
+    const [reschedulingTaskIds, setReschedulingTaskIds] = useState<Set<string>>(
+        () => new Set()
+    );
+    const [scheduleActionError, setScheduleActionError] = useState<string | null>(null);
+
+    // Check whether this task starts before any prerequisite task is due.
+    const scheduleConflicts = task
+        ? getTaskScheduleConflicts(task.id, formValues.startDate, tasks, dependencies)
+        : [];
+
+    // Check whether changing this task's due date affects dependent tasks.
+    const dependentScheduleConflicts = task
+        ? getDependentTaskScheduleConflicts(task.id, formValues.dueDate, tasks, dependencies)
+        : [];
 
     // Store the registered user profiles available for task assignment.
     const [users, setUsers] = useState<UserProfile[]>([]);
@@ -170,21 +193,88 @@ export default function TaskForm({ task, initialProjectId, projects, sections, o
         onCancel();
     }
 
+    function rescheduleCurrentTask() {
+        const latestRequiredDueDate = scheduleConflicts.reduce(
+            (latestDate, conflict) =>
+                conflict.dependencyTask.due_date &&
+                conflict.dependencyTask.due_date > latestDate
+                    ? conflict.dependencyTask.due_date
+                    : latestDate,
+            formValues.startDate
+        );
+        const dates = shiftTaskScheduleToStart(
+            formValues.startDate,
+            formValues.dueDate || null,
+            latestRequiredDueDate
+        );
+
+        if (!dates) {
+            setScheduleActionError('Unable to calculate a safe schedule for this task.');
+            return;
+        }
+
+        setScheduleActionError(null);
+        updateFormValues({ startDate: dates.start_date, dueDate: dates.due_date ?? '' });
+    }
+
+    async function rescheduleDependentTask(dependentTask: Task) {
+        if (!formValues.dueDate || !dependentTask.start_date ||
+            reschedulingTaskIds.has(dependentTask.id)) {
+            return;
+        }
+
+        const dates = shiftTaskScheduleToStart(
+            dependentTask.start_date,
+            dependentTask.due_date,
+            formValues.dueDate
+        );
+
+        if (!dates) {
+            setScheduleActionError(`Unable to calculate a safe schedule for "${dependentTask.title}".`);
+            return;
+        }
+
+        setScheduleActionError(null);
+        setReschedulingTaskIds((previous) => new Set(previous).add(dependentTask.id));
+        try {
+            const success = await onRescheduleTask(dependentTask.id, dates);
+            if (!success) {
+                setScheduleActionError(`Unable to reschedule "${dependentTask.title}".`);
+            }
+        } finally {
+            setReschedulingTaskIds((previous) => {
+                const updated = new Set(previous);
+                updated.delete(dependentTask.id);
+                return updated;
+            });
+        }
+    }
+
     // Validate the form and send the task details to TaskDialog.
     async function handleSubmit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
+
+        // Ensure the due date does not come before the start date.
+        if (formValues.startDate && formValues.dueDate) {
+            const startDate = parseDateOnly(formValues.startDate);
+            const dueDate = parseDateOnly(formValues.dueDate);
+
+            if (!startDate || !dueDate) {
+                setError('Please enter valid dates.');
+                return;
+            }
+
+            if (isBefore(dueDate, startDate)) {
+                setError('Due date cannot be earlier than start date.');
+                return;
+            }
+        }
 
         const trimmedTitle = formValues.title.trim();
 
         // Prevent users from saving a task without a title.
         if (!trimmedTitle) {
             setError('Task title is required.');
-            return;
-        }
-
-        // Ensure the due date does not come before the start date.
-        if (formValues.startDate && formValues.dueDate && formValues.dueDate < formValues.startDate) {
-            setError('Due date cannot be earlier than start date.');
             return;
         }
 
@@ -322,6 +412,54 @@ export default function TaskForm({ task, initialProjectId, projects, sections, o
                     value={formValues.dueDate}
                     onChange={(e) => updateFormValues({ dueDate: e.target.value })}
                 />
+                {scheduleConflicts.length > 0 && (
+                    <div className="task-schedule-warning" role="status">
+                        <strong>Schedule Conflict</strong>
+                        <p>This task starts before the following prerequisite task is due:</p>
+                        <ul>
+                            {scheduleConflicts.map((conflict) => (
+                                <li key={conflict.dependencyTask.id}>
+                                    {conflict.dependencyTask.title} - 
+                                    Due: <span>{formatDateOnly(conflict.dependencyTask.due_date)}</span>
+                                </li>
+                            ))}
+                        </ul>
+                        <button type="button" onClick={rescheduleCurrentTask}>
+                            Move this task after its prerequisites
+                        </button>
+                    </div>
+                )}
+                {dependentScheduleConflicts.length > 0 && (
+                    <div className="task-schedule-warning" role="status">
+                        <strong>Schedule Conflict</strong>
+                        <p>
+                            This task's due date is later than the start date of the following dependent tasks:
+                        </p>
+                        <ul>
+                            {dependentScheduleConflicts.map((dependentTask) => (
+                                <li key={dependentTask.id}>
+                                    {dependentTask.title} -
+                                    Start: {formatDateOnly(dependentTask.start_date)}
+                                    <button
+                                        type="button"
+                                        onClick={() => void rescheduleDependentTask(dependentTask)}
+                                        disabled={reschedulingTaskIds.has(dependentTask.id)}
+                                    >
+                                        {reschedulingTaskIds.has(dependentTask.id)
+                                            ? 'Rescheduling...'
+                                            : `Reschedule ${dependentTask.title}`}
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                        <p>
+                            Rescheduling a dependent task saves its shifted dates immediately.
+                        </p>
+                    </div>
+                )}
+                {scheduleActionError && (
+                    <p className="task-form-error" role="alert">{scheduleActionError}</p>
+                )}
                 <label htmlFor="task-recurrence">Repeat</label>
                 <select id="task-recurrence" value={formValues.recurrence}
                     onChange={(e) => updateFormValues({ recurrence: e.target.value as TaskRecurrence | '' })}
