@@ -185,14 +185,31 @@
     }
 }
 
+@media (min-width: 769px) and (max-width: 1024px) {
+    .sidebar {
+        width: 220px;
+        padding-inline: 12px;
+    }
+
+    .sidebar.collapsed {
+        width: 64px;
+        padding-inline: 8px;
+    }
+}
+
 @media (max-width: 640px) {
     .sidebar,
     .sidebar.collapsed {
         width: 100%;
+        height: auto;
         min-height: 0;
         padding: 12px 14px 8px;
         border-right: 0;
         border-bottom: 1px solid var(--border-color);
+        position: relative;
+        top: auto;
+        align-self: stretch;
+        overflow: visible;
     }
 
     .sidebar-brand,
@@ -206,7 +223,8 @@
     }
 
     .sidebar-toggle {
-        display: none;
+        width: 40px;
+        height: 40px;
     }
 
     .project-switcher {

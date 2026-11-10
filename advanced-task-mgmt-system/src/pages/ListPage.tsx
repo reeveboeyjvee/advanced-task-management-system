@@ -1,103 +1,62 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
-import { useSearchParams } from 'react-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams, useNavigate } from 'react-router';
 import type { Task, TaskDependency, TaskPriority, TaskStatus } from '../types/task';
-import { useAppState } from '../state/StateContext';    
+import { useAppState } from '../state/StateContext';
 import { useTasks } from '../hooks/useTasks';
 import TaskDialog from '../components/tasks/TaskDialog';
 import { getUsers } from '../api/userApi';
 import type { UserProfile } from '../types/user';
-import { isTaskOverdue } from '../logic/taskFilters';
-import { getContrastingTextColor } from '../utils/tagColor';
+import { filterTasks, type TaskDateField, type TaskDatePreset } from '../logic/taskFilters';
 import { getTags, getTaskTagAssignments } from '../api/tagApi';
 import { getTaskDependencies } from '../api/taskDependencyApi';
 import type { Tag } from '../types/tag';
-import { formatDateOnly } from '../utils/dateUtils';
+import { sortTasks, type TaskSortField, type SortDirection } from '../logic/taskSorting';
+import { groupTasks, type TaskGroupBy } from '../logic/taskGrouping';
+import { getSavedViews, createSavedView, renameSavedView,
+    updateSavedViewConfiguration, deleteSavedView } from '../api/savedViewApi';
+import type { SavedView, SavedViewConfiguration } from '../types/savedView';
+import SavedViewsMenu from '../features/list/SavedViewsMenu';
+import SaveViewDialog from '../features/list/SaveViewDialog';
+import EditViewDialog from '../features/list/EditViewDialog';
+import RenameViewDialog from '../features/list/RenameViewDialog';
+import FilterBar from '../features/list/FilterBar';
+import TaskSearchBar from '../features/list/TaskSearchBar';
+import BulkActionBar from '../features/list/BulkActionBar';
+import GroupHeader from '../features/list/GroupHeader';
+import TaskTable from '../features/list/TaskTable';
+import TaskSectionScroller from '../features/list/TaskSectionScroller';
+import Pagination from '../features/list/Pagination';
+import DeleteConfirmMenu from '../features/list/DeleteConfirmMenu';
 
-function TaskSectionScroller({ children }: { children: ReactNode }) {
-    const wrapperRef = useRef<HTMLDivElement>(null);
-    const [scrollPosition, setScrollPosition] = useState({ left: 0, max: 0 });
+// ---------------------------------------------------------------------------
+// Constants
+// ---------------------------------------------------------------------------
 
-    useEffect(() => {
-        const section = wrapperRef.current?.querySelector<HTMLElement>('.task-section-group');
-        if (!section) return;
+type SavedLayout = 'list' | 'board' | 'calendar' | 'timeline';
 
-        const updateScrollPosition = () => {
-            setScrollPosition({
-                left: section.scrollLeft,
-                max: Math.max(0, section.scrollWidth - section.clientWidth)
-            });
-        };
+// Routes for each saved layout.
+const LAYOUT_ROUTES: Record<SavedLayout, string> = {
+    list: '/tasks',
+    board: '/board',
+    calendar: '/calendar',
+    timeline: '/timeline'
+};
 
-        updateScrollPosition();
-        const resizeObserver = new ResizeObserver(updateScrollPosition);
-        resizeObserver.observe(section);
-        if (section.firstElementChild) {
-            resizeObserver.observe(section.firstElementChild);
-        }
-        section.addEventListener('scroll', updateScrollPosition, { passive: true });
-        window.addEventListener('resize', updateScrollPosition);
+// Type of the changes accepted by the bulk update function.
+type BulkChanges = Parameters<ReturnType<typeof useTasks>['bulkEditTasks']>[1];
 
-        return () => {
-            resizeObserver.disconnect();
-            section.removeEventListener('scroll', updateScrollPosition);
-            window.removeEventListener('resize', updateScrollPosition);
-        };
-    }, []);
-
-    function scrollByPage(direction: -1 | 1) {
-        const section = wrapperRef.current?.querySelector<HTMLElement>('.task-section-group');
-        if (!section) return;
-
-        section.scrollBy({
-            left: direction * section.clientWidth * 0.8,
-            behavior: 'smooth'
-        });
-    }
-
-    function renderScrollControls(position: 'top' | 'bottom') {
-        if (scrollPosition.max === 0) return null;
-
-        return (
-            <div className="task-section-scroll-controls">
-                <button type="button" aria-label={`Scroll task section left from ${position}`}
-                    onClick={() => scrollByPage(-1)} disabled={scrollPosition.left <= 0}>
-                    &larr;
-                </button>
-                <input type="range" min="0" max={scrollPosition.max}
-                    value={Math.min(scrollPosition.left, scrollPosition.max)}
-                    aria-label={`Scroll task section horizontally from ${position}`}
-                    onChange={(event) => {
-                        const section = wrapperRef.current?.querySelector<HTMLElement>(
-                            '.task-section-group'
-                        );
-                        if (section) {
-                            section.scrollLeft = Number(event.target.value);
-                        }
-                    }}
-                />
-                <button type="button" aria-label={`Scroll task section right from ${position}`}
-                    onClick={() => scrollByPage(1)}disabled={scrollPosition.left >= scrollPosition.max - 1}>
-                    &rarr;
-                </button>
-            </div>
-        )
-    }
-
-    return (
-        <div ref={wrapperRef} className="task-section-scroll-wrapper">
-            {renderScrollControls('top')}
-            {children}
-            {renderScrollControls('bottom')}
-        </div>
-    )
-}
+// ---------------------------------------------------------------------------
+// Page
+// ---------------------------------------------------------------------------
 
 export default function ListPage() {
-    // Read the optional project filter from the URL. This lets users bookmark or
-    // share a link that opens the task list for one project.
+    const navigate = useNavigate();
+
+    // Read the optional project filter and task view from the URL so users can
+    // bookmark or share a link that opens the list for one project.
     const [searchParams, setSearchParams] = useSearchParams();
     const projectId = searchParams.get('projectId');
+    const showArchivedTasks = searchParams.get('taskView') === 'archived';
 
     // StateProvider owns the loaded data. This page reads that shared React state
     // instead of making its own task and project database requests.
@@ -107,23 +66,19 @@ export default function ListPage() {
     const { editTask, bulkEditTasks, removeTask, duplicateTask, archiveTask, restoreArchivedTask } =
         useTasks();
 
+    // ----- Dialog state -----
     // The dialog is shared for create and edit: a null selected task means create mode.
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [selectedTask, setSelectedTask] = useState<Task | null>(null);
     const [taskDependencies, setTaskDependencies] = useState<TaskDependency[]>([]);
     const [dependencyRefreshKey, setDependencyRefreshKey] = useState(0);
 
-    // Read the selected task view from the URL.
-    // The default view is Active Tasks.
-    const showArchivedTasks = searchParams.get('taskView') === 'archived';
-
-    // A Set supports quick membership checks and lets separate task rows save independently.
+    // ----- Selection and saving state -----
     const [savingTaskIds, setSavingTaskIds] = useState<Set<string>>(() => new Set());
-
-    // Store the IDs of tasks selected for bulk operations.
-    // A Set keeps every task ID unique, preventing duplicate selections.
     const [selectedTaskIds, setSelectedTaskIds] = useState<Set<string>>(() => new Set());
+    const [collapsedGroupKeys, setCollapsedGroupKeys] = useState<Set<string>>(() => new Set());
 
+    // ----- Delete menu state -----
     // Only one delete confirmation menu can be open at a time. Its trigger and menu
     // refs are also used to position it and detect clicks outside either element.
     const [taskPendingDelete, setTaskPendingDelete] = useState<string | null>(null);
@@ -133,12 +88,11 @@ export default function ListPage() {
     const bulkDeleteTriggerRef = useRef<HTMLButtonElement | null>(null);
     const deleteMenuRef = useRef<HTMLDivElement | null>(null);
 
-    // Assignee IDs are stored on tasks, so fetch profiles to turn those IDs into names.
+    // ----- Users and tags -----
     const [users, setUsers] = useState<UserProfile[]>([]);
     const [isLoadingUsers, setIsLoadingUsers] = useState<boolean>(true);
     const [userLoadError, setUserLoadError] = useState<string | null>(null);
 
-    // Store all available tags and their task assignments.
     const [tags, setTags] = useState<Tag[]>([]);
     const [isLoadingTags, setIsLoadingTags] = useState<boolean>(true);
     const [tagLoadError, setTagLoadError] = useState<string | null>(null);
@@ -148,35 +102,81 @@ export default function ListPage() {
     const [isLoadingTaskTagAssignments, setIsLoadingTaskTagAssignments] = useState(false);
     const [taskTagAssignmentsError, setTaskTagAssignmentsError] = useState<string | null>(null);
 
-    // Store the tag selected in the filter.
+    // ----- Filter state -----
+    const [searchText, setSearchText] = useState<string>('');
     // An empty string means that no tag filter is currently applied.
     const [selectedTagId, setSelectedTagId] = useState<string>('');
+    // 'all' means tasks from every project should remain visible.
+    const [selectedProjectId, setSelectedProjectId] = useState<string>('all');
+    const [selectedStatus, setSelectedStatus] = useState<string>('all');
+    const [selectedPriority, setSelectedPriority] = useState<string>('all');
+    const [selectedAssigneeId, setSelectedAssigneeId] = useState<string>('all');
+    const [selectedDateField, setSelectedDateField] = useState<TaskDateField>('due_date');
+    const [selectedDatePreset, setSelectedDatePreset] = useState<TaskDatePreset>('all');
+    const [dateFrom, setDateFrom] = useState<string>('');
+    const [dateTo, setDateTo] = useState<string>('');
 
-    // Update the task view in the URL while preserving other parameters.
-    function handleTaskViewChange(showArchived: boolean) {
-        setSearchParams((currentParams) => {
-            const updatedParams = new URLSearchParams(currentParams);
+    // ----- Grouping, sorting and pagination state -----
+    const [groupBy, setGroupBy] = useState<TaskGroupBy>('section');
+    const [sortField, setSortField] = useState<TaskSortField>('title');
+    const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
+    const [currentPage, setCurrentPage] = useState(1);
+    const [tasksPerPage, setTasksPerPage] = useState(25);
 
-            if (showArchived) {
-                updatedParams.set('taskView', 'archived');
-            } else {
-                updatedParams.delete('taskView');
-            }
+    // ----- Saved view state -----
+    const [savedViews, setSavedViews] = useState<SavedView[]>([]);
+    const [isLoadingSavedViews, setIsLoadingSavedViews] = useState<boolean>(true);
+    const [isSaveViewDialogOpen, setIsSaveViewDialogOpen] = useState<boolean>(false);
+    const [viewToRename, setViewToRename] = useState<SavedView | null>(null);
+    const [viewToEdit, setViewToEdit] = useState<SavedView | null>(null);
+    const [selectedLayout, setSelectedLayout] = useState<SavedLayout>('list');
 
-            return updatedParams;
+    // -----------------------------------------------------------------------
+    // Lookup maps
+    // -----------------------------------------------------------------------
+
+    const sectionNames = useMemo(
+        () => new Map(sections.map((section) => [section.id, section.name])),
+        [sections]
+    );
+
+    const sectionPositions = useMemo(
+        () => new Map(sections.map((section) => [section.id, section.position])),
+        [sections]
+    );
+
+    const projectNames = useMemo(
+        () => new Map(projects.map((project) => [project.id, project.name])),
+        [projects]
+    );
+
+    const userNames = useMemo(
+        () => new Map(users.map((user) => [user.id, user.name])),
+        [users]
+    );
+
+    const tagsById = useMemo(
+        () => new Map(tags.map((tag) => [tag.id, tag])),
+        [tags]
+    );
+
+    // Group assigned tags by task so each row can find its tags quickly.
+    const taskTagsByTaskId = useMemo(() => {
+        const assignmentsByTask = new Map<string, Tag[]>();
+
+        taskTagAssignments.forEach((assignment) => {
+            const tag = tagsById.get(assignment.tag_id);
+            if (!tag) return;
+
+            const taskTags = assignmentsByTask.get(assignment.task_id) ?? [];
+            taskTags.push(tag);
+            assignmentsByTask.set(assignment.task_id, taskTags);
         });
-    }
 
-    // Maps avoid repeatedly scanning the full projects array for every rendered task.
-    const projectNames = useMemo(() => {
-        return new Map(projects.map((project) => [project.id, project.name]));
-    }, [projects]);
+        return assignmentsByTask;
+    }, [taskTagAssignments, tagsById]);
 
-    // Build the same kind of lookup for task assignee labels.
-    const userNames = useMemo(() => {
-        return new Map(users.map((user) => [user.id, user.name]));
-    }, [users]);
-
+    // Tasks that wait on a dependency which is not finished yet.
     const blockedTaskIds = useMemo(() => {
         const tasksById = new Map(tasks.map((task) => [task.id, task]));
         return new Set(
@@ -189,7 +189,85 @@ export default function ListPage() {
         );
     }, [taskDependencies, tasks]);
 
-    // Find active tasks that depend on the task awaiting deletion.
+    // -----------------------------------------------------------------------
+    // Derived task lists
+    // -----------------------------------------------------------------------
+
+    const activeTasks = useMemo(() => {
+        return tasks.filter(
+            (task) =>
+                task.parent_task_id === null &&
+                task.archived_at === null &&
+                (!projectId || task.project_id === projectId)
+        );
+    }, [tasks, projectId]);
+
+    const archivedTasks = useMemo(() => {
+        return tasks.filter(
+            (task) =>
+                task.parent_task_id === null &&
+                task.archived_at !== null &&
+                (!projectId || task.project_id === projectId)
+        );
+    }, [tasks, projectId]);
+
+    // Apply every search and filter selection to the tasks in the current view.
+    const filteredTasks = useMemo(() => {
+        const currentTasks = showArchivedTasks ? archivedTasks : activeTasks;
+
+        return filterTasks(currentTasks, {
+            search: searchText,
+            projectId: selectedProjectId,
+            status: selectedStatus === 'all' ? 'all' : selectedStatus as TaskStatus,
+            priority: selectedPriority === 'all' ? 'all' : selectedPriority as TaskPriority,
+            assigneeId: selectedAssigneeId,
+            dateField: selectedDateField,
+            datePreset: selectedDatePreset,
+            dateFrom,
+            dateTo,
+            tagId: selectedTagId || 'all',
+            tagAssignments: taskTagAssignments
+        });
+    }, [activeTasks, archivedTasks, showArchivedTasks, searchText, selectedProjectId, selectedStatus,
+        selectedPriority, selectedAssigneeId, selectedDateField, selectedDatePreset, dateFrom, dateTo,
+        selectedTagId, taskTagAssignments]);
+
+    const sortedTasks = useMemo(() => {
+        return sortTasks(filteredTasks, {
+            field: sortField,
+            direction: sortDirection,
+            projectNames,
+            userNames
+        });
+    }, [filteredTasks, sortField, sortDirection, projectNames, userNames]);
+
+    const totalPages = Math.max(1, Math.ceil(sortedTasks.length / tasksPerPage));
+
+    // Only the tasks that belong to the current page.
+    const paginatedTasks = useMemo(() => {
+        const startIndex = (currentPage - 1) * tasksPerPage;
+        return sortedTasks.slice(startIndex, startIndex + tasksPerPage);
+    }, [sortedTasks, currentPage, tasksPerPage]);
+
+    const groupedTasks = useMemo(() => {
+        return groupTasks(paginatedTasks, groupBy, {
+            sectionNames,
+            sectionPositions,
+            projectNames,
+            userNames
+        });
+    }, [paginatedTasks, groupBy, sectionNames, sectionPositions, projectNames, userNames]);
+
+    // Selected tasks that are currently visible after filtering.
+    const selectedActiveTasks = useMemo(
+        () => filteredTasks.filter((task) => selectedTaskIds.has(task.id)),
+        [filteredTasks, selectedTaskIds]
+    );
+
+    const areAllActiveTasksSelected =
+        filteredTasks.length > 0 && selectedActiveTasks.length === filteredTasks.length;
+
+    // Tasks that depend on the task awaiting deletion.
     const pendingDeleteDependents = useMemo(() => {
         if (!taskPendingDelete) return [];
 
@@ -200,105 +278,7 @@ export default function ListPage() {
         return tasks.filter((task) => dependentTaskIds.includes(task.id));
     }, [taskPendingDelete, taskDependencies, tasks]);
 
-    // Derive visible active tasks from shared state. Filtering here does not mutate
-    // the original tasks array and recalculates only when its inputs change.
-    const activeTasks = useMemo(() => {
-        return tasks.filter(
-            (task) =>
-                task.parent_task_id === null &&
-                task.archived_at === null &&
-                (!projectId || task.project_id === projectId)
-        );
-    }, [tasks, projectId]);
-
-    // Keep archived tasks separate so the Active/Archived switch can reuse the same data.
-    const archivedTasks = useMemo(() => {
-        return tasks.filter(
-            (task) =>
-                task.parent_task_id === null &&
-                task.archived_at !== null &&
-                (!projectId || task.project_id === projectId)
-        );
-    }, [tasks, projectId]);
-
-    // Filter tasks by the selected tag before grouping them into sections.
-    // An empty selectedTagId means all tasks should remain visible.
-    const tagFilteredTasks = useMemo(() => {
-        const currentTasks = showArchivedTasks ? archivedTasks : activeTasks;
-
-        if (!selectedTagId) {
-            return currentTasks;
-        }
-
-        // Check whether each task has an assignment matching the selected tag ID.
-        // Array.some() returns true when at least one assignment matches.
-        return currentTasks.filter((task) =>
-            taskTagAssignments.some(
-                (assignment) =>
-                    assignment.task_id === task.id &&
-                    assignment.tag_id === selectedTagId
-            )
-        );
-    }, [activeTasks, archivedTasks, showArchivedTasks, taskTagAssignments, selectedTagId]);
-
-    // Group the currently selected active/archived list by section. A section ID lookup
-    // makes each task's section easy to find, while the Map collects tasks per group.
-    const groupedTasks = useMemo(() => {
-        const sectionMap = new Map(sections.map((section) => [section.id, section]));
-        const groups = new Map<string, { id: string; name: string; position: number; tasks: Task[] }>();
-
-        for (const task of tagFilteredTasks) {
-            const section = task.section_id ? sectionMap.get(task.section_id) : undefined;
-            // Normalize section names for the grouping key; tasks without a valid section
-            // are collected into one final "No Section" group.
-            const groupId = section ? section.name.trim().toLowerCase() : 'no-section';
-
-            let group = groups.get(groupId);
-            if (!group) {
-                group = {
-                    id: groupId,
-                    name: section?.name ?? 'No Section',
-                    position: section?.position ?? Number.MAX_SAFE_INTEGER,
-                    tasks: []
-                };
-                groups.set(groupId, group);
-            }
-            group.position = Math.min(group.position, section?.position ?? Number.MAX_SAFE_INTEGER);
-            group.tasks.push(task);
-        }
-
-        // Sort groups by their configured section position; the large fallback position
-        // naturally puts tasks without sections after configured sections.
-        return Array.from(groups.values()).sort(
-            (a, b) => a.position - b.position || a.name.localeCompare(b.name),
-        );
-    }, [tagFilteredTasks, sections]);
-
-    // Add or remove one task from the current selection.
-    function handleTaskSelection(taskId: string) {
-        setSelectedTaskIds((previousIds) => {
-            // Create a new Set so React can detect that the selection changed.
-            const updatedIds = new Set(previousIds);
-
-            if (updatedIds.has(taskId)) {
-                updatedIds.delete(taskId);
-            } else {
-                updatedIds.add(taskId);
-            }
-
-            return updatedIds;
-        });
-    }
-
-    // Check whether every active task currently visible after tag filtering is selected.
-    const areAllActiveTasksSelected =
-        tagFilteredTasks.length > 0 &&
-        tagFilteredTasks.every((task) => selectedTaskIds.has(task.id));
-
-    // Get only the selected tasks that are currently visible after tag filtering.
-    const selectedActiveTasks = tagFilteredTasks.filter((task) => selectedTaskIds.has(task.id));
-
-    // Find active tasks that depend on selected tasks but are not selected.
+    // Tasks that depend on selected tasks but are not selected themselves.
     const bulkDeleteDependents = useMemo(() => {
         const selectedIds = new Set(selectedActiveTasks.map((task) => task.id));
 
@@ -312,115 +292,74 @@ export default function ListPage() {
         return tasks.filter((task) => dependentTaskIds.includes(task.id));
     }, [selectedActiveTasks, taskDependencies, tasks]);
 
-    // Select all visible active tasks, or clear the selection if all are selected.
-    function handleSelectAllTasks() {
-        if (areAllActiveTasksSelected) {
-            setSelectedTaskIds(new Set());
-            return;
+    // -----------------------------------------------------------------------
+    // Effects
+    // -----------------------------------------------------------------------
+
+    // Reset to the first page when the task list changes.
+    useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setCurrentPage(1);
+    }, [searchText, selectedProjectId, selectedStatus, selectedPriority, selectedAssigneeId, selectedTagId,
+        selectedDateField, selectedDatePreset, dateFrom, dateTo, sortField, sortDirection, groupBy,
+        showArchivedTasks, projectId]);
+
+    // Keep the current page within the available page range.
+    useEffect(() => {
+        if (currentPage > totalPages) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setCurrentPage(totalPages);
         }
-
-        // Select only active tasks currently visible after tag filtering.
-        setSelectedTaskIds(new Set(tagFilteredTasks.map((task) => task.id)));
-    }
-
-    function updateDeleteMenuPosition() {
-        const trigger = bulkDeleteMenuOpen ? bulkDeleteTriggerRef.current : deleteTriggerRef.current;
-        if (!trigger) return;
-
-        // Measure the trigger and menu in viewport coordinates because the menu is
-        // rendered in a portal with fixed positioning.
-        const triggerRect = trigger.getBoundingClientRect();
-        const menuWidth = 180;
-        const menuHeight = deleteMenuRef.current?.offsetHeight ?? 88;
-        const gap = 8;
-        const edgePadding = 8;
-        const left = Math.max(
-            edgePadding,
-            Math.min(triggerRect.right - menuWidth, window.innerWidth - menuWidth - edgePadding)
-        );
-        const belowTop = triggerRect.bottom + gap;
-        // Prefer opening below the button, but flip above it when there is not enough room.
-        const top =
-            belowTop + menuHeight <= window.innerHeight - edgePadding
-                ? belowTop
-                : Math.max(edgePadding, triggerRect.top - menuHeight - gap);
-
-        setDeleteMenuPosition({ top, left });
-    }
+    }, [currentPage, totalPages]);
 
     // Clear selected tasks when the user changes projects or switches views.
-    // This prevents selections from an old view affecting the current task list.
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setSelectedTaskIds(new Set());
     }, [projectId, showArchivedTasks]);
 
-    useEffect(() => {
-        if (!taskPendingDelete && !bulkDeleteMenuOpen) return;
-
-        // Close the menu if a click happens outside both the menu and its trigger.
-        function handleOutsideClick(e: MouseEvent) {
-            const target = e.target;
-            if (target instanceof Node && !deleteMenuRef.current?.contains(target) &&
-                !deleteTriggerRef.current?.contains(target) && !bulkDeleteTriggerRef.current?.contains(target)
-            ) {
-                setTaskPendingDelete(null);
-                setBulkDeleteMenuOpen(false);
-            }
-        }
-
-        function handleEscape(e: KeyboardEvent) {
-            if (e.key === 'Escape') {
-                setTaskPendingDelete(null);
-                setBulkDeleteMenuOpen(false);
-            }
-        }
-
-        // Keep the popup aligned while its trigger moves due to scrolling or resizing.
-        updateDeleteMenuPosition();
-        window.addEventListener('resize', updateDeleteMenuPosition);
-        window.addEventListener('scroll', updateDeleteMenuPosition, true);
-        document.addEventListener('mousedown', handleOutsideClick);
-        document.addEventListener('keydown', handleEscape);
-
-        // Remove global listeners when the menu closes or this effect is replaced.
-        return () => {
-            window.removeEventListener('resize', updateDeleteMenuPosition);
-            window.removeEventListener('scroll', updateDeleteMenuPosition, true);
-            document.removeEventListener('mousedown', handleOutsideClick);
-            document.removeEventListener('keydown', handleEscape);
-        };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [taskPendingDelete, bulkDeleteMenuOpen]);
-
-    useEffect(() => {
-        // When the menu is opened, calculate a position immediately for its first render.
-        if (taskPendingDelete || bulkDeleteMenuOpen) updateDeleteMenuPosition();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [taskPendingDelete, bulkDeleteMenuOpen]);
-
-    // Load user profiles once when this page mounts. The active flag prevents a late
-    // network response from updating state after the page has unmounted.
+    // Load the user's saved views when the List page is first rendered.
     useEffect(() => {
         let isActive = true;
+
+        async function loadSavedViews() {
+            try {
+                const views = await getSavedViews();
+                if (isActive) setSavedViews(views);
+            } catch (error) {
+                console.error('Unable to load saved views:', error);
+            } finally {
+                if (isActive) setIsLoadingSavedViews(false);
+            }
+        }
+
+        loadSavedViews();
+
+        return () => {
+            isActive = false;
+        };
+    }, []);
+
+    // Load user profiles once when this page mounts.
+    useEffect(() => {
+        let isActive = true;
+
         async function loadUsers() {
             try {
                 const userProfiles = await getUsers();
-                if (isActive) {
-                    setUsers(userProfiles);
-                }
+                if (isActive) setUsers(userProfiles);
             } catch (error) {
                 if (isActive) {
                     setUserLoadError('Unable to load registered users.');
                     console.error('Unable to load users:', error);
                 }
             } finally {
-                if (isActive) {
-                    setIsLoadingUsers(false);
-                }
+                if (isActive) setIsLoadingUsers(false);
             }
         }
+
         loadUsers();
+
         return () => {
             isActive = false;
         };
@@ -433,13 +372,9 @@ export default function ListPage() {
         async function loadTaskDependencies() {
             try {
                 const dependencies = await getTaskDependencies();
-                if (isActive) {
-                    setTaskDependencies(dependencies);
-                }
+                if (isActive) setTaskDependencies(dependencies);
             } catch (error) {
-                if (isActive) {
-                    console.error('Unable to load task dependencies:', error);
-                }
+                if (isActive) console.error('Unable to load task dependencies:', error);
             }
         }
 
@@ -457,19 +392,14 @@ export default function ListPage() {
         async function loadTags() {
             try {
                 const allTags = await getTags();
-
-                if (isActive) {
-                    setTags(allTags);
-                }
+                if (isActive) setTags(allTags);
             } catch (error) {
                 if (isActive) {
                     setTagLoadError('Unable to load tags.');
                     console.error('Unable to load tags:', error);
                 }
             } finally {
-                if (isActive) {
-                    setIsLoadingTags(false);
-                }
+                if (isActive) setIsLoadingTags(false);
             }
         }
 
@@ -486,9 +416,7 @@ export default function ListPage() {
 
         async function loadAssignments() {
             try {
-                const assignments = await getTaskTagAssignments(
-                    tasks.map((task) => task.id)
-                );
+                const assignments = await getTaskTagAssignments(tasks.map((task) => task.id));
 
                 if (isActive) {
                     setTaskTagAssignments(assignments);
@@ -500,9 +428,7 @@ export default function ListPage() {
                     console.error('Unable to load task-tag assignments:', error);
                 }
             } finally {
-                if (isActive) {
-                    setIsLoadingTaskTagAssignments(false);
-                }
+                if (isActive) setIsLoadingTaskTagAssignments(false);
             }
         }
 
@@ -522,7 +448,195 @@ export default function ListPage() {
         };
     }, [tasks]);
 
-    // Passing the chosen task lets the same dialog populate its fields for editing.
+    // -----------------------------------------------------------------------
+    // Delete menu positioning
+    // -----------------------------------------------------------------------
+
+    function closeDeleteMenus() {
+        setTaskPendingDelete(null);
+        setBulkDeleteMenuOpen(false);
+    }
+
+    function updateDeleteMenuPosition() {
+        const trigger = bulkDeleteMenuOpen ? bulkDeleteTriggerRef.current : deleteTriggerRef.current;
+        if (!trigger) return;
+
+        // Measure in viewport coordinates because the menu is rendered in a portal
+        // with fixed positioning.
+        const triggerRect = trigger.getBoundingClientRect();
+        const menuWidth = 180;
+        const menuHeight = deleteMenuRef.current?.offsetHeight ?? 88;
+        const gap = 8;
+        const edgePadding = 8;
+        const left = Math.max(
+            edgePadding,
+            Math.min(triggerRect.right - menuWidth, window.innerWidth - menuWidth - edgePadding)
+        );
+        const belowTop = triggerRect.bottom + gap;
+        // Prefer opening below the button, but flip above it when there is not enough room.
+        const top =
+            belowTop + menuHeight <= window.innerHeight - edgePadding
+                ? belowTop
+                : Math.max(edgePadding, triggerRect.top - menuHeight - gap);
+
+        setDeleteMenuPosition({ top, left });
+    }
+
+    useEffect(() => {
+        if (!taskPendingDelete && !bulkDeleteMenuOpen) return;
+
+        // Close the menu if a click happens outside both the menu and its triggers.
+        function handleOutsideClick(e: MouseEvent) {
+            const target = e.target;
+            if (target instanceof Node && !deleteMenuRef.current?.contains(target) &&
+                !deleteTriggerRef.current?.contains(target) && !bulkDeleteTriggerRef.current?.contains(target)
+            ) {
+                closeDeleteMenus();
+            }
+        }
+
+        function handleEscape(e: KeyboardEvent) {
+            if (e.key === 'Escape') closeDeleteMenus();
+        }
+
+        // Keep the popup aligned while its trigger moves due to scrolling or resizing.
+        updateDeleteMenuPosition();
+        window.addEventListener('resize', updateDeleteMenuPosition);
+        window.addEventListener('scroll', updateDeleteMenuPosition, true);
+        document.addEventListener('mousedown', handleOutsideClick);
+        document.addEventListener('keydown', handleEscape);
+
+        return () => {
+            window.removeEventListener('resize', updateDeleteMenuPosition);
+            window.removeEventListener('scroll', updateDeleteMenuPosition, true);
+            document.removeEventListener('mousedown', handleOutsideClick);
+            document.removeEventListener('keydown', handleEscape);
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [taskPendingDelete, bulkDeleteMenuOpen]);
+
+    useEffect(() => {
+        // When the menu is opened, calculate a position immediately for its first render.
+        if (taskPendingDelete || bulkDeleteMenuOpen) updateDeleteMenuPosition();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [taskPendingDelete, bulkDeleteMenuOpen]);
+
+    // Open or close the delete menu for one task row.
+    function handleDeleteClick(task: Task, trigger: HTMLButtonElement) {
+        if (taskPendingDelete === task.id) {
+            setTaskPendingDelete(null);
+            return;
+        }
+
+        deleteTriggerRef.current = trigger;
+        setBulkDeleteMenuOpen(false);
+        setDeleteMenuPosition(null);
+        setTaskPendingDelete(task.id);
+    }
+
+    // Open or close the delete menu for the bulk selection.
+    function handleBulkDeleteClick() {
+        if (bulkDeleteMenuOpen) {
+            setBulkDeleteMenuOpen(false);
+            return;
+        }
+
+        setTaskPendingDelete(null);
+        deleteTriggerRef.current = null;
+        setDeleteMenuPosition(null);
+        setBulkDeleteMenuOpen(true);
+    }
+
+    // -----------------------------------------------------------------------
+    // View, filter, sort and selection handlers
+    // -----------------------------------------------------------------------
+
+    // Update the task view in the URL while preserving other parameters.
+    function handleTaskViewChange(showArchived: boolean) {
+        setSearchParams((currentParams) => {
+            const updatedParams = new URLSearchParams(currentParams);
+
+            if (showArchived) {
+                updatedParams.set('taskView', 'archived');
+            } else {
+                updatedParams.delete('taskView');
+            }
+
+            return updatedParams;
+        });
+    }
+
+    function handleGroupToggle(groupKey: string) {
+        setCollapsedGroupKeys((previousKeys) => {
+            const updatedKeys = new Set(previousKeys);
+
+            if (updatedKeys.has(groupKey)) {
+                updatedKeys.delete(groupKey);
+            } else {
+                updatedKeys.add(groupKey);
+            }
+
+            return updatedKeys;
+        });
+    }
+
+    function handleSort(field: TaskSortField) {
+        setSortField(field);
+        setSortDirection('asc');
+    }
+
+    function handleSortDirection() {
+        setSortDirection((previousDirection) => previousDirection === 'asc' ? 'desc' : 'asc');
+    }
+
+    // Reset all search and filter selections to their default values.
+    function handleClearFilters() {
+        setSearchText('');
+        setSelectedProjectId('all');
+        setSelectedStatus('all');
+        setSelectedPriority('all');
+        setSelectedAssigneeId('all');
+        setSelectedTagId('');
+        setSelectedDateField('due_date');
+        setSelectedDatePreset('all');
+        setDateFrom('');
+        setDateTo('');
+    }
+
+    // Add or remove one task from the current selection.
+    function handleTaskSelection(taskId: string) {
+        setSelectedTaskIds((previousIds) => {
+            const updatedIds = new Set(previousIds);
+
+            if (updatedIds.has(taskId)) {
+                updatedIds.delete(taskId);
+            } else {
+                updatedIds.add(taskId);
+            }
+
+            return updatedIds;
+        });
+    }
+
+    // Select all visible tasks, or clear the selection if all are selected.
+    function handleSelectAllTasks() {
+        if (areAllActiveTasksSelected) {
+            setSelectedTaskIds(new Set());
+            return;
+        }
+
+        setSelectedTaskIds(new Set(filteredTasks.map((task) => task.id)));
+    }
+
+    function handlePageSizeChange(size: number) {
+        setTasksPerPage(size);
+        setCurrentPage(1);
+    }
+
+    // -----------------------------------------------------------------------
+    // Task dialog handlers
+    // -----------------------------------------------------------------------
+
     function handleEdit(task: Task) {
         setSelectedTask(task);
         setIsDialogOpen(true);
@@ -535,55 +649,35 @@ export default function ListPage() {
         setDependencyRefreshKey((previous) => previous + 1);
     }
 
-    // Apply the selected priority to every currently selected task.
-    async function handleBulkPriorityChange(priority: TaskPriority) {
-        // Stop if there are no selected tasks.
+    // -----------------------------------------------------------------------
+    // Bulk actions
+    // -----------------------------------------------------------------------
+
+    // Apply the same changes to every selected task. The selection is cleared
+    // only when every update succeeds.
+    async function applyBulkUpdate(changes: BulkChanges) {
         if (selectedTaskIds.size === 0) return;
 
-        // Convert the selected IDs into an array for the bulk update function.
-        const taskIds = Array.from(selectedTaskIds);
-
-        // Save the new priority and update shared React state.
-        const result = await bulkEditTasks(taskIds, { priority });
-
-        // Clear selection only when every update succeeds.
-        if (result.failedCount === 0) {
-            setSelectedTaskIds(new Set());
-        }
-    }
-
-    // Apply the selected status to every currently selected task.
-    async function handleBulkStatusChange(status: TaskStatus) {
-        // Stop if there are no selected tasks.
-        if (selectedTaskIds.size === 0) return;
-
-        // Convert the selected IDs into an array for the bulk update function.
-        const taskIds = Array.from(selectedTaskIds);
-
-        // Save the new status and update shared React state.
-        const result = await bulkEditTasks(taskIds, { status });
-
-        // Clear selection only when every update succeeds.
-        if (result.failedCount === 0) {
-            setSelectedTaskIds(new Set());
-        }
-    }
-
-    // Assign or unassign every currently selected task.
-    async function handleBulkAssigneeChange(assigneeId: string) {
-        if (selectedTaskIds.size === 0) return;
-
-        const taskIds = Array.from(selectedTaskIds);
-        const result = await bulkEditTasks(taskIds, {
-            assignee_id: assigneeId === 'unassigned' ? null : assigneeId,
-        });
+        const result = await bulkEditTasks(Array.from(selectedTaskIds), changes);
 
         if (result.failedCount === 0) {
             setSelectedTaskIds(new Set());
         }
     }
 
-    // Delete all currently selected active tasks after the custom menu confirms.
+    function handleBulkPriorityChange(priority: TaskPriority) {
+        return applyBulkUpdate({ priority });
+    }
+
+    function handleBulkStatusChange(status: TaskStatus) {
+        return applyBulkUpdate({ status });
+    }
+
+    function handleBulkAssigneeChange(assigneeId: string) {
+        return applyBulkUpdate({ assignee_id: assigneeId === 'unassigned' ? null : assigneeId });
+    }
+
+    // Delete all currently selected tasks after the custom menu confirms.
     async function handleBulkDelete() {
         if (selectedActiveTasks.length === 0) return;
         setBulkDeleteMenuOpen(false);
@@ -606,14 +700,16 @@ export default function ListPage() {
         });
     }
 
+    // -----------------------------------------------------------------------
+    // Single task actions
+    // -----------------------------------------------------------------------
+
     // Deletion is deliberately delayed until the confirmation menu is used.
-    // removeTask persists a soft delete, updates shared state, and reports the result.
     async function handleDelete(task: Task) {
         const deleted = await removeTask(task.id);
         if (deleted) setTaskPendingDelete(null);
     }
 
-    // Delegate duplication to the task hook; it creates a separate database record.
     async function handleDuplicate(task: Task) {
         await duplicateTask(task);
     }
@@ -628,14 +724,14 @@ export default function ListPage() {
         await restoreArchivedTask(task.id);
     }
 
-    // Save inline priority changes immediately. Ignore unchanged values and block a
-    // second update to the same task while the first request is still in flight.
-    async function handlePriorityChange(task: Task, priority: TaskPriority) {
-        if (priority === task.priority || savingTaskIds.has(task.id)) return;
+    // Save an inline change immediately and block a second update to the same task
+    // while the first request is still in flight.
+    async function saveInlineChange(task: Task, changes: { priority?: TaskPriority; status?: TaskStatus }) {
+        if (savingTaskIds.has(task.id)) return;
         setSavingTaskIds((previous) => new Set(previous).add(task.id));
         try {
             // `refresh: false` updates one task in shared state instead of refetching all data.
-            await editTask(task.id, { priority }, { refresh: false });
+            await editTask(task.id, changes, { refresh: false });
         } finally {
             // Always clear the in-flight marker, including when the save fails.
             setSavingTaskIds((previous) => {
@@ -646,549 +742,396 @@ export default function ListPage() {
         }
     }
 
-    // Status changes follow the same inline-save pattern as priority changes.
-    async function handleStatusChange(task: Task, status: TaskStatus) {
-        if (status === task.status || savingTaskIds.has(task.id)) return;
-        setSavingTaskIds((previous) => new Set(previous).add(task.id));
-        try {
-            await editTask(task.id, { status }, { refresh: false });
-        } finally {
-            setSavingTaskIds((previous) => {
-                const updated = new Set(previous);
-                updated.delete(task.id);
-                return updated;
-            });
+    function handlePriorityChange(task: Task, priority: TaskPriority) {
+        if (priority === task.priority) return;
+        return saveInlineChange(task, { priority });
+    }
+
+    function handleStatusChange(task: Task, status: TaskStatus) {
+        if (status === task.status) return;
+        return saveInlineChange(task, { status });
+    }
+
+    // -----------------------------------------------------------------------
+    // Saved view handlers
+    // -----------------------------------------------------------------------
+
+    // Build the saved view configuration from the current ListPage settings.
+    function getCurrentViewConfiguration(layout: SavedLayout = selectedLayout): SavedViewConfiguration {
+        return {
+            filters: {
+                searchText,
+                selectedProjectId,
+                selectedStatus,
+                selectedPriority,
+                selectedAssigneeId,
+                selectedTagId,
+                selectedDateField,
+                selectedDatePreset,
+                dateFrom,
+                dateTo
+            },
+            sorting: {
+                sortField,
+                sortDirection
+            },
+            grouping: {
+                groupBy
+            },
+            layout: {
+                viewType: layout
+            }
         }
     }
+
+    // Save a new view with its complete configuration.
+    async function handleSaveView(name: string, configuration: SavedViewConfiguration) {
+        try {
+            const newView = await createSavedView({
+                project_id: configuration.filters.selectedProjectId === 'all' ||
+                    configuration.filters.selectedProjectId === 'no-project'
+                    ? null
+                    : configuration.filters.selectedProjectId,
+                name,
+                view_type: configuration.layout.viewType,
+                configuration
+            });
+
+            setSavedViews((previousViews) => [newView, ...previousViews]);
+            setIsSaveViewDialogOpen(false);
+        } catch (error) {
+            console.error('Failed to save view:', error);
+        }
+    }
+
+    function handleRenameView(view: SavedView) {
+        setViewToRename(view);
+    }
+
+    async function handleSaveRename(name: string) {
+        if (!viewToRename) return;
+
+        try {
+            const updatedView = await renameSavedView(viewToRename.id, name);
+
+            setSavedViews((previousViews) =>
+                previousViews.map((view) => view.id === updatedView.id ? updatedView : view)
+            );
+
+            setViewToRename(null);
+        } catch (error) {
+            console.error('Failed to rename saved view:', error);
+        }
+    }
+
+    // Apply the saved filters, sorting and grouping preferences.
+    function handleSelectSavedView(view: SavedView, shouldNavigate = true) {
+        const { filters, sorting, grouping } = view.configuration;
+
+        setSearchText(filters.searchText);
+        setSelectedProjectId(filters.selectedProjectId);
+        setSelectedStatus(filters.selectedStatus);
+        setSelectedPriority(filters.selectedPriority);
+        setSelectedAssigneeId(filters.selectedAssigneeId);
+        setSelectedTagId(filters.selectedTagId);
+        setSelectedDateField(filters.selectedDateField);
+        setSelectedDatePreset(filters.selectedDatePreset);
+        setDateFrom(filters.dateFrom);
+        setDateTo(filters.dateTo);
+
+        setSortField(sorting.sortField);
+        setSortDirection(sorting.sortDirection);
+        setGroupBy(grouping.groupBy);
+
+        const savedLayout: SavedLayout = view.configuration.layout?.viewType ?? 'list';
+        setSelectedLayout(savedLayout);
+
+        setCurrentPage(1);
+
+        if (shouldNavigate) {
+            navigate(LAYOUT_ROUTES[savedLayout]);
+        }
+    }
+
+    // Open the edit dialog without changing the current task filters.
+    function handleEditSavedView(view: SavedView) {
+        setViewToEdit(view);
+    }
+
+    // Update an existing saved view with the new configuration.
+    async function handleUpdateSavedView(configuration: SavedViewConfiguration) {
+        if (!viewToEdit) return;
+
+        try {
+            const updatedView = await updateSavedViewConfiguration(viewToEdit.id, configuration);
+
+            // Update the saved views list with the latest database record.
+            setSavedViews((previousViews) =>
+                previousViews.map((view) => view.id === updatedView.id ? updatedView : view)
+            );
+
+            // Apply the updated settings and navigate to the selected layout.
+            handleSelectSavedView(updatedView);
+
+            // Close the edit dialog.
+            setViewToEdit(null);
+        } catch (error) {
+            console.error('Failed to update saved view:', error);
+        }
+    }
+
+    async function handleDeleteSavedView(view: SavedView) {
+        try {
+            await deleteSavedView(view.id);
+
+            setSavedViews((previousViews) =>
+                previousViews.filter((savedView) => savedView.id !== view.id)
+            );
+
+            if (viewToEdit?.id === view.id) {
+                setViewToEdit(null);
+            }
+        } catch (error) {
+            console.error('Failed to delete saved view:', error);
+            alert('Failed to delete saved view. Please try again.');
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Render
+    // -----------------------------------------------------------------------
 
     // Avoid rendering an incomplete list until StateProvider finishes its initial load.
     if (isLoading) {
         return <div className="list-page-loading">Loading tasks...</div>;
     }
 
+    // The single-task delete menu only shows for a task still in the active list.
+    const taskPendingDeleteRecord = taskPendingDelete
+        ? activeTasks.find((task) => task.id === taskPendingDelete)
+        : undefined;
+
     return (
         <div className="list-page">
             <header className="list-page-header">
-                <div>
+                <div className="list-page-heading">
                     <h1>{projectId ? `Task: ${projectNames.get(projectId)}` : 'Tasks'}</h1>
                     <p>
-                        {projectId
-                            ? 'View and manage tasks in this project.'
-                            : 'View and manage your tasks.'}
+                        {projectId ? 'View and manage tasks in this project.' : 'View and manage your tasks.'}
                     </p>
                 </div>
-                <div className="task-list-controls">
-                    {/* Let users filter tasks by a shared tag across different projects. */}
-                    <select aria-label="Filter tasks by tag" value={selectedTagId}
-                        onChange={(e) => setSelectedTagId(e.target.value)}
-                    >
-                        {/* An empty value means no tag filter is applied. */}
-                        <option value="">All Tags</option>
-                        {isLoadingTags && <option disabled>Loading tags...</option>}
-                        {!isLoadingTags && tagLoadError && (
-                            <option disabled>Tags unavailable</option>
-                        )}
-                        {/* Use each tag's database ID as its option value.
-                            This keeps filtering reliable even if a tag name changes. */}
-                        {tags.map((tag) => (
-                            <option key={tag.id} value={tag.id}>
-                                {tag.name}
-                            </option>
-                        ))}
-                    </select>
-                    {/* These controls only switch the displayed subset; the source tasks
-                        remain in shared state and are not fetched again. */}
-                    {showArchivedTasks && (
-                        <button
-                            type="button"
-                            onClick={() => {
-                                handleTaskViewChange(false);
-                                setTaskPendingDelete(null);
-                                setBulkDeleteMenuOpen(false);
-                            }}
-                            aria-pressed={!showArchivedTasks}
-                        >
-                            Active Tasks
-                        </button>
-                    )}
-                    {!showArchivedTasks && (
-                        <button
-                            type="button"
-                            onClick={() => {
-                                handleTaskViewChange(true);
-                                setTaskPendingDelete(null);
-                                setBulkDeleteMenuOpen(false);
-                            }}
-                            aria-pressed={showArchivedTasks}
-                        >
-                            Archived Tasks
-                        </button>
+
+                {/* Search by task title or description. */}
+                <TaskSearchBar value={searchText} onChange={setSearchText} />
+
+                {/* Display the saved views menu. */}
+                <div className="saved-views-container">
+                    {isLoadingSavedViews ? (
+                        <p>Loading saved views...</p>
+                    ) : (
+                        <div>
+                            <SavedViewsMenu savedViews={savedViews} onSelectView={handleSelectSavedView}
+                                onOpenSaveDialog={() => setIsSaveViewDialogOpen(true)}
+                                onRenameView={handleRenameView} onEditView={handleEditSavedView}
+                                onDeleteView={handleDeleteSavedView} 
+                            />
+                        </div>
                     )}
                 </div>
+
+                <SaveViewDialog isOpen={isSaveViewDialogOpen} onClose={() => setIsSaveViewDialogOpen(false)}
+                    onSave={handleSaveView} initialConfiguration={getCurrentViewConfiguration(selectedLayout)}
+                    projects={projects} users={users} tags={tags}
+                />
+                <RenameViewDialog isOpen={viewToRename !== null} initialName={viewToRename?.name ?? ''}
+                    onClose={() => setViewToRename(null)} onRename={handleSaveRename}
+                />
+                <EditViewDialog isOpen={viewToEdit !== null} view={viewToEdit}
+                    onClose={() => setViewToEdit(null)} onUpdate={handleUpdateSavedView} projects={projects}
+                    users={users} tags={tags}
+                />
+
+                {/* Sorting and the Active/Archived switch. Search sits under the title
+                    and the filter dropdowns live in FilterBar below the header. */}
+                <div className="task-list-controls">
+                    <select aria-label="Sort tasks by" value={sortField}
+                        onChange={(e) => handleSort(e.target.value as TaskSortField)}>
+                        <option value="title">Task Title</option>
+                        <option value="project">Project</option>
+                        <option value="priority">Priority</option>
+                        <option value="status">Status</option>
+                        <option value="assignee">Assignee</option>
+                        <option value="start_date">Start Date</option>
+                        <option value="due_date">Due Date</option>
+                    </select>
+                    <button
+                        type="button"
+                        onClick={handleSortDirection}
+                        aria-label={
+                            `Change sorting direction. Currently ${sortDirection === 'asc' ? 'ascending'
+                            : 'descending'}`
+                        }
+                    >
+                        {sortDirection === 'asc' ? '↑ Ascending' : '↓ Descending'}
+                    </button>
+                    {/* These controls only switch the displayed subset; the source tasks
+                        remain in shared state and are not fetched again. */}
+                    <button
+                        type="button"
+                        onClick={() => {
+                            handleTaskViewChange(!showArchivedTasks);
+                            closeDeleteMenus();
+                        }}
+                    >
+                        {showArchivedTasks ? 'Active Tasks' : 'Archived Tasks'}
+                    </button>
+                </div>
             </header>
-            {/* Keep the page visible and show a useful message if shared-data loading failed. */}
+
             {error && (
                 <p className="list-page-error" role="alert">
                     Unable to load tasks: {error}
                 </p>
             )}
+
+            {/* The filter bar stays outside the empty check so users can still clear
+                filters when no tasks match. */}
+            <FilterBar
+                status={selectedStatus} onStatusChange={setSelectedStatus}
+                priority={selectedPriority} onPriorityChange={setSelectedPriority}
+                projectId={selectedProjectId} onProjectChange={setSelectedProjectId}
+                projects={projects}
+                assigneeId={selectedAssigneeId} onAssigneeChange={setSelectedAssigneeId}
+                users={users} isLoadingUsers={isLoadingUsers}
+                tagId={selectedTagId} onTagChange={setSelectedTagId}
+                tags={tags} isLoadingTags={isLoadingTags} tagLoadError={tagLoadError}
+                datePreset={selectedDatePreset} onDatePresetChange={setSelectedDatePreset}
+                dateFrom={dateFrom} onDateFromChange={setDateFrom}
+                dateTo={dateTo} onDateToChange={setDateTo}
+                groupBy={groupBy} onGroupByChange={setGroupBy}
+                onClear={handleClearFilters}
+            />
+
             {/* Check the filtered results, not the original task list. */}
-            {tagFilteredTasks.length === 0 ? (
+            {filteredTasks.length === 0 ? (
                 <div className="list-page-empty">
                     <p>{showArchivedTasks ? 'No archived tasks found.' : 'No tasks found.'}</p>
                 </div>
             ) : (
                 <div className="task-list-container">
-                    {/* Show bulk actions only when at least one task is selected. */}
                     {selectedTaskIds.size > 0 && (
-                        <div className="bulk-action-toolbar">
-                            <span role="status" aria-live="polite">
-                                {selectedActiveTasks.length} selected
-                            </span>
-                            {/* Allow users to change a priority for the selected tasks. */}
-                            <select
-                                aria-label="Bulk update priority"
-                                defaultValue=""
-                                onChange={(e) =>
-                                    handleBulkPriorityChange(e.target.value as TaskPriority)
-                                }
-                            >
-                                <option value="" disabled>
-                                    Change priority
-                                </option>
-                                <option value="Low">Low</option>
-                                <option value="Medium">Medium</option>
-                                <option value="High">High</option>
-                                <option value="Urgent">Urgent</option>
-                            </select>
-                            {/* Allow users to change a status for the selected tasks. */}
-                            <select
-                                aria-label="Bulk update status"
-                                defaultValue=""
-                                onChange={(e) =>
-                                    handleBulkStatusChange(e.target.value as TaskStatus)
-                                }
-                            >
-                                <option value="" disabled>
-                                    Change status
-                                </option>
-                                <option value="Backlog">Backlog</option>
-                                <option value="To Do">To Do</option>
-                                <option value="In Progress">In Progress</option>
-                                <option value="In Review">In Review</option>
-                                <option value="Done">Done</option>
-                            </select>
-                            {/* Allow users to change an assignee for the selected tasks. */}
-                            <select
-                                aria-label="Bulk update assignee"
-                                defaultValue=""
-                                disabled={isLoadingUsers || Boolean(userLoadError)}
-                                onChange={(e) => handleBulkAssigneeChange(e.target.value)}>
-                                <option value="" disabled>
-                                    {isLoadingUsers
-                                        ? 'Loading assignees...'
-                                        : userLoadError
-                                          ? 'Assignees unavailable'
-                                          : 'Change assignee'}
-                                </option>
-                                <option value="unassigned">Unassigned</option>
-                                {users.map((user) => (
-                                    <option key={user.id} value={user.id}>
-                                        {user.name}
-                                    </option>
-                                ))}
-                            </select>
-                            {/* Delete selected tasks after confirmation. */}
-                            <button
-                                ref={bulkDeleteTriggerRef}
-                                type="button"
-                                aria-expanded={bulkDeleteMenuOpen}
-                                aria-controls="bulk-delete-menu"
-                                onClick={() => {
-                                    if (bulkDeleteMenuOpen) {
-                                        setBulkDeleteMenuOpen(false);
-                                        return;
-                                    }
-                                    setTaskPendingDelete(null);
-                                    deleteTriggerRef.current = null;
-                                    setDeleteMenuPosition(null);
-                                    setBulkDeleteMenuOpen(true);
-                                }}
-                            >
-                                Delete selected
-                            </button>
-                        </div>
+                        <BulkActionBar
+                            selectedCount={selectedActiveTasks.length}
+                            users={users} isLoadingUsers={isLoadingUsers} userLoadError={userLoadError}
+                            onPriorityChange={handleBulkPriorityChange}
+                            onStatusChange={handleBulkStatusChange}
+                            onAssigneeChange={handleBulkAssigneeChange}
+                            deleteTriggerRef={bulkDeleteTriggerRef}
+                            isDeleteMenuOpen={bulkDeleteMenuOpen}
+                            onDeleteClick={handleBulkDeleteClick}
+                        />
                     )}
+
                     {/* Allow users to select all active tasks currently visible in this list. */}
                     {!showArchivedTasks && (
-                        <label>
-                            <input
-                                type="checkbox"
-                                checked={areAllActiveTasksSelected}
-                                onChange={handleSelectAllTasks}
-                                aria-label="Select all active tasks"
+                        <div>
+                            <input type="checkbox" checked={areAllActiveTasksSelected}
+                                onChange={handleSelectAllTasks} aria-label="Select all active tasks"
                             />{' '}
-                            Select all active tasks
-                        </label>
+                            <span>Select all active tasks</span>
+                        </div>
                     )}
-                    {/* Each section group gets its own heading and table. */}
-                    {groupedTasks.map((group) => (
-                        <TaskSectionScroller key={group.id}>
-                            <section className="task-section-group">
-                                <div className="task-section-content">
-                                    <h2 className="task-section-header">
-                                        {group.name} ({group.tasks.length})
-                                    </h2>
-                                    <table className="task-list-table">
-                                    <thead>
-                                        <tr>
-                                            {!showArchivedTasks && <th>Select</th>}
-                                            <th>Task</th>
-                                            {!projectId && <th>Project</th>}
-                                            <th>Priority</th>
-                                            <th>Status</th>
-                                            <th>Assignee</th>
-                                            <th>Start Date</th>
-                                            <th>Due Date</th>
-                                            <th>Actions</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {group.tasks.map((task) => (
-                                            <tr key={task.id}>
-                                                {/* Each active task has its own checkbox for individual selection. */}
-                                                {!showArchivedTasks && (
-                                                    <td>
-                                                        <input
-                                                            type="checkbox"
-                                                            checked={selectedTaskIds.has(task.id)}
-                                                            onChange={() =>
-                                                                handleTaskSelection(task.id)
-                                                            }
-                                                            aria-label={`Select ${task.title}`}
-                                                        />
-                                                    </td>
-                                                )}
-                                                <td>
-                                                    {/* Display the task title and description. */}
-                                                    <strong>{task.title}</strong>
-                                                    {blockedTaskIds.has(task.id) && (
-                                                        <span
-                                                            className="task-blocked-indicator"
-                                                            role="img"
-                                                            aria-label="Blocked by another tasks"
-                                                            title="Blocked by another tasks"
-                                                        >
-                                                            ⛔
-                                                        </span>
-                                                    )}
-                                                    {task.description && <p>{task.description}</p>}
 
-                                                    {/* Find and display the tags assigned to this task. */}
-                                                    <div className="task-tags">
-                                                        {isLoadingTags || isLoadingTaskTagAssignments
-                                                            ? 'Loading tags...'
-                                                            : tagLoadError || taskTagAssignmentsError
-                                                              ? 'Tags unavailable'
-                                                              : taskTagAssignments
-                                                            .filter((assignment) => 
-                                                                assignment.task_id === task.id)
-                                                            .map((assignment) => {
-                                                                const tag = tags.find((item) => 
-                                                                    item.id === assignment.tag_id);
+                    {/* Each group gets its own heading and table. */}
+                    {groupedTasks.map((group) => {
+                        const isCollapsed = collapsedGroupKeys.has(group.key);
 
-                                                                if (!tag) return null;
+                        return (
+                            <TaskSectionScroller key={group.key}>
+                                <section className="task-section-group">
+                                    <div className="task-section-content">
+                                        <GroupHeader label={group.label} taskCount={group.tasks.length}
+                                            isCollapsed={isCollapsed}
+                                            onToggle={() => handleGroupToggle(group.key)} />
+                                        {!isCollapsed && (
+                                            <TaskTable
+                                                tasks={group.tasks}
+                                                isArchivedView={showArchivedTasks}
+                                                showProjectColumn={!projectId}
+                                                selectedTaskIds={selectedTaskIds}
+                                                onToggleSelect={handleTaskSelection}
+                                                projectNames={projectNames}
+                                                userNames={userNames}
+                                                taskTagsByTaskId={taskTagsByTaskId}
+                                                blockedTaskIds={blockedTaskIds}
+                                                isLoadingUsers={isLoadingUsers}
+                                                userLoadError={userLoadError}
+                                                areTagsLoading={isLoadingTags || isLoadingTaskTagAssignments}
+                                                areTagsUnavailable={Boolean(tagLoadError 
+                                                    || taskTagAssignmentsError)}
+                                                savingTaskIds={savingTaskIds}
+                                                pendingDeleteTaskId={taskPendingDelete}
+                                                onPriorityChange={handlePriorityChange}
+                                                onStatusChange={handleStatusChange}
+                                                onEdit={handleEdit}
+                                                onDuplicate={handleDuplicate}
+                                                onArchive={handleArchive}
+                                                onRestore={handleRestore}
+                                                onDeleteClick={handleDeleteClick}
+                                            />
+                                        )}
+                                    </div>
+                                </section>
+                            </TaskSectionScroller>
+                        );
+                    })}
 
-                                                                return (
-                                                                    <span key={tag.id} className="task-tag"
-                                                                        style={{
-                                                                            backgroundColor: tag.color 
-                                                                            ?? '#e5e7eb',
-                                                                            color: getContrastingTextColor(
-                                                                                tag.color ?? '#e5e7eb'
-                                                                            )
-                                                                        }}>
-                                                                        {tag.name}
-                                                                    </span>
-                                                                )
-                                                            })}
-                                                    </div>
-                                                </td>
-                                                {!projectId && (
-                                                    <td>
-                                                        {task.project_id
-                                                            ? (projectNames.get(task.project_id) ??
-                                                              'Unknown project')
-                                                            : 'No project'}
-                                                    </td>
-                                                )}
-                                                <td>
-                                                    {/* Controlled inputs reflect shared state. 
-                                                        Successful saves dispatch updated records, 
-                                                        which changes these values. */}
-                                                    <select
-                                                        id={`task-priority-${task.id}`}
-                                                        name={`task-priority-${task.id}`}
-                                                        aria-label={`Priority for ${task.title}`}
-                                                        value={task.priority}
-                                                        onChange={(e) =>
-                                                            handlePriorityChange(
-                                                                task,
-                                                                e.target.value as TaskPriority
-                                                            )
-                                                        }
-                                                        disabled={
-                                                            showArchivedTasks ||
-                                                            savingTaskIds.has(task.id)
-                                                        }
-                                                    >
-                                                        <option value="Low">Low</option>
-                                                        <option value="Medium">Medium</option>
-                                                        <option value="High">High</option>
-                                                        <option value="Urgent">Urgent</option>
-                                                    </select>
-                                                </td>
-                                                <td>
-                                                    <select
-                                                        id={`task-status-${task.id}`}
-                                                        name={`task-status-${task.id}`}
-                                                        aria-label={`Status for ${task.title}`}
-                                                        value={task.status}
-                                                        onChange={(e) =>
-                                                            handleStatusChange(
-                                                                task,
-                                                                e.target.value as TaskStatus
-                                                            )
-                                                        }
-                                                        disabled={
-                                                            showArchivedTasks ||
-                                                            savingTaskIds.has(task.id)
-                                                        }
-                                                    >
-                                                        <option value="Backlog">Backlog</option>
-                                                        <option value="To Do">To Do</option>
-                                                        <option value="In Progress">
-                                                            In Progress
-                                                        </option>
-                                                        <option value="In Review">In Review</option>
-                                                        <option value="Done">Done</option>
-                                                    </select>
-                                                </td>
-                                                <td>
-                                                    {/* Keep rows visually stable while assignee profiles 
-                                                        load. */}
-                                                    {isLoadingUsers
-                                                        ? '—'
-                                                        : userLoadError
-                                                          ? 'Unable to load users'
-                                                          : task.assignee_id
-                                                            ? (userNames.get(task.assignee_id) ??
-                                                              'Unknown user')
-                                                            : 'Unassigned'}
-                                                </td>
-                                                <td>{formatDateOnly(task.start_date)}</td>
-                                                <td>
-                                                    {/* Display an overdue label beside overdue task 
-                                                        dates. */}
-                                                    {isTaskOverdue(task) ? (
-                                                        <div className="task-overdue-indicator">
-                                                            <span>{formatDateOnly(task.due_date)}</span>
-                                                        </div>
-                                                    ) : (
-                                                        formatDateOnly(task.due_date)
-                                                    )}
-                                                </td>
-                                                <td className="task-actions-cell">
-                                                    {/* Archived tasks can only be restored. Active tasks 
-                                                        expose edit, duplicate, archive, and confirmed-delete 
-                                                        actions. */}
-                                                    {showArchivedTasks ? (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleRestore(task)}
-                                                        >
-                                                            Restore
-                                                        </button>
-                                                    ) : (
-                                                        <div>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleEdit(task)}
-                                                            >
-                                                                Edit
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() =>
-                                                                    handleDuplicate(task)
-                                                                }
-                                                            >
-                                                                Duplicate
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleArchive(task)}
-                                                            >
-                                                                Archive
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                className="task-delete-trigger"
-                                                                aria-expanded={
-                                                                    taskPendingDelete === task.id
-                                                                }
-                                                                aria-controls={`delete-menu-${task.id}`}
-                                                                onClick={(e) => {
-                                                                    if (
-                                                                        taskPendingDelete ===
-                                                                        task.id
-                                                                    ) {
-                                                                        setTaskPendingDelete(null);
-                                                                        return;
-                                                                    }
-                                                                    deleteTriggerRef.current =
-                                                                        e.currentTarget;
-                                                                    setBulkDeleteMenuOpen(false);
-                                                                    setDeleteMenuPosition(null);
-                                                                    setTaskPendingDelete(task.id);
-                                                                }}
-                                                            >
-                                                                Delete
-                                                            </button>
-                                                        </div>
-                                                    )}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                    </table>
-                                </div>
-                            </section>
-                        </TaskSectionScroller>
-                    ))}
+                    <Pagination currentPage={currentPage} totalPages={totalPages}
+                        totalTasks={filteredTasks.length}
+                        tasksPerPage={tasksPerPage} onPageChange={setCurrentPage}
+                        onPageSizeChange={handlePageSizeChange} />
                 </div>
             )}
+
             {/* Render the dialog only when the user wants to create or edit a task */}
             {isDialogOpen && (
-                <TaskDialog
-                    task={selectedTask}
-                    initialProjectId={projectId}
-                    onClose={handleClose}
+                <TaskDialog task={selectedTask} initialProjectId={projectId} onClose={handleClose} />
+            )}
+
+            {/* Single task delete confirmation. */}
+            {taskPendingDeleteRecord && deleteMenuPosition && (
+                <DeleteConfirmMenu
+                    id={`delete-menu-${taskPendingDeleteRecord.id}`}
+                    label={`Delete options for ${taskPendingDeleteRecord.title}`}
+                    position={deleteMenuPosition}
+                    menuRef={deleteMenuRef}
+                    dependents={pendingDeleteDependents}
+                    dependentsTitle="This task is required by:"
+                    dependentsNote="Deleting this task may affect the tasks listed above. 
+                    Their dependency records will be preserved."
+                    confirmLabel="Confirm Delete"
+                    onConfirm={() => void handleDelete(taskPendingDeleteRecord)}
+                    onCancel={() => setTaskPendingDelete(null)}
                 />
             )}
-            {taskPendingDelete &&
-                deleteMenuPosition &&
-                // Do not render confirmation for a task that is no longer in the active list.
-                activeTasks.some((task) => task.id === taskPendingDelete) &&
-                createPortal(
-                    // A portal avoids clipping the popup inside the horizontally scrolling table.
-                    <div
-                        id={`delete-menu-${taskPendingDelete}`}
-                        ref={deleteMenuRef}
-                        className="dropdown-menu task-delete-menu"
-                        role="group"
-                        aria-label={`Delete options for ${
-                            activeTasks.find((task) => task.id === taskPendingDelete)?.title ??
-                            'task'
-                        }`}
-                        style={{
-                            position: 'fixed',
-                            top: deleteMenuPosition.top,
-                            left: deleteMenuPosition.left,
-                            right: 'auto'
-                        }}
-                    >
-                        {pendingDeleteDependents.length > 0 && (
-                            <div className="delete-dependency-warning" role="alert">
-                                <strong>This task is required by:</strong>
-                                <ul>
-                                    {pendingDeleteDependents.map((dependentTask) => (
-                                        <li key={dependentTask.id}>
-                                            {dependentTask.title}
-                                        </li>
-                                    ))}
-                                </ul>
-                                <p>
-                                    Deleting this task may affect the tasks listed above.
-                                    Their dependency records will be preserved.
-                                </p>
-                            </div>
-                        )}
-                        <button
-                            type="button"
-                            className="dropdown-item delete-menu-confirm"
-                            onClick={() => {
-                                // Resolve the current task from state at click time; only invoke
-                                // deletion if it still exists in the active list.
-                                const task = activeTasks.find(
-                                    (activeTask) => activeTask.id === taskPendingDelete
-                                );
-                                if (task) void handleDelete(task);
-                            }}
-                        >
-                            Confirm Delete
-                        </button>
-                        <button
-                            type="button"
-                            className="dropdown-item"
-                            onClick={() => setTaskPendingDelete(null)}
-                        >
-                            Cancel
-                        </button>
-                    </div>,
-                    document.body,
-                )}
-            {bulkDeleteMenuOpen && deleteMenuPosition && selectedActiveTasks.length > 0 &&
-                createPortal(
-                    <div
-                        id="bulk-delete-menu"
-                        ref={deleteMenuRef}
-                        className="dropdown-menu task-delete-menu"
-                        role="group"
-                        aria-label="Delete selected tasks"
-                        style={{
-                            position: 'fixed',
-                            top: deleteMenuPosition.top,
-                            left: deleteMenuPosition.left,
-                            right: 'auto'
-                        }}
-                    >
-                        {bulkDeleteDependents.length > 0 && (
-                            <div className="delete-dependency-warning" role="alert">
-                                <strong>Other tasks depend on the selected tasks:</strong>
 
-                                <ul>
-                                    {bulkDeleteDependents.map((dependentTask) => (
-                                        <li key={dependentTask.id}>
-                                            {dependentTask.title}
-                                        </li>
-                                    ))}
-                                </ul>
-
-                                <p>
-                                    Deleting the selected tasks may affect the tasks listed above.
-                                    Their dependency records will be preserved.
-                                </p>
-                            </div>
-                        )}
-                        <button
-                            type="button"
-                            className="dropdown-item delete-menu-confirm"
-                            onClick={() => void handleBulkDelete()}
-                        >
-                            Delete {selectedActiveTasks.length}{' '}
-                            {selectedActiveTasks.length === 1 ? 'task' : 'tasks'}
-                        </button>
-                        <button
-                            type="button"
-                            className="dropdown-item"
-                            onClick={() => setBulkDeleteMenuOpen(false)}
-                        >
-                            Cancel
-                        </button>
-                    </div>,
-                    document.body,
-                )}
+            {/* Bulk delete confirmation. */}
+            {bulkDeleteMenuOpen && deleteMenuPosition && selectedActiveTasks.length > 0 && (
+                <DeleteConfirmMenu
+                    id="bulk-delete-menu"
+                    label="Delete selected tasks"
+                    position={deleteMenuPosition}
+                    menuRef={deleteMenuRef}
+                    dependents={bulkDeleteDependents}
+                    dependentsTitle="Other tasks depend on the selected tasks:"
+                    dependentsNote="Deleting the selected tasks may affect the tasks listed above. 
+                    Their dependency records will be preserved."
+                    confirmLabel={`Delete ${selectedActiveTasks.length} ${selectedActiveTasks.length === 1 
+                        ? 'task' : 'tasks'}`}
+                    onConfirm={() => void handleBulkDelete()}
+                    onCancel={() => setBulkDeleteMenuOpen(false)}
+                />
+            )}
         </div>
     )
 }

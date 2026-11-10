@@ -276,3 +276,44 @@
         font-size: 12px;
     }
 }
+
+@media (max-width: 640px) {
+    .topbar {
+        flex-wrap: wrap;
+        min-height: 0;
+        padding: 10px 12px;
+        row-gap: 8px;
+    }
+
+    .global-search {
+        flex: 1 1 100%;
+        width: 100%;
+        max-width: none;
+        margin-right: 0;
+    }
+
+    .topbar-create-task {
+        min-height: 40px;
+        margin-right: auto;
+        padding: 9px 12px;
+    }
+}
+
+@media (max-width: 380px) {
+    .topbar {
+        gap: 5px;
+        padding-inline: 8px;
+    }
+
+    .notification-bell,
+    .theme-toggle button,
+    .profile-button {
+        width: 36px;
+        height: 36px;
+    }
+
+    .topbar-create-task {
+        padding-inline: 9px;
+        font-size: 13px;
+    }
+}

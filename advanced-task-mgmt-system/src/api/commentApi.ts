@@ -1,6 +1,18 @@
 import { supabase } from './supabase';
 import type { Comment } from '../types/comment';
 
+// Retrieve all comments accessible to the currently logged-in user.
+export async function getAllComments(): Promise<Comment[]> {
+    const { data, error } = await supabase
+        .from('comments')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    return (data ?? []) as Comment[];
+}
+
 // Retrieve comments for a specific task, oldest first.
 export async function getComments(taskId: string): Promise<Comment[]> {
     const { data, error } = await supabase

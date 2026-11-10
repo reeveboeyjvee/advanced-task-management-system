@@ -23,34 +23,34 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     const { user, isLoading } = useAuth();
 
     // Wait until Supabase finishes checking the existing session.
-    if (isLoading) return <p>Loading...</p>;
+    if (isLoading) return <p>Loading...</p>
 
     // Redirect unauthenticated users to the Login page.
-    if (!user) return <Navigate to="/login" replace />;
+    if (!user) return <Navigate to="/login" replace />
 
     // Allow authenticated users to access the requested page.
-    return <>{children}</>;
+    return <div>{children}</div>
 }
 
 // Temporary Dashboard page component.
 function Board() {
-    return <h1>Board</h1>;
+    return <h1>Board</h1>
 }
 
 function Calendar() {
-    return <h1>Calendar</h1>;
+    return <h1>Calendar</h1>
 }
 
 function Timeline() {
-    return <h1>Timeline</h1>;
+    return <h1>Timeline</h1>
 }
 
 function Team() {
-    return <h1>Team</h1>;
+    return <h1>Team</h1>
 }
 
 function NotFound() {
-    return <h1>404 - Page Not Found</h1>;
+    return <h1>404 - Page Not Found</h1>
 }
 
 // Keep the main application pages inside the existing layout.
@@ -72,7 +72,7 @@ function MainApp() {
                 </Routes>
             </AppLayout>
         </ProtectedRoute>
-    );
+    )
 }
 
 // Main application component.
@@ -96,7 +96,7 @@ function App() {
                 </ThemeProvider>
             </ToastProvider>
         </AuthProvider>
-    );
+    )
 }
 
 export default App

@@ -4,6 +4,10 @@ export type TaskPriority = 'Low' | 'Medium' | 'High' | 'Urgent';
 // Available task statuses from the Supabase CHECK constraint
 export type TaskStatus = 'Backlog' | 'To Do' | 'In Progress' | 'In Review' | 'Done';
 
+// Ordered option lists shared by every dropdown that edits or filters these fields.
+export const TASK_PRIORITIES: TaskPriority[] = ['Low', 'Medium', 'High', 'Urgent'];
+export const TASK_STATUSES: TaskStatus[] = ['Backlog', 'To Do', 'In Progress', 'In Review', 'Done'];
+
 // Available recurring task options.
 export type TaskRecurrence = 'daily' | 'weekly' | 'monthly';
 

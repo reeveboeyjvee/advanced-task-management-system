@@ -1,6 +1,18 @@
 import { supabase } from './supabase';
 import type { Audit, CreateAuditInput } from '../types/audit';
 
+// Retrieve all activity history accessible to the currently logged-in user.
+export async function getAllAuditLogs(): Promise<Audit[]> {
+    const { data, error } = await supabase
+        .from('audit_logs')
+        .select('*')
+        .order('changed_at', { ascending: false });
+
+    if (error) throw error;
+
+    return (data ?? []) as Audit[];
+}
+
 // Retrieve activity history for a specific task or project.
 export async function getAuditLogs(entity: Audit['entity'], entityId: string): Promise<Audit[]> {
     const { data, error } = await supabase

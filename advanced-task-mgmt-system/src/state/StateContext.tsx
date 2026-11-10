@@ -185,7 +185,7 @@ export function StateProvider({ children }: { children: ReactNode }) {
         >
             {children}
         </StateContext.Provider>
-    );
+    )
 }
 
 // eslint-disable-next-line react-refresh/only-export-components

@@ -855,6 +855,7 @@ src/
 │   ├── notificationApi.ts
 │   ├── commentApi.ts
 │   ├── tagApi.ts
+│   ├── savedViewApi.ts
 │   └── auditApi.ts
 │
 ├── components/
@@ -912,9 +913,14 @@ src/
 │   │   ├── GroupBySelect.tsx
 │   │   ├── SavedViewsMenu.tsx
 │   │   ├── SaveViewDialog.tsx
+│   │   ├── EditViewDialog.tsx
+│   │   ├── RenameViewDialog.tsx
 │   │   ├── BulkActionBar.tsx
 │   │   ├── TaskTable.tsx
+│   │   ├── TaskSearchBar.tsx
 │   │   ├── GroupHeader.tsx
+│   │   ├── TaskSectionScroller.tsx
+│   │   ├── DeleteConfirmMenu.tsx
 │   │   └── Pagination.tsx
 │   │
 │   ├── board/
@@ -956,6 +962,7 @@ src/
 │   ├── useSections.ts
 │   ├── useTags.ts
 │   ├── useNotifications.ts
+│   ├── useGlobalSearch.ts
 │   └── useDebounce.ts
 │
 ├── logic/
@@ -982,10 +989,12 @@ src/
 │   ├── section.ts
 │   ├── tag.ts
 │   ├── user.ts
+│   ├── savedView.ts
 │   ├── checklist.ts
 │   ├── comment.ts
 │   ├── notification.ts
 │   ├── audit.ts
+│   ├── globalSearch.ts
 │   └── common.ts
 │
 ├── pages/
@@ -1008,6 +1017,7 @@ src/
 │   ├── PageArea.css
 │   ├── Sidebar.css
 │   ├── Theme.css
+│   ├── GlobalSearch.css
 │   └── TopBar.css
 |
 ├── utils/
