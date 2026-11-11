@@ -111,7 +111,7 @@ function NavLinks({ isCollapsed }: { isCollapsed: boolean }) {
                 </ul>
             </nav>
         </div>
-    )
+    );
 }
 
-export default NavLinks
+export default NavLinks;

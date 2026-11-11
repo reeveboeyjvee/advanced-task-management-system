@@ -1,5 +1,16 @@
-export type GlobalSearchCategory = 'Project' | 'Task' | 'Subtask' | 'Section' | 'Tag' | 'Comment' | 'Checklist'
-| 'User' | 'Dependency' | 'Notification' | 'Activity' | 'Page';
+export type GlobalSearchCategory =
+    | 'Project'
+    | 'Task'
+    | 'Subtask'
+    | 'Section'
+    | 'Tag'
+    | 'Comment'
+    | 'Checklist'
+    | 'User'
+    | 'Dependency'
+    | 'Notification'
+    | 'Activity'
+    | 'Page';
 
 export interface GlobalSearchResult {
     id: string;

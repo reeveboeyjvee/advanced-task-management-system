@@ -28,7 +28,7 @@ export default function DeleteConfirmMenu({
     dependentsNote,
     confirmLabel,
     onConfirm,
-    onCancel
+    onCancel,
 }: DeleteConfirmMenuProps) {
     return createPortal(
         <div
@@ -57,6 +57,6 @@ export default function DeleteConfirmMenu({
                 Cancel
             </button>
         </div>,
-        document.body
+        document.body,
     );
 }

@@ -3,10 +3,10 @@ import { addComment } from '../../api/commentApi';
 
 interface CommentFormProps {
     taskId: string;
-    onCommentAdded: () => void; 
+    onCommentAdded: () => void;
 }
 
-export default function CommentForm({ taskId, onCommentAdded}: CommentFormProps) {
+export default function CommentForm({ taskId, onCommentAdded }: CommentFormProps) {
     const [text, setText] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -26,9 +26,7 @@ export default function CommentForm({ taskId, onCommentAdded}: CommentFormProps)
             setText('');
             onCommentAdded();
         } catch (err) {
-            setError(
-                err instanceof Error ? err.message : 'Unable to add comment.'
-            );
+            setError(err instanceof Error ? err.message : 'Unable to add comment.');
         } finally {
             setIsSubmitting(false);
         }
@@ -36,12 +34,16 @@ export default function CommentForm({ taskId, onCommentAdded}: CommentFormProps)
 
     return (
         <div className="comment-form">
-            <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a comment..."
-            rows={3}/>
+            <textarea
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder="Write a comment..."
+                rows={3}
+            />
             <button type="button" onClick={handleSubmit} disabled={!text.trim() || isSubmitting}>
                 {isSubmitting ? 'Posting...' : 'Add Comment'}
             </button>
             {error && <p role="alert">{error}</p>}
         </div>
-    )
+    );
 }

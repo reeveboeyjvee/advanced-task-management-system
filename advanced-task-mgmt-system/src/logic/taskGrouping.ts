@@ -26,7 +26,11 @@ const statusOrder: Task['status'][] = ['Backlog', 'To Do', 'In Progress', 'In Re
 const priorityOrder: Task['priority'][] = ['Low', 'Medium', 'High', 'Urgent'];
 
 // Group tasks based on the selected grouping option.
-export function groupTasks(tasks: Task[], groupBy: TaskGroupBy, options: GroupOptions = {}): TaskGroup[] {
+export function groupTasks(
+    tasks: Task[],
+    groupBy: TaskGroupBy,
+    options: GroupOptions = {},
+): TaskGroup[] {
     // Get the available names used to display group labels.
     const { sectionNames, sectionPositions, projectNames, userNames } = options;
 
@@ -49,7 +53,7 @@ export function groupTasks(tasks: Task[], groupBy: TaskGroupBy, options: GroupOp
             case 'section':
                 key = task.section_id ?? 'no-section';
                 label = task.section_id
-                    ? sectionNames?.get(task.section_id) ?? 'Unknown Section'
+                    ? (sectionNames?.get(task.section_id) ?? 'Unknown Section')
                     : 'No Section';
                 break;
 
@@ -66,14 +70,14 @@ export function groupTasks(tasks: Task[], groupBy: TaskGroupBy, options: GroupOp
             case 'project':
                 key = task.project_id ?? 'no-project';
                 label = task.project_id
-                    ? projectNames?.get(task.project_id) ?? 'Unknown Project'
+                    ? (projectNames?.get(task.project_id) ?? 'Unknown Project')
                     : 'No Project';
                 break;
 
             case 'assignee':
                 key = task.assignee_id ?? 'unassigned';
                 label = task.assignee_id
-                    ? userNames?.get(task.assignee_id) ?? 'Unknown User'
+                    ? (userNames?.get(task.assignee_id) ?? 'Unknown User')
                     : 'Unassigned';
                 break;
         }
@@ -96,8 +100,8 @@ export function groupTasks(tasks: Task[], groupBy: TaskGroupBy, options: GroupOp
         return result.sort(
             (a, b) =>
                 statusOrder.indexOf(a.label as Task['status']) -
-                statusOrder.indexOf(b.label as Task['status'])
-        )
+                statusOrder.indexOf(b.label as Task['status']),
+        );
     }
 
     // Sort priority groups according to the predefined priority order.
@@ -105,8 +109,8 @@ export function groupTasks(tasks: Task[], groupBy: TaskGroupBy, options: GroupOp
         return result.sort(
             (a, b) =>
                 priorityOrder.indexOf(a.label as Task['priority']) -
-                priorityOrder.indexOf(b.label as Task['priority'])
-        )
+                priorityOrder.indexOf(b.label as Task['priority']),
+        );
     }
 
     // Keep sections in their configured order.
@@ -115,9 +119,9 @@ export function groupTasks(tasks: Task[], groupBy: TaskGroupBy, options: GroupOp
             const positionA = sectionPositions?.get(a.key) ?? Number.MAX_SAFE_INTEGER;
             const positionB = sectionPositions?.get(b.key) ?? Number.MAX_SAFE_INTEGER;
             return positionA - positionB || a.label.localeCompare(b.label);
-        })
+        });
     }
 
     // Sort other groups alphabetically.
-    return result.sort((a, b) => a.label.localeCompare(b.label))
+    return result.sort((a, b) => a.label.localeCompare(b.label));
 }

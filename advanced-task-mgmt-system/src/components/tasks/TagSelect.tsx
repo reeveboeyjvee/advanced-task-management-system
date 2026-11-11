@@ -59,7 +59,9 @@ export default function TagSelect({ selectedTagIds, onChange }: TagSelectProps) 
             {error && (
                 <div>
                     <p role="alert">{error}</p>
-                    <button type="button" onClick={refreshTags}>Try Again</button>
+                    <button type="button" onClick={refreshTags}>
+                        Try Again
+                    </button>
                 </div>
             )}
 
@@ -76,18 +78,21 @@ export default function TagSelect({ selectedTagIds, onChange }: TagSelectProps) 
                                     key={tag.id}
                                     style={{
                                         backgroundColor: tag.color ?? '#e5e7eb',
-                                        color: getContrastingTextColor(tag.color ?? '#e5e7eb')
+                                        color: getContrastingTextColor(tag.color ?? '#e5e7eb'),
                                     }}
                                 >
                                     <span
                                         className="tag-color-indicator"
                                         style={{
-                                            backgroundColor: tag.color ?? '#ccc'
+                                            backgroundColor: tag.color ?? '#ccc',
                                         }}
                                     />
                                     {tag.name}
-                                    <button type="button" onClick={() => handleRemoveTag(tag.id)}
-                                        aria-label={`Remove ${tag.name}`}>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleRemoveTag(tag.id)}
+                                        aria-label={`Remove ${tag.name}`}
+                                    >
                                         ×
                                     </button>
                                 </span>
@@ -107,16 +112,23 @@ export default function TagSelect({ selectedTagIds, onChange }: TagSelectProps) 
                                     </option>
                                 ))}
                         </select>
-                        <input type="text" placeholder="Or create a new tag" value={newTagName}
+                        <input
+                            type="text"
+                            placeholder="Or create a new tag"
+                            value={newTagName}
                             onChange={(event) => setNewTagName(event.target.value)}
                         />
                     </div>
-                    <button type="button" className="tag-select-add-button" onClick={handleCreateTag}
-                        disabled={!newTagName.trim() || isCreating}>
+                    <button
+                        type="button"
+                        className="tag-select-add-button"
+                        onClick={handleCreateTag}
+                        disabled={!newTagName.trim() || isCreating}
+                    >
                         {isCreating ? 'Creating...' : 'Add tag'}
                     </button>
                 </div>
             )}
         </fieldset>
-    )
+    );
 }

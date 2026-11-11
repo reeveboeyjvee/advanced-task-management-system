@@ -13,5 +13,5 @@ export default function TaskCard({ task }: TaskCardProps) {
             <p>Priority: {task.priority}</p>
             <p>Status: {task.status}</p>
         </article>
-    )
+    );
 }

@@ -4,7 +4,12 @@ const LIGHT_TEXT = '#ffffff';
 export function getContrastingTextColor(backgroundColor: string): string {
     const hex = backgroundColor.replace(/^#/, '');
     const normalizedHex =
-        hex.length === 3 ? hex.split('').map((digit) => `${digit}${digit}`).join('') : hex;
+        hex.length === 3
+            ? hex
+                  .split('')
+                  .map((digit) => `${digit}${digit}`)
+                  .join('')
+            : hex;
 
     if (!/^[\da-f]{6}$/i.test(normalizedHex)) {
         return DARK_TEXT;

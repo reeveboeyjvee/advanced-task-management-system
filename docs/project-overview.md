@@ -34,7 +34,7 @@ labels, focus states and semantic HTML.
 - React Router
 - Backend and database: Supabase with Auth
 - Libraries:
-    - Drag and Drop: @dnd-kit
+    - Drag and Drop: @dnd-kit/react
     - Calendars: FullCalendar
     - Charts: Recharts
     - Date Handling: date-fns

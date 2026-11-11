@@ -7,7 +7,7 @@ export type CreateSavedViewInput = {
     name: string; // The name used to identify the saved view.
     view_type: string; // The type of view being saved.
     configuration: SavedViewConfiguration; // Stores the settings and configuration of the view.
-}
+};
 
 // Save a new view to Supabase.
 export async function createSavedView(view: CreateSavedViewInput): Promise<SavedView> {
@@ -25,7 +25,7 @@ export async function createSavedView(view: CreateSavedViewInput): Promise<Saved
         .from('saved_views')
         .insert({
             ...view, // Includes the view name, project ID, type and configuration.
-            user_id: userData.user.id // Associate the saved view with the correct account.
+            user_id: userData.user.id, // Associate the saved view with the correct account.
         })
         .select('*') // Return the newly created saved view.
         .single(); // Expect exactly one returned record.
@@ -50,40 +50,39 @@ export async function renameSavedView(viewId: string, name: string): Promise<Sav
     // Update the name of the saved view in the Supabase database.
     const { data, error } = await supabase
         .from('saved_views')
-        .update({ name: name  /* Set the new name for the saved view. */ })
+        .update({ name: name /* Set the new name for the saved view. */ })
         .eq('id', viewId) // Find the saved view that matches the provided ID.
         .select('*') // Return the updated saved view.
         .single(); // Expect exactly one matching record.
-    
-    if (error) throw error;  // Expect exactly one matching record.
-    return data as SavedView;  // Return the updated saved view.
+
+    if (error) throw error; // Expect exactly one matching record.
+    return data as SavedView; // Return the updated saved view.
 }
 
 // Update the filters, sorting and grouping of an existing saved view.
-export async function updateSavedViewConfiguration(viewId: string, configuration: SavedViewConfiguration): 
-Promise<SavedView> {
+export async function updateSavedViewConfiguration(
+    viewId: string,
+    configuration: SavedViewConfiguration,
+): Promise<SavedView> {
     // Update the configuration of the saved view in the Supabase database.
     const { data, error } = await supabase
         .from('saved_views')
         .update({
             // Save the updated filters, sorting, grouping and layout settings.
             configuration: configuration,
-            view_type: configuration.layout.viewType
+            view_type: configuration.layout.viewType,
         })
         .eq('id', viewId) // Find the saved view that matches the provided ID.
         .select('*') // Return the updated saved view.
-        .single(); // Expect exactly one matching record. 
-    
+        .single(); // Expect exactly one matching record.
+
     if (error) throw error; // Throw an error if the update operation fails.
     return data as SavedView; // Return the updated saved view.
 }
 
 // Delete an existing saved view from Supabase.
 export async function deleteSavedView(viewId: string): Promise<void> {
-    const { error } = await supabase
-        .from('saved_views')
-        .delete()
-        .eq('id', viewId); // Find the saved view that matches the provided ID.
+    const { error } = await supabase.from('saved_views').delete().eq('id', viewId); // Find the saved view that matches the provided ID.
 
     if (error) throw error;
 }

@@ -56,28 +56,40 @@ function RenameViewDialog({ isOpen, initialName, onClose, onRename }: RenameView
         >
             <div className="saved-view-dialog-header">
                 <h2 id="rename-view-dialog-title">Rename Saved View</h2>
-                <p className="saved-view-dialog-description">Enter a new name for this saved view.</p>
+                <p className="saved-view-dialog-description">
+                    Enter a new name for this saved view.
+                </p>
             </div>
 
             <form onSubmit={handleSubmit}>
                 <div className="save-view-form-group">
                     <label htmlFor="rename-view-name">View Name</label>
-                    <input id="rename-view-name" type="text" value={name}
-                        onChange={(e) => setName(e.target.value)} placeholder="Enter view name" maxLength={100}
-                        required autoFocus
+                    <input
+                        id="rename-view-name"
+                        type="text"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="Enter view name"
+                        maxLength={100}
+                        required
+                        autoFocus
                     />
                 </div>
                 <div className="save-view-form-actions">
-                    <button type="button" className="save-view-cancel" onClick={onClose}>Cancel</button>
-                    <button type="submit" className="save-view-submit" disabled={!name.trim() 
-                        || name.trim() === initialName.trim()}
+                    <button type="button" className="save-view-cancel" onClick={onClose}>
+                        Cancel
+                    </button>
+                    <button
+                        type="submit"
+                        className="save-view-submit"
+                        disabled={!name.trim() || name.trim() === initialName.trim()}
                     >
                         Rename
                     </button>
                 </div>
             </form>
         </dialog>
-    )
+    );
 }
 
-export default RenameViewDialog
+export default RenameViewDialog;

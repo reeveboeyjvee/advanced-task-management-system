@@ -1,5 +1,13 @@
-import { createTask, getTasks, updateTask, deleteTask, restoreTask, duplicateTask as duplicateTaskApi,
-    archiveTask as archiveTaskApi, restoreArchivedTask as restoreArchivedTaskApi } from '../api/taskApi';
+import {
+    createTask,
+    getTasks,
+    updateTask,
+    deleteTask,
+    restoreTask,
+    duplicateTask as duplicateTaskApi,
+    archiveTask as archiveTaskApi,
+    restoreArchivedTask as restoreArchivedTaskApi,
+} from '../api/taskApi';
 import type { CreateTaskInput, UpdateTaskInput } from '../api/taskApi';
 import type { Task, TaskDependency } from '../types/task';
 import { useAppState } from '../state/StateContext';
@@ -60,11 +68,14 @@ export function useTasks() {
     }
 
     // Update an existing task by using its ID and the fields that need to change
-    async function editTask(taskId: string, updates: UpdateTaskInput, options: {
-        refresh?: boolean;
-        showToast?: boolean;
-        completedDependencyTaskIds?: ReadonlySet<string>;
-     } = {}
+    async function editTask(
+        taskId: string,
+        updates: UpdateTaskInput,
+        options: {
+            refresh?: boolean;
+            showToast?: boolean;
+            completedDependencyTaskIds?: ReadonlySet<string>;
+        } = {},
     ): Promise<boolean> {
         const currentTask = tasks.find((task) => task.id === taskId);
         const taskTitle = updates.title ?? currentTask?.title ?? 'Task';
@@ -82,7 +93,7 @@ export function useTasks() {
                     }
 
                     const requiredTask = currentTasks.find(
-                        (task) => task.id === dependency.depends_on_task_id
+                        (task) => task.id === dependency.depends_on_task_id,
                     );
 
                     // A missing or unfinished dependency is considered unresolved.
@@ -90,16 +101,17 @@ export function useTasks() {
                 });
 
                 if (unresolvedDependencies.length > 0) {
-                    const requiredTaskTitle = currentTasks.find((task) =>
-                        unresolvedDependencies.some(
-                            (dependency) => dependency.depends_on_task_id === task.id
-                        )
-                    )?.title ?? 'the required task';
+                    const requiredTaskTitle =
+                        currentTasks.find((task) =>
+                            unresolvedDependencies.some(
+                                (dependency) => dependency.depends_on_task_id === task.id,
+                            ),
+                        )?.title ?? 'the required task';
 
                     if (options.showToast !== false) {
                         showToast(
                             `Cannot complete this yet. Finish "${requiredTaskTitle}" first.`,
-                            'error'
+                            'error',
                         );
                     }
 
@@ -142,7 +154,7 @@ export function useTasks() {
             console.error('Unable to restore task:', error);
             showToast(
                 `Failed to restore "${tasks.find((task) => task.id === taskId)?.title ?? 'task'}".`,
-                'error'
+                'error',
             );
         }
     }
@@ -171,7 +183,9 @@ export function useTasks() {
 
             showToast(`"${archivedTask.title}" archived.`, 'success', {
                 label: 'Undo',
-                onClick: () => {restoreArchivedTask(taskId)}
+                onClick: () => {
+                    restoreArchivedTask(taskId);
+                },
             });
 
             return true;
@@ -179,7 +193,7 @@ export function useTasks() {
             console.error('Unable to archive task:', error);
             showToast(
                 `Failed to archive "${tasks.find((task) => task.id === taskId)?.title ?? 'task'}".`,
-                'error'
+                'error',
             );
             return false;
         }
@@ -198,15 +212,17 @@ export function useTasks() {
             console.error('Unable to restore archived task:', error);
             showToast(
                 `Failed to restore "${tasks.find((task) => task.id === taskId)?.title ?? 'task'}".`,
-                'error'
+                'error',
             );
             return false;
         }
     }
 
     // Update multiple selected tasks using the existing editTask function.
-    async function bulkEditTasks(taskIds: string[], updates: UpdateTaskInput): Promise<{ updatedCount: number; 
-        failedCount: number }> {
+    async function bulkEditTasks(
+        taskIds: string[],
+        updates: UpdateTaskInput,
+    ): Promise<{ updatedCount: number; failedCount: number }> {
         let updatedCount = 0;
         let failedCount = 0;
         let taskIdsInDependencyOrder = taskIds;
@@ -232,7 +248,7 @@ export function useTasks() {
             const success = await editTask(taskId, updates, {
                 refresh: false,
                 showToast: false,
-                completedDependencyTaskIds: completedTaskIds
+                completedDependencyTaskIds: completedTaskIds,
             });
 
             if (success) {
@@ -249,13 +265,10 @@ export function useTasks() {
         if (failedCount === 0) {
             showToast(`${updatedCount} tasks updated successfully.`, 'success');
         } else {
-            showToast(
-                `${updatedCount} tasks updated. ${failedCount} tasks failed.`,
-                'error'
-            );
+            showToast(`${updatedCount} tasks updated. ${failedCount} tasks failed.`, 'error');
         }
 
-        return { updatedCount, failedCount }
+        return { updatedCount, failedCount };
     }
 
     // Soft-delete a task and provide an Undo option.
@@ -270,7 +283,9 @@ export function useTasks() {
             // Allow the user to restore the task from the notification.
             showToast(`"${deletedTask.title}" deleted.`, 'success', {
                 label: 'Undo',
-                onClick: () => {undoDeleteTask(taskId)}
+                onClick: () => {
+                    undoDeleteTask(taskId);
+                },
             });
 
             return true;
@@ -278,13 +293,21 @@ export function useTasks() {
             console.error('Unable to delete task:', error);
             showToast(
                 `Failed to delete "${tasks.find((task) => task.id === taskId)?.title ?? 'task'}".`,
-                'error'
+                'error',
             );
             return false;
         }
     }
 
     // Make these task operations available to components that use this custom hook
-    return { addTask, addTaskWithResult, editTask, bulkEditTasks, removeTask, duplicateTask, archiveTask, 
-        restoreArchivedTask }
+    return {
+        addTask,
+        addTaskWithResult,
+        editTask,
+        bulkEditTasks,
+        removeTask,
+        duplicateTask,
+        archiveTask,
+        restoreArchivedTask,
+    };
 }

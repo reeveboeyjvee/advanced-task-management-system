@@ -1,5 +1,14 @@
-import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState, type ReactNode,
-    type Dispatch } from 'react';
+import {
+    createContext,
+    useCallback,
+    useContext,
+    useEffect,
+    useReducer,
+    useRef,
+    useState,
+    type ReactNode,
+    type Dispatch,
+} from 'react';
 import { supabase } from '../api/supabase';
 import { useAuth } from '../hooks/useAuth';
 import { taskReducer, initialTaskState, type TaskAction } from './taskReducer';
@@ -84,7 +93,7 @@ export function StateProvider({ children }: { children: ReactNode }) {
                 // .order() sorts projects alphabetically by name, A to Z.
                 supabase.from('projects').select('*').order('name', { ascending: true }),
 
-                getSections()
+                getSections(),
             ]);
 
             // Check whether the tasks query returned an error.
@@ -142,20 +151,24 @@ export function StateProvider({ children }: { children: ReactNode }) {
     const updateProjectArchiveState = useCallback((archivedProject: Project) => {
         if (archivedProject.archived_at === null) {
             setArchivedProjects((currentProjects) =>
-                currentProjects.filter((project) => project.id !== archivedProject.id)
+                currentProjects.filter((project) => project.id !== archivedProject.id),
             );
             // Restore the project and keep the list sorted alphabetically.
-            setProjects((currentProjects) => [
-                ...currentProjects.filter((project) => project.id !== archivedProject.id), archivedProject]
-                .sort((a, b) => a.name.localeCompare(b.name))            
+            setProjects((currentProjects) =>
+                [
+                    ...currentProjects.filter((project) => project.id !== archivedProject.id),
+                    archivedProject,
+                ].sort((a, b) => a.name.localeCompare(b.name)),
             );
         } else {
             setProjects((currentProjects) =>
-                currentProjects.filter((project) => project.id !== archivedProject.id)
+                currentProjects.filter((project) => project.id !== archivedProject.id),
             );
-            setArchivedProjects((currentProjects) => [
-                ...currentProjects.filter((project) => project.id !== archivedProject.id), archivedProject]
-                .sort((a, b) => a.name.localeCompare(b.name))
+            setArchivedProjects((currentProjects) =>
+                [
+                    ...currentProjects.filter((project) => project.id !== archivedProject.id),
+                    archivedProject,
+                ].sort((a, b) => a.name.localeCompare(b.name)),
             );
         }
     }, []);
@@ -179,13 +192,21 @@ export function StateProvider({ children }: { children: ReactNode }) {
 
     return (
         <StateContext.Provider
-            value={{tasks, projects, archivedProjects, sections, isLoading, error, dispatch, refreshData,
-                updateProjectArchiveState
+            value={{
+                tasks,
+                projects,
+                archivedProjects,
+                sections,
+                isLoading,
+                error,
+                dispatch,
+                refreshData,
+                updateProjectArchiveState,
             }}
         >
             {children}
         </StateContext.Provider>
-    )
+    );
 }
 
 // eslint-disable-next-line react-refresh/only-export-components

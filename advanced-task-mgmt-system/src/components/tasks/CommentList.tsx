@@ -27,7 +27,7 @@ export default function CommentList({ taskId, refreshKey }: CommentListProps) {
                 // Retrieves comments and user profiles concurrently.
                 const [commentData, userData] = await Promise.all([
                     getComments(taskId),
-                    getUsers()
+                    getUsers(),
                 ]);
 
                 if (isActive) {
@@ -85,5 +85,5 @@ export default function CommentList({ taskId, refreshKey }: CommentListProps) {
                 </div>
             )}
         </div>
-    )
+    );
 }

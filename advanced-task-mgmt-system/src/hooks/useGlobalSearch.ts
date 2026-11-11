@@ -32,7 +32,7 @@ const initialSearchData: GlobalSearchData = {
     dependencies: [],
     comments: [],
     auditLogs: [],
-    tagAssignments: []
+    tagAssignments: [],
 };
 
 // Check whether any searchable field contains the entered keyword.
@@ -55,7 +55,7 @@ export function useGlobalSearch(search: string) {
 
     // Retrieve the shared application data.
     // These records are already loaded by StateContext.
-    const { tasks,  projects, archivedProjects, sections, isLoading: stateLoading } = useAppState();
+    const { tasks, projects, archivedProjects, sections, isLoading: stateLoading } = useAppState();
 
     // Store additional records that are not currently available in StateContext.
     const [searchData, setSearchData] = useState<GlobalSearchData>(initialSearchData);
@@ -92,14 +92,15 @@ export function useGlobalSearch(search: string) {
             try {
                 // Run the independent database requests at the same time.
                 // Promise.all() waits until every request has completed.
-                const [tags, users, dependencies, comments, auditLogs, tagAssignments] = await Promise.all([
-                    getTags(),
-                    getUsers(),
-                    getTaskDependencies(),
-                    getAllComments(),
-                    getAllAuditLogs(),
-                    getTaskTagAssignments(tasks.map((task) => task.id))
-                ]);
+                const [tags, users, dependencies, comments, auditLogs, tagAssignments] =
+                    await Promise.all([
+                        getTags(),
+                        getUsers(),
+                        getTaskDependencies(),
+                        getAllComments(),
+                        getAllAuditLogs(),
+                        getTaskTagAssignments(tasks.map((task) => task.id)),
+                    ]);
 
                 // Only update the search data if this request is still active.
                 if (isActive) {
@@ -109,7 +110,7 @@ export function useGlobalSearch(search: string) {
                         dependencies,
                         comments,
                         auditLogs,
-                        tagAssignments
+                        tagAssignments,
                     });
                 }
             } catch (error) {
@@ -120,7 +121,7 @@ export function useGlobalSearch(search: string) {
                     setError(
                         error instanceof Error
                             ? error.message
-                            : 'Unable to load Global Search data.'
+                            : 'Unable to load Global Search data.',
                     );
                 }
             } finally {
@@ -176,8 +177,13 @@ export function useGlobalSearch(search: string) {
 
         // Search active and archived projects.
         allProjects.forEach((project) => {
-            if (matchesSearch(keyword, [project.name, project.description, project.color,project.start_date,
-                    project.end_date
+            if (
+                matchesSearch(keyword, [
+                    project.name,
+                    project.description,
+                    project.color,
+                    project.start_date,
+                    project.end_date,
                 ])
             ) {
                 searchResults.push({
@@ -185,7 +191,7 @@ export function useGlobalSearch(search: string) {
                     category: 'Project',
                     title: project.name,
                     description: project.description,
-                    path: '/projects'
+                    path: '/projects',
                 });
             }
         });
@@ -214,7 +220,7 @@ export function useGlobalSearch(search: string) {
                 assignee?.name,
                 assignee?.email,
                 parentTask?.title,
-                ...tags.map((tag) => tag.name)
+                ...tags.map((tag) => tag.name),
             ];
 
             if (matchesSearch(keyword, searchableTaskValues)) {
@@ -227,7 +233,7 @@ export function useGlobalSearch(search: string) {
                     description: task.description,
                     path: task.project_id
                         ? `/tasks?projectId=${encodeURIComponent(task.project_id)}`
-                        : '/tasks'
+                        : '/tasks',
                 });
             }
         });
@@ -241,10 +247,8 @@ export function useGlobalSearch(search: string) {
                     id: `section-${section.id}`,
                     category: 'Section',
                     title: section.name,
-                    description: project
-                        ? `Section in ${project.name}`
-                        : 'Project section',
-                    path: `/tasks?projectId=${encodeURIComponent(section.project_id)}`
+                    description: project ? `Section in ${project.name}` : 'Project section',
+                    path: `/tasks?projectId=${encodeURIComponent(section.project_id)}`,
                 });
             }
         });
@@ -257,7 +261,7 @@ export function useGlobalSearch(search: string) {
                     category: 'Tag',
                     title: tag.name,
                     description: tag.color ? `Tag colour: ${tag.color}` : 'Task tag',
-                    path: '/projects'
+                    path: '/projects',
                 });
             }
         });
@@ -270,7 +274,7 @@ export function useGlobalSearch(search: string) {
                     category: 'User',
                     title: profile.name,
                     description: profile.email,
-                    path: '/team'
+                    path: '/team',
                 });
             }
         });
@@ -280,8 +284,12 @@ export function useGlobalSearch(search: string) {
             const task = taskMap.get(dependency.task_id);
             const prerequisiteTask = taskMap.get(dependency.depends_on_task_id);
 
-            if (matchesSearch(keyword, [task?.title, prerequisiteTask?.title, task?.description,
-                    prerequisiteTask?.description
+            if (
+                matchesSearch(keyword, [
+                    task?.title,
+                    prerequisiteTask?.title,
+                    task?.description,
+                    prerequisiteTask?.description,
                 ])
             ) {
                 searchResults.push({
@@ -293,7 +301,7 @@ export function useGlobalSearch(search: string) {
                         : 'Task dependency',
                     path: task?.project_id
                         ? `/tasks?projectId=${encodeURIComponent(task.project_id)}`
-                        : '/tasks'
+                        : '/tasks',
                 });
             }
         });
@@ -311,7 +319,7 @@ export function useGlobalSearch(search: string) {
                     description: comment.text,
                     path: task?.project_id
                         ? `/tasks?projectId=${encodeURIComponent(task.project_id)}`
-                        : '/tasks'
+                        : '/tasks',
                 });
             }
         });
@@ -319,19 +327,26 @@ export function useGlobalSearch(search: string) {
         // Search audit history using the action, entity and recorded changes.
         searchData.auditLogs.forEach((audit) => {
             const auditChanges = getAuditSearchText(audit);
-            const entityTitle = audit.entity === 'project'
-                ? projectMap.get(audit.entity_id)?.name ?? ''
-                : taskMap.get(audit.entity_id)?.title ?? '';
+            const entityTitle =
+                audit.entity === 'project'
+                    ? (projectMap.get(audit.entity_id)?.name ?? '')
+                    : (taskMap.get(audit.entity_id)?.title ?? '');
 
-            if (matchesSearch(keyword, [audit.entity, audit.action, audit.changed_at, auditChanges, 
-                entityTitle])
+            if (
+                matchesSearch(keyword, [
+                    audit.entity,
+                    audit.action,
+                    audit.changed_at,
+                    auditChanges,
+                    entityTitle,
+                ])
             ) {
                 searchResults.push({
                     id: `activity-${audit.id}`,
                     category: 'Activity',
                     title: entityTitle || `${audit.entity} ${audit.action}`,
                     description: `${audit.action} ${audit.entity} activity`,
-                    path: audit.entity === 'project' ? '/projects' : '/tasks'
+                    path: audit.entity === 'project' ? '/projects' : '/tasks',
                 });
             }
         });
@@ -344,50 +359,50 @@ export function useGlobalSearch(search: string) {
                 category: 'Page',
                 title: 'Dashboard',
                 description: 'View your task and project overview.',
-                path: '/'
+                path: '/',
             },
             {
                 id: 'page-list',
                 category: 'Page',
                 title: 'List',
                 description: 'View and manage tasks in a list.',
-                path: '/tasks'
+                path: '/tasks',
             },
             {
                 id: 'page-board',
                 category: 'Page',
                 title: 'Board',
                 description: 'View tasks using the Kanban board.',
-                path: '/board'
+                path: '/board',
             },
             {
                 id: 'page-calendar',
                 category: 'Page',
                 title: 'Calendar',
                 description: 'View tasks by date.',
-                path: '/calendar'
+                path: '/calendar',
             },
             {
                 id: 'page-timeline',
                 category: 'Page',
                 title: 'Timeline',
                 description: 'View project and task timelines.',
-                path: '/timeline'
+                path: '/timeline',
             },
             {
                 id: 'page-projects',
                 category: 'Page',
                 title: 'Projects',
                 description: 'View and manage your projects.',
-                path: '/projects'
+                path: '/projects',
             },
             {
                 id: 'page-team',
                 category: 'Page',
                 title: 'Team',
                 description: 'View team members.',
-                path: '/team'
-            }
+                path: '/team',
+            },
         ];
 
         // Add matching navigation pages to the same result list.
@@ -404,5 +419,5 @@ export function useGlobalSearch(search: string) {
     const isLoading = authLoading || stateLoading || isSearchDataLoading;
 
     // Return the search results and their loading/error states to the component.
-    return { results, isLoading,  error }
+    return { results, isLoading, error };
 }

@@ -39,8 +39,12 @@ interface FilterBarProps {
 export default function FilterBar(props: FilterBarProps) {
     return (
         <div className="filter-bar" role="group" aria-label="Task filters">
-            <select className="filter-select" aria-label="Filter tasks by status"
-                value={props.status} onChange={(e) => props.onStatusChange(e.target.value)}>
+            <select
+                className="filter-select"
+                aria-label="Filter tasks by status"
+                value={props.status}
+                onChange={(e) => props.onStatusChange(e.target.value)}
+            >
                 <option value="all">All statuses</option>
                 <option value="Backlog">Backlog</option>
                 <option value="To Do">To Do</option>
@@ -48,44 +52,71 @@ export default function FilterBar(props: FilterBarProps) {
                 <option value="In Review">In Review</option>
                 <option value="Done">Done</option>
             </select>
-            <select className="filter-select" aria-label="Filter tasks by priority"
-                value={props.priority} onChange={(e) => props.onPriorityChange(e.target.value)}>
+            <select
+                className="filter-select"
+                aria-label="Filter tasks by priority"
+                value={props.priority}
+                onChange={(e) => props.onPriorityChange(e.target.value)}
+            >
                 <option value="all">All priorities</option>
                 <option value="Low">Low</option>
                 <option value="Medium">Medium</option>
                 <option value="High">High</option>
                 <option value="Urgent">Urgent</option>
             </select>
-            <select className="filter-select" aria-label="Filter tasks by project"
-                value={props.projectId} onChange={(e) => props.onProjectChange(e.target.value)}>
+            <select
+                className="filter-select"
+                aria-label="Filter tasks by project"
+                value={props.projectId}
+                onChange={(e) => props.onProjectChange(e.target.value)}
+            >
                 <option value="all">All projects</option>
                 <option value="no-project">No project</option>
                 {props.projects.map((project) => (
-                    <option key={project.id} value={project.id}>{project.name}</option>
+                    <option key={project.id} value={project.id}>
+                        {project.name}
+                    </option>
                 ))}
             </select>
-            <select className="filter-select" aria-label="Filter tasks by assignee"
-                value={props.assigneeId} onChange={(e) => props.onAssigneeChange(e.target.value)}
-                disabled={props.isLoadingUsers}>
+            <select
+                className="filter-select"
+                aria-label="Filter tasks by assignee"
+                value={props.assigneeId}
+                onChange={(e) => props.onAssigneeChange(e.target.value)}
+                disabled={props.isLoadingUsers}
+            >
                 <option value="all">All assignees</option>
                 <option value="unassigned">Unassigned</option>
                 {props.users.map((user) => (
-                    <option key={user.id} value={user.id}>{user.name}</option>
+                    <option key={user.id} value={user.id}>
+                        {user.name}
+                    </option>
                 ))}
             </select>
-            <select className="filter-select" aria-label="Filter tasks by tag"
-                value={props.tagId} onChange={(e) => props.onTagChange(e.target.value)}>
+            <select
+                className="filter-select"
+                aria-label="Filter tasks by tag"
+                value={props.tagId}
+                onChange={(e) => props.onTagChange(e.target.value)}
+            >
                 {/* An empty value means no tag filter is applied. */}
                 <option value="">All tags</option>
                 {props.isLoadingTags && <option disabled>Loading tags...</option>}
-                {!props.isLoadingTags && props.tagLoadError && <option disabled>Tags unavailable</option>}
+                {!props.isLoadingTags && props.tagLoadError && (
+                    <option disabled>Tags unavailable</option>
+                )}
                 {props.tags.map((tag) => (
-                    <option key={tag.id} value={tag.id}>{tag.name}</option>
+                    <option key={tag.id} value={tag.id}>
+                        {tag.name}
+                    </option>
                 ))}
             </select>
-            <select className="filter-select" aria-label="Filter by due date"
+            <select
+                className="filter-select"
+                aria-label="Filter by due date"
                 value={props.datePreset}
-                onChange={(e) => props.onDatePresetChange(e.target.value as TaskDatePreset)}>
+                onChange={(e) => props.onDatePresetChange(e.target.value as TaskDatePreset)}
+            >
                 <option value="all">Any due date</option>
                 <option value="overdue">Overdue</option>
                 <option value="today">Due today</option>
@@ -96,11 +127,21 @@ export default function FilterBar(props: FilterBarProps) {
             {/* Custom range inputs stay in the same row. */}
             {props.datePreset === 'custom' && (
                 <>
-                    <input type="date" className="filter-date-input" aria-label="Due date from"
-                        value={props.dateFrom} onChange={(e) => props.onDateFromChange(e.target.value)} />
-                    <input type="date" className="filter-date-input" aria-label="Due date to"
-                        value={props.dateTo} min={props.dateFrom || undefined}
-                        onChange={(e) => props.onDateToChange(e.target.value)} />
+                    <input
+                        type="date"
+                        className="filter-date-input"
+                        aria-label="Due date from"
+                        value={props.dateFrom}
+                        onChange={(e) => props.onDateFromChange(e.target.value)}
+                    />
+                    <input
+                        type="date"
+                        className="filter-date-input"
+                        aria-label="Due date to"
+                        value={props.dateTo}
+                        min={props.dateFrom || undefined}
+                        onChange={(e) => props.onDateToChange(e.target.value)}
+                    />
                 </>
             )}
             <GroupBySelect value={props.groupBy} onChange={props.onGroupByChange} />
@@ -108,5 +149,5 @@ export default function FilterBar(props: FilterBarProps) {
                 Clear filters
             </button>
         </div>
-    )
+    );
 }

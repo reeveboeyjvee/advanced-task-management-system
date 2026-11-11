@@ -31,7 +31,7 @@ The initial MVP foundation includes:
 
 The initial foundation is considered established when users can manage projects, sections and tasks, save changes to Supabase, retrieve persisted records and maintain correct relationships between the records after refreshing the application.
 
-Additional features, including tags, advanced search, sorting, dashboard statistics, and automated tests, will be implemented progressively in subsequent stages.
+Additional features beyond the initial MVP, including Calendar, Dashboard, Timeline/Gantt, import and export, notifications, command-palette functionality, and expanded automated test coverage, are implemented progressively in subsequent stages.
 
 ### 2.2 Subsequent Development Stages
 After the MVP is working reliably, additional features will be implemented in stages.
@@ -73,6 +73,18 @@ After the MVP is working reliably, additional features will be implemented in st
 7. Configure initial testing and code-quality tools.
 **Completion criteria:** The application runs locally, routes load correctly, and the project structure supports further development.
 
+**Implementation and Verification:**
+- Initialized the React and TypeScript application using Vite.
+- Configured TypeScript strict checking and React Router.
+- Established the application folder structure for pages, components, API operations, hooks, state, types, logic, utilities, styles, and tests.
+- Configured Git version control and the development workflow.
+- Established the application layout and navigation.
+- Configured the initial testing and code-quality tools.
+
+**Status: Completed**
+
+**Outcome:** The application foundation is established and supports the subsequent feature implementation.
+
 ### Step 2: Establish the Development Conventions
 1. Define naming conventions and component responsibilities.
 2. Decide how API requests, loading states, errors, and notifications will be handled.
@@ -82,6 +94,17 @@ After the MVP is working reliably, additional features will be implemented in st
 6. Configure ESLint for code-quality checks and Prettier for consistent code formatting.
 7. Establish automated testing conventions using Vitest and React Testing Library.
 **Completion criteria:** The project has clear development conventions that can be followed throughout implementation.
+
+**Implementation and Verification:**
+- Established consistent naming conventions and component responsibilities.
+- Separated API operations, shared types, application state, reusable components, hooks, and business logic.
+- Configured environment variables for application and Supabase configuration.
+- Configured ESLint and Prettier.
+- Configured Vitest, jsdom, and React Testing Library for automated component testing.
+
+**Status: Completed**
+
+**Outcome:** Development conventions and code-quality tools are established and used throughout the project.
 
 ## 4. Database Design and Backend Integration
 ### Step 3: Design the Database
@@ -103,6 +126,17 @@ Determine how task deletion, project archiving, dependent tasks, and historical 
 
 **Completion criteria:** The database schema supports the required relationships and has documented rules for important data operations.
 
+**Implementation and Verification:**
+- Designed the Supabase PostgreSQL database with 12 tables for the application's core entities and relationships.
+- Established relationships for users, projects, sections, tasks, tags, assignments, dependencies, comments, saved views, and related records.
+- Configured the required primary keys, foreign keys, constraints, and supporting database structure.
+- Defined data-handling rules for task deletion, project archiving, section deletion, and related records.
+- Documented the important application rules in the existing business-rules document.
+
+**Status: Completed**
+
+**Outcome:** The database structure and documented business rules provide the data foundation used by the application.
+
 ### Step 4: Configure Supabase
 1. Create the Supabase project.
 2. Create and apply database schema migrations.
@@ -118,6 +152,19 @@ Never expose secret or service-role keys in frontend code.
 
 **Completion criteria:** The application can securely access the database, retrieve sample data, create records, and retain data beyond a single browser session.
 
+**Implementation and Verification:**
+- Created and configured the Supabase project and database schema.
+- Configured Row Level Security (RLS) and database access policies.
+- Integrated the Supabase client into the React application using environment variables.
+- Configured Supabase Auth for user registration, login, and logout.
+- Implemented the user profile creation trigger and verified its behavior.
+- Connected application API operations to Supabase for retrieving and managing records.
+- Verified database persistence through application workflows and browser refreshes.
+
+**Status: Completed**
+
+**Outcome:** The application is connected to Supabase, authentication is configured, and the database supports persistent application data.
+
 ## 5. Core Task Management
 ### Step 5: Implement Basic Task Operations
 Begin with the essential task workflow before adding advanced functionality.
@@ -132,6 +179,19 @@ Begin with the essential task workflow before adding advanced functionality.
 Task fields should include a title, description, status, priority, start date, due date, project, section, assignee, and other relevant relationships.
 **Completion criteria:** Users can create, view, edit, duplicate, archive, and delete tasks, with changes persisted correctly.
 
+**Implementation and Verification:**
+- Implemented project creation, editing, archiving, and restoration.
+- Implemented section creation, editing, and deletion within projects.
+- Implemented task creation, viewing, editing, duplication, archiving, restoration, and deletion.
+- Implemented task fields including title, description, status, priority, start date, due date, project, and section.
+- Added task form draft persistence and validation for relevant task fields.
+- Implemented confirmation and undo feedback for supported destructive operations.
+- Verified that project, section, and task changes persist through Supabase and remain available after refreshing the application.
+
+**Status: Completed**
+
+**Outcome:** The core project, section, and task workflow is implemented and connected to persistent database operations.
+
 ### Step 6: Implement Task Validation
 1. Define the required and optional task fields.
 2. Implement reusable TypeScript validation functions for task forms.
@@ -140,6 +200,19 @@ Task fields should include a title, description, status, priority, start date, d
 5. Prevent invalid submissions from reaching the database.
 6. Ensure that important business rules are also enforced where necessary by the backend.
 **Completion criteria:** Invalid task data is rejected with clear feedback, and valid data can be saved successfully.
+
+**Implementation and Verification:**
+- Implemented reusable TypeScript validation functions for task-related business rules.
+- Validated required task information and supported status and priority values.
+- Added date validation, including preventing a due date from preceding the start date.
+- Added validation feedback to relevant forms.
+- Reused validation and business-rule functions in task operations where appropriate.
+- Avoided adding Zod; validation is implemented with TypeScript functions.
+- Verified task form behavior and TypeScript compilation during implementation.
+
+**Status: Completed**
+
+**Outcome:** Task validation is handled through reusable TypeScript logic and form-level feedback.
 
 ### 5.1 First End-to-End Workflow — Completed
 The first end-to-end workflow was implemented to verify that the frontend, application logic, Supabase integration, and database work together correctly.
@@ -176,7 +249,7 @@ The completed workflow covers:
 - Run TypeScript checks using `npx tsc -b`.
 - Inspect browser console errors and resolve a React maximum update depth error caused by repeated state updates in `ListPage.tsx`.
 
-**Outcome:** The initial project, section, and task management workflow is implemented and manually verified. Advanced task management features and additional views remain for subsequent development stages.
+**Outcome:** The initial project, section, and task management workflow was implemented and manually verified. Subsequent development expanded this foundation with additional task-management features and views, as recorded in the later implementation steps.
 
 ### 5.2 Significant Problems and Solutions
 **Issue: React Maximum Update Depth Exceeded**
@@ -210,13 +283,13 @@ The completed workflow covers:
 - Destructive task operations support undo where implemented.
 
 **Current Limitations**
-- Task assignment to users or team members has not yet been implemented.
-- Tags, subtasks, comments, and activity history are pending.
-- Advanced search, sorting, filtering, and saved views are pending.
-- Kanban, Calendar, Dashboard, and Timeline/Gantt views are pending.
-- Task dependencies and dependency-aware deletion are pending.
+- Task assignment, tags, subtasks, comments, and task activity history have been implemented; additional verification and automated test coverage may still be expanded.
+- List View functionality, including search, sorting, filtering, grouping, pagination or efficient rendering, and saved views, has been implemented.
+- The Kanban Board has been implemented and manually verified. Calendar, Dashboard, and Timeline/Gantt views remain pending.
+- Task dependency relationships and dependency-aware status validation have been implemented. Further scheduling-conflict handling and dependency-related edge cases remain subject to verification.
+- Deadline fields, date validation, and recurrence configuration are implemented. Full recurring-task occurrence generation and date-boundary verification remain outstanding.
 - Testing and code-quality tools have been configured, and initial Toast component tests have been implemented.
-- Automated tests for task logic, database integration, other components, and end-to-end workflows are still pending.
+- Automated tests for task logic, database integration, other components, and end-to-end workflows remain to be expanded.
 
 These limitations will be addressed progressively in the subsequent development stages.
 
@@ -232,6 +305,18 @@ These limitations will be addressed progressively in the subsequent development 
 8. Preserve relevant interface state when switching between projects.
 **Completion criteria:** Tasks can be organized and retrieved consistently across projects, sections, and tags.
 
+**Implementation and Verification:**
+- Implemented multiple project management, including project details, colors, dates, archiving, and restoration.
+- Implemented section management within projects, including create, edit, and delete operations.
+- Preserved tasks when their assigned section is deleted.
+- Implemented tag creation and management, including assigning tags to tasks.
+- Added project-level progress information.
+- Verified project and section relationships and persisted changes through the application.
+
+**Status: Completed**
+
+**Outcome:** Projects, sections, and tags provide the organizational structure used by task-related views.
+
 ### Step 8: Implement Task Status, Priority, and Assignment
 1. Support Backlog, To Do, In Progress, In Review, and Done statuses.
 2. Support Low, Medium, High, and Urgent priorities.
@@ -239,6 +324,18 @@ These limitations will be addressed progressively in the subsequent development 
 4. Define valid status transitions and any restrictions.
 5. Ensure status, priority, and assignment changes persist correctly.
 **Completion criteria:** Task attributes can be updated reliably, and invalid transitions are handled appropriately.
+
+**Implementation and Verification:**
+- Implemented the five supported task statuses: Backlog, To Do, In Progress, In Review, and Done.
+- Implemented the four supported priority levels: Low, Medium, High, and Urgent.
+- Implemented task assignment to users.
+- Added status and priority updates through the relevant task interfaces.
+- Implemented dependency-aware status validation so unresolved prerequisite tasks can prevent a task from being marked Done.
+- Verified that supported task attribute changes are persisted and reflected in the application.
+
+**Status: Completed**
+
+**Outcome:** Task status, priority, and assignment information can be managed using shared task data and business rules.
 
 ### Step 9: Implement Subtasks, Comments, and Progress
 1. Allow users to create subtasks and nested checklists.
@@ -248,6 +345,18 @@ These limitations will be addressed progressively in the subsequent development 
 5. Record important task activities, including creation, updates, completion, and deletion where appropriate.
 **Completion criteria:** Subtasks, comments, progress indicators, and activity records reflect the underlying data accurately.
 
+**Implementation and Verification:**
+- Implemented parent-task and subtask relationships.
+- Implemented task checklist items, including creating, editing, toggling, and deleting checklist items.
+- Added task progress calculations based on completed subtasks or checklist items where applicable.
+- Implemented task comments and their related API operations and interface components.
+- Implemented task activity and audit-history functionality.
+- Verified relevant task interactions and TypeScript compilation during implementation.
+
+**Status: Completed**
+
+**Outcome:** Tasks support additional collaboration and progress information through subtasks, checklists, comments, and activity records.
+
 ### Step 10: Implement Deadlines and Recurring Tasks
 1. Identify overdue tasks and tasks approaching their deadlines.
 2. Implement recurring-task rules for daily, weekly, and monthly schedules.
@@ -255,6 +364,21 @@ These limitations will be addressed progressively in the subsequent development 
 4. Handle missing dates, invalid date ranges, month-end schedules, and date boundaries.
 5. Apply consistent date and time handling throughout the application.
 **Completion criteria:** Deadlines, overdue indicators, and recurring schedules behave consistently across relevant views.
+
+**Implementation and Verification:**
+- Implemented task start-date and due-date fields and date-related validation.
+- Added date display and handling in relevant task interfaces.
+- Implemented recurrence selection and reusable recurrence-rule logic.
+- Verified the relevant date and recurrence interfaces during implementation.
+
+**Status: Partially Completed**
+
+**Remaining Work:**
+- Complete and verify recurring-task occurrence generation and its behavior after a task is completed.
+- Verify daily, weekly, monthly, month-end, and date-boundary scenarios.
+- Confirm that recurring task behavior remains consistent across the relevant views.
+
+**Outcome:** Task date handling and recurrence configuration are implemented. Full recurring-task scheduling behavior remains subject to further verification.
 
 ## 7. Multiple Views
 All views must use the same underlying task data and business rules. Changes made in one view must be reflected in the others.
@@ -266,6 +390,20 @@ All views must use the same underlying task data and business rules. Changes mad
 5. Add pagination or another suitable approach for larger task lists.
 **Completion criteria:** Users can find, sort, group, filter, and manage tasks efficiently.
 
+**Implementation and Verification:**
+- Implemented the structured List View with sortable columns.
+- Implemented task search by title and description.
+- Implemented filtering by relevant task attributes, including project, status, priority, assignee, tag, and date.
+- Implemented combined filters and grouping by supported task attributes.
+- Implemented pagination and efficient task-list rendering.
+- Implemented saved views with support for saving filters, sorting, grouping, and layout preferences.
+- Implemented saved-view renaming, editing, and deletion.
+- Verified List View behavior and saved-view persistence through browser interactions and refreshes.
+
+**Status: Completed**
+
+**Outcome:** The List View supports task discovery, organization, and reusable saved configurations.
+
 ### Step 12: Implement Kanban Board
 1. Display tasks in columns based on their status.
 2. Allow users to move tasks between columns using drag and drop.
@@ -273,6 +411,25 @@ All views must use the same underlying task data and business rules. Changes mad
 4. Update relevant views when a task changes.
 5. Handle invalid status transitions and unresolved dependencies.
 **Completion criteria:** Tasks can be managed visually, and status changes remain consistent across the application.
+
+**Implementation and Verification:**
+- Created the Board page and connected it to the application route.
+- Implemented five status-based columns: Backlog, To Do, In Progress, In Review, and Done.
+- Displayed active tasks in their corresponding status columns using the shared Task type and application state.
+- Integrated `@dnd-kit/react` for drag-and-drop interactions.
+- Implemented draggable task cards and valid status-column drop targets.
+- Reused the existing `editTask()` operation to validate and persist task status changes.
+- Reused dependency validation to prevent invalid completion when prerequisite tasks remain unresolved.
+- Updated shared task state after successful status changes.
+- Verified Supabase persistence, failed-update handling, and synchronization with List View.
+- Verified loading, error, empty, and success states.
+- Tested keyboard accessibility, responsive layouts, and light and dark themes.
+- Completed all 20 items in the Kanban implementation checklist.
+- Ran `npx tsc -b`, `npm run build`, and `npm run format:check` successfully.
+
+**Status: Completed**
+
+**Outcome:** The Kanban Board is implemented and manually verified. Task status changes are persisted and synchronized with other relevant views. The production build reports a bundle-size warning for a JavaScript chunk larger than 500 kB; the build itself completes successfully.
 
 ### Step 13: Implement Calendar View
 1. Display tasks according to their due dates.

@@ -15,20 +15,20 @@ export interface SavedViewConfiguration {
         selectedDatePreset: TaskDatePreset;
         dateFrom: string;
         dateTo: string;
-    }
+    };
 
     sorting: {
         sortField: TaskSortField;
         sortDirection: SortDirection;
-    }
+    };
 
     grouping: {
         groupBy: TaskGroupBy;
-    }
+    };
 
     layout: {
         viewType: 'list' | 'board' | 'calendar' | 'timeline';
-    }
+    };
 }
 
 // Represents one saved view from Supabase.

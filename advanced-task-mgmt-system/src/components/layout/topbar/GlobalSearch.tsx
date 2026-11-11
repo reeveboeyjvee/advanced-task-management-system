@@ -25,7 +25,7 @@ function GlobalSearch() {
         'Dependency',
         'Comment',
         'Activity',
-        'Page'
+        'Page',
     ];
 
     // Group matching results according to their category.
@@ -33,10 +33,10 @@ function GlobalSearch() {
         return categories
             .map((category) => ({
                 category,
-                results: results.filter((result) => result.category === category)
+                results: results.filter((result) => result.category === category),
             }))
             .filter((group) => group.results.length > 0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [results]);
 
     // Highlight the matching keyword within a search result.
@@ -45,13 +45,17 @@ function GlobalSearch() {
 
         if (!trimmedKeyword) return text;
 
-        const escapedKeyword = trimmedKeyword.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+        const escapedKeyword = trimmedKeyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
         const parts = text.split(new RegExp(`(${escapedKeyword})`, 'gi'));
 
         return parts.map((part, index) =>
-            part.toLowerCase() === trimmedKeyword.toLowerCase() ? <mark key={index}>{part}</mark> : part
-        )
+            part.toLowerCase() === trimmedKeyword.toLowerCase() ? (
+                <mark key={index}>{part}</mark>
+            ) : (
+                part
+            ),
+        );
     }
 
     // Navigate to the selected result and clear the search input.
@@ -62,8 +66,13 @@ function GlobalSearch() {
 
     return (
         <div className="global-search">
-            <input type="text" placeholder="Search anything..." id="global-search-input"
-                name="global-search-input" value={search} onChange={(e) => setSearch(e.target.value)}
+            <input
+                type="text"
+                placeholder="Search anything..."
+                id="global-search-input"
+                name="global-search-input"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
             />
             {/* Display search results when a keyword is entered. */}
             {search.trim() && (
@@ -77,33 +86,35 @@ function GlobalSearch() {
                             <div key={group.category} className="global-search-group">
                                 {/* Display the category heading. */}
                                 <p className="global-search-category">
-                                    {group.category === 'Activity' ? 'Audit History' : `${group.category}s`}
+                                    {group.category === 'Activity'
+                                        ? 'Audit History'
+                                        : `${group.category}s`}
                                 </p>
                                 {/* Display matching records in this category. */}
                                 {group.results.map((result) => (
-                                    <button key={`${result.category}-${result.id}`} type="button"
+                                    <button
+                                        key={`${result.category}-${result.id}`}
+                                        type="button"
                                         className="global-search-result"
-                                        onClick={() =>
-                                            handleResultClick(result.path)
-                                        }
+                                        onClick={() => handleResultClick(result.path)}
                                     >
                                         <span>{highlightKeyword(result.title, search)}</span>
                                         {result.description && (
-                                            <span>{highlightKeyword(result.description, search)}</span>
+                                            <span>
+                                                {highlightKeyword(result.description, search)}
+                                            </span>
                                         )}
                                     </button>
                                 ))}
                             </div>
                         ))
                     ) : (
-                        <p className="global-search-empty">
-                            No matching results found.
-                        </p>
+                        <p className="global-search-empty">No matching results found.</p>
                     )}
                 </div>
             )}
         </div>
-    )
+    );
 }
 
-export default GlobalSearch
+export default GlobalSearch;

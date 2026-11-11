@@ -25,7 +25,10 @@ function Sidebar({ projects, isLoading }: SidebarProps) {
             <div className="sidebar-brand">
                 {!isCollapsed && <h2>📋 TaskHub</h2>}
 
-                <button type="button" className="sidebar-toggle" onClick={toggleSidebar}
+                <button
+                    type="button"
+                    className="sidebar-toggle"
+                    onClick={toggleSidebar}
                     aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
                     title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
                 >
@@ -39,7 +42,7 @@ function Sidebar({ projects, isLoading }: SidebarProps) {
             {/* Passes the collapsed state to the navigation component */}
             <NavLinks isCollapsed={isCollapsed} />
         </aside>
-    )
+    );
 }
 
-export default Sidebar
+export default Sidebar;

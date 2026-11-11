@@ -46,7 +46,7 @@ export async function addAuditLog(input: CreateAuditInput): Promise<Audit> {
             entity: input.entity,
             entity_id: input.entityId,
             action: input.action,
-            changes: input.changes ?? null
+            changes: input.changes ?? null,
         })
         .select()
         .single();

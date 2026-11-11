@@ -47,6 +47,32 @@ main {
     padding: 24px;
 }
 
+/* ==============================
+   SHARED PAGE TITLE
+   One h1 style for every page (Dashboard, Projects, Tasks, Board, ...).
+   Because it targets the h1 inside .page-area, it works no matter which
+   wrapper class a page uses. Do not restyle h1 in page-specific CSS.
+================================ */
+.page-area h1 {
+    margin: 0 0 8px;
+    color: var(--text-primary);
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+/* Subtitle directly under the title (e.g. "View and manage your tasks.") */
+.page-area h1 + p {
+    margin: 0;
+    color: var(--text-secondary);
+}
+
+/* A title with no subtitle gets the same gap below it that a title + subtitle
+   header gets, so the content always starts at the same height. */
+.page-area h1:not(:has(+ p)) {
+    margin-bottom: 24px;
+}
+
 .counter {
     font-size: 16px;
     padding: 5px 10px;
@@ -279,10 +305,6 @@ body,
     align-items: center;
     gap: 16px;
     margin-bottom: 24px;
-}
-
-.project-page-header h1 {
-    margin: 0 0 8px;
 }
 
 .project-page-header p {
@@ -573,27 +595,31 @@ body,
 /* Page heading and Create Task button */
 /* Stacked layout: title, subtitle, full-width search, then saved views + controls. */
 .list-page-header {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 16px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+    row-gap: 16px;
+    align-items: start;
     margin-bottom: 24px;
 }
 
-.list-page-heading h1 {
-    margin: 0 0 8px;
+/* Everything in the header takes the full width by default (left column spans both) */
+.list-page-header > * {
+    grid-column: 1 / -1;
 }
 
-.list-page-heading p {
-    margin: 0;
+/* Title block stays on the left of row 1 */
+.list-page-header > .list-page-heading {
+    grid-column: 1;
+    grid-row: 1;
 }
 
-.list-page-header h1 {
-    margin: 0 0 8px;
-}
-
-.list-page-header p {
-    color: var(--text-secondary);
+/* The 3 controls go to the top right of row 1, side by side */
+.list-page-header > .task-list-controls {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    flex-wrap: nowrap;
 }
 
 .task-search-bar {
@@ -607,7 +633,9 @@ body,
     border: 1px solid var(--border-color);
     border-radius: 12px;
     background-color: var(--surface-bg);
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
 }
 
 .task-search-bar:focus-within {
@@ -1679,8 +1707,7 @@ body,
         margin-bottom: 20px;
     }
 
-    .list-page-header h1,
-    .project-page-header h1 {
+    .page-area h1 {
         font-size: clamp(1.5rem, 7vw, 2rem);
         overflow-wrap: anywhere;
     }
@@ -1771,9 +1798,7 @@ body,
 }
 
 /* Display both deadline cards side by side. */
-.dashboard-page-title {
-    margin: 0 0 12px;
-}
+/* .dashboard-page-title is styled by the shared .page-area h1 rule. */
 
 .dashboard-deadline-grid {
     display: grid;
@@ -2443,7 +2468,9 @@ body,
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
-    transition: background-color 0.2s, border-color 0.2s;
+    transition:
+        background-color 0.2s,
+        border-color 0.2s;
 }
 
 .saved-views-toggle {
@@ -2736,7 +2763,9 @@ body,
     color: var(--text-primary);
     font-size: 15px;
     cursor: pointer;
-    transition: border-color 0.2s, background-color 0.2s;
+    transition:
+        border-color 0.2s,
+        background-color 0.2s;
 }
 
 .filter-select {
@@ -2750,7 +2779,9 @@ body,
     background-position:
         calc(100% - 19px) 19px,
         calc(100% - 14px) 19px;
-    background-size: 5px 5px, 5px 5px;
+    background-size:
+        5px 5px,
+        5px 5px;
     background-repeat: no-repeat;
 }
 
@@ -2916,7 +2947,9 @@ body,
     font-size: 15px;
     white-space: nowrap;
     cursor: pointer;
-    transition: background-color 0.2s ease, border-color 0.2s ease;
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease;
 }
 
 .task-pagination button:hover:not(:disabled) {
@@ -3051,5 +3084,179 @@ body,
     .task-pagination button {
         padding: 0 8px;
         font-size: 13px;
+    }
+}
+
+@media (max-width: 1024px) {
+    .list-page-header > .task-list-controls {
+        grid-column: 1 / -1;
+        grid-row: auto;
+        justify-self: stretch;
+        flex-wrap: wrap;
+    }
+}
+
+/* ==============================================================
+   RESPONSIVE LAYER
+   Three layouts used across the whole app:
+     Desktop      : 1025px and up
+     Tablet       : 641px to 1024px
+     Mobile       : 640px and below   (extra-small phones: 380px and below)
+   This block comes last so it wins over the older, scattered
+   breakpoints above. Change breakpoints here first.
+================================================================ */
+
+/* ---------- All sizes ---------- */
+
+/* Never let the page scroll sideways; wide tables scroll inside their own box. */
+html,
+body {
+    overflow-x: hidden;
+}
+
+img,
+svg,
+video {
+    max-width: 100%;
+}
+
+/* ---------- Desktop (1025px and up) ---------- */
+@media (min-width: 1025px) {
+    /* Keep content readable on very wide monitors. */
+    main.page-area {
+        width: 100%;
+        max-width: 1600px;
+        margin-inline: auto;
+        padding: 28px 32px;
+    }
+}
+
+/* ---------- Tablet (641px to 1024px) ---------- */
+@media (max-width: 1024px) {
+    main.page-area {
+        padding: 20px;
+    }
+
+    /* Title block, search and saved views use the full width. */
+    .task-search-bar {
+        max-width: none;
+    }
+
+    /* Filters wrap into an even grid instead of a long sideways scroll. */
+    .filter-bar {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+        gap: 8px;
+        overflow: visible;
+    }
+
+    .filter-bar > * {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .filter-clear-button {
+        grid-column: auto;
+    }
+
+    /* Project cards: two columns on tablets. */
+    .project-list {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    }
+
+    /* Dialogs never touch the screen edges. */
+    .task-dialog,
+    .project-form-dialog,
+    .save-view-dialog {
+        width: min(600px, calc(100% - 32px));
+    }
+}
+
+/* ---------- Mobile (640px and below) ---------- */
+@media (max-width: 640px) {
+    main.page-area {
+        padding: 16px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* 16px text stops iPhones zooming in when a field is tapped. */
+    input,
+    select,
+    textarea {
+        font-size: 16px;
+    }
+
+    /* Header controls: two equal buttons per row, full width. */
+    .task-list-controls {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+        gap: 8px;
+    }
+
+    .task-list-controls > select {
+        grid-column: 1 / -1;
+        width: 100%;
+    }
+
+    .task-list-controls > button {
+        width: 100%;
+    }
+
+    /* Saved views buttons fill the row. */
+    .saved-views-toolbar > * {
+        width: 100%;
+    }
+
+    /* Filters: two columns. */
+    .filter-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .filter-clear-button {
+        grid-column: 1 / -1;
+    }
+
+    /* Dashboard and project cards: one column. */
+    .dashboard-deadline-grid,
+    .project-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* Dialogs become almost full screen. */
+    .task-dialog,
+    .project-form-dialog,
+    .save-view-dialog {
+        width: calc(100% - 16px);
+        max-height: calc(100dvh - 16px);
+    }
+
+    .tag-select-controls {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* ---------- Extra-small phones (380px and below) ---------- */
+@media (max-width: 380px) {
+    main.page-area {
+        padding: 12px 10px calc(12px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .filter-bar {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .task-list-controls {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* ---------- Touch screens: easier-to-tap controls ---------- */
+@media (pointer: coarse) {
+    button,
+    select,
+    .filter-select,
+    .filter-date-input,
+    .task-list-table td button {
+        min-height: 44px;
     }
 }

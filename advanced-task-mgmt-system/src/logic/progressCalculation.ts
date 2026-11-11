@@ -18,16 +18,16 @@ export function getProjectProgress(tasks: Task[], projectId: string): ProjectPro
             task.project_id === projectId &&
             task.parent_task_id === null &&
             task.archived_at === null &&
-            task.deleted_at === null
+            task.deleted_at === null,
     );
 
     // Count tasks whose status is Done.
     const completedTasks = projectTasks.filter((task) => task.status === 'Done').length;
 
     // Avoid dividing by zero when a project has no active tasks.
-    const percentage = projectTasks.length === 0 ? 0 : 
-    Math.round((completedTasks / projectTasks.length) * 100);
+    const percentage =
+        projectTasks.length === 0 ? 0 : Math.round((completedTasks / projectTasks.length) * 100);
 
     // Return all three values so the UI can display useful progress information.
-    return { totalTasks: projectTasks.length, completedTasks, percentage }
+    return { totalTasks: projectTasks.length, completedTasks, percentage };
 }

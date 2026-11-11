@@ -25,5 +25,5 @@ export default function TaskSearchBar({ value, onChange }: TaskSearchBarProps) {
                 }}
             />
         </div>
-    )
+    );
 }

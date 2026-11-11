@@ -1,10 +1,5 @@
 function TaskActionsMenu() {
-
-    return (
-        <div>
-            
-        </div>
-    )
+    return <div></div>;
 }
 
-export default TaskActionsMenu
+export default TaskActionsMenu;

@@ -7,14 +7,20 @@ import type { AuditChange } from '../types/audit';
 // Pick selects only the specified fields from your existing `Project` interface.
 // When creating a project, the database generates its ID automatically, where users aren't required to provide
 // it.
-export type CreateProjectInput = Pick<Project, 'name' | 'description' | 'color' | 'start_date' | 'end_date'>;
+export type CreateProjectInput = Pick<
+    Project,
+    'name' | 'description' | 'color' | 'start_date' | 'end_date'
+>;
 
 // Fields that can be changed when updating a project.
 // Partial makes the selected fields optional.
 export type UpdateProjectInput = Partial<CreateProjectInput>;
 
 // Identify which project fields have changed.
-function getProjectChanges(previous: Project, updates: UpdateProjectInput): Record<string, AuditChange> | null {
+function getProjectChanges(
+    previous: Project,
+    updates: UpdateProjectInput,
+): Record<string, AuditChange> | null {
     const changes: Record<string, AuditChange> = {};
 
     for (const [key, newValue] of Object.entries(updates)) {
@@ -23,7 +29,7 @@ function getProjectChanges(previous: Project, updates: UpdateProjectInput): Reco
         if (oldValue !== newValue) {
             changes[key] = {
                 old: oldValue,
-                new: newValue
+                new: newValue,
             };
         }
     }
@@ -33,11 +39,7 @@ function getProjectChanges(previous: Project, updates: UpdateProjectInput): Reco
 
 // Create a project and record its creation.
 export async function createProject(project: CreateProjectInput): Promise<Project> {
-    const { data, error } = await supabase
-        .from('projects')
-        .insert(project)
-        .select('*')
-        .single();
+    const { data, error } = await supabase.from('projects').insert(project).select('*').single();
 
     if (error) throw error;
 
@@ -46,14 +48,17 @@ export async function createProject(project: CreateProjectInput): Promise<Projec
     await addAuditLog({
         entity: 'project',
         entityId: createdProject.id,
-        action: 'created'
+        action: 'created',
     });
 
     return createdProject;
 }
 
 // Update a project and record its changed fields.
-export async function updateProject(projectId: string, updates: UpdateProjectInput): Promise<Project> {
+export async function updateProject(
+    projectId: string,
+    updates: UpdateProjectInput,
+): Promise<Project> {
     // Retrieve the original project before updating.
     const { data: previousData, error: previousError } = await supabase
         .from('projects')
@@ -85,7 +90,7 @@ export async function updateProject(projectId: string, updates: UpdateProjectInp
             entity: 'project',
             entityId: projectId,
             action: 'updated',
-            changes
+            changes,
         });
     }
 
@@ -109,7 +114,7 @@ export async function archiveProject(projectId: string): Promise<Project> {
     await addAuditLog({
         entity: 'project',
         entityId: projectId,
-        action: 'archived'
+        action: 'archived',
     });
 
     return archivedProject;
@@ -132,7 +137,7 @@ export async function restoreProject(projectId: string): Promise<Project> {
     await addAuditLog({
         entity: 'project',
         entityId: projectId,
-        action: 'restored'
+        action: 'restored',
     });
 
     return restoredProject;

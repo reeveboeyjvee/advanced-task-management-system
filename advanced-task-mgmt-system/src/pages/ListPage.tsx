@@ -12,8 +12,13 @@ import { getTaskDependencies } from '../api/taskDependencyApi';
 import type { Tag } from '../types/tag';
 import { sortTasks, type TaskSortField, type SortDirection } from '../logic/taskSorting';
 import { groupTasks, type TaskGroupBy } from '../logic/taskGrouping';
-import { getSavedViews, createSavedView, renameSavedView,
-    updateSavedViewConfiguration, deleteSavedView } from '../api/savedViewApi';
+import {
+    getSavedViews,
+    createSavedView,
+    renameSavedView,
+    updateSavedViewConfiguration,
+    deleteSavedView,
+} from '../api/savedViewApi';
 import type { SavedView, SavedViewConfiguration } from '../types/savedView';
 import SavedViewsMenu from '../features/list/SavedViewsMenu';
 import SaveViewDialog from '../features/list/SaveViewDialog';
@@ -39,7 +44,7 @@ const LAYOUT_ROUTES: Record<SavedLayout, string> = {
     list: '/tasks',
     board: '/board',
     calendar: '/calendar',
-    timeline: '/timeline'
+    timeline: '/timeline',
 };
 
 // Type of the changes accepted by the bulk update function.
@@ -83,7 +88,10 @@ export default function ListPage() {
     // refs are also used to position it and detect clicks outside either element.
     const [taskPendingDelete, setTaskPendingDelete] = useState<string | null>(null);
     const [bulkDeleteMenuOpen, setBulkDeleteMenuOpen] = useState(false);
-    const [deleteMenuPosition, setDeleteMenuPosition] = useState<{ top: number; left: number; } | null>(null);
+    const [deleteMenuPosition, setDeleteMenuPosition] = useState<{
+        top: number;
+        left: number;
+    } | null>(null);
     const deleteTriggerRef = useRef<HTMLButtonElement | null>(null);
     const bulkDeleteTriggerRef = useRef<HTMLButtonElement | null>(null);
     const deleteMenuRef = useRef<HTMLDivElement | null>(null);
@@ -137,28 +145,22 @@ export default function ListPage() {
 
     const sectionNames = useMemo(
         () => new Map(sections.map((section) => [section.id, section.name])),
-        [sections]
+        [sections],
     );
 
     const sectionPositions = useMemo(
         () => new Map(sections.map((section) => [section.id, section.position])),
-        [sections]
+        [sections],
     );
 
     const projectNames = useMemo(
         () => new Map(projects.map((project) => [project.id, project.name])),
-        [projects]
+        [projects],
     );
 
-    const userNames = useMemo(
-        () => new Map(users.map((user) => [user.id, user.name])),
-        [users]
-    );
+    const userNames = useMemo(() => new Map(users.map((user) => [user.id, user.name])), [users]);
 
-    const tagsById = useMemo(
-        () => new Map(tags.map((tag) => [tag.id, tag])),
-        [tags]
-    );
+    const tagsById = useMemo(() => new Map(tags.map((tag) => [tag.id, tag])), [tags]);
 
     // Group assigned tags by task so each row can find its tags quickly.
     const taskTagsByTaskId = useMemo(() => {
@@ -185,7 +187,7 @@ export default function ListPage() {
                     const requiredTask = tasksById.get(dependency.depends_on_task_id);
                     return !requiredTask || requiredTask.status !== 'Done';
                 })
-                .map((dependency) => dependency.task_id)
+                .map((dependency) => dependency.task_id),
         );
     }, [taskDependencies, tasks]);
 
@@ -198,7 +200,7 @@ export default function ListPage() {
             (task) =>
                 task.parent_task_id === null &&
                 task.archived_at === null &&
-                (!projectId || task.project_id === projectId)
+                (!projectId || task.project_id === projectId),
         );
     }, [tasks, projectId]);
 
@@ -207,7 +209,7 @@ export default function ListPage() {
             (task) =>
                 task.parent_task_id === null &&
                 task.archived_at !== null &&
-                (!projectId || task.project_id === projectId)
+                (!projectId || task.project_id === projectId),
         );
     }, [tasks, projectId]);
 
@@ -218,26 +220,39 @@ export default function ListPage() {
         return filterTasks(currentTasks, {
             search: searchText,
             projectId: selectedProjectId,
-            status: selectedStatus === 'all' ? 'all' : selectedStatus as TaskStatus,
-            priority: selectedPriority === 'all' ? 'all' : selectedPriority as TaskPriority,
+            status: selectedStatus === 'all' ? 'all' : (selectedStatus as TaskStatus),
+            priority: selectedPriority === 'all' ? 'all' : (selectedPriority as TaskPriority),
             assigneeId: selectedAssigneeId,
             dateField: selectedDateField,
             datePreset: selectedDatePreset,
             dateFrom,
             dateTo,
             tagId: selectedTagId || 'all',
-            tagAssignments: taskTagAssignments
+            tagAssignments: taskTagAssignments,
         });
-    }, [activeTasks, archivedTasks, showArchivedTasks, searchText, selectedProjectId, selectedStatus,
-        selectedPriority, selectedAssigneeId, selectedDateField, selectedDatePreset, dateFrom, dateTo,
-        selectedTagId, taskTagAssignments]);
+    }, [
+        activeTasks,
+        archivedTasks,
+        showArchivedTasks,
+        searchText,
+        selectedProjectId,
+        selectedStatus,
+        selectedPriority,
+        selectedAssigneeId,
+        selectedDateField,
+        selectedDatePreset,
+        dateFrom,
+        dateTo,
+        selectedTagId,
+        taskTagAssignments,
+    ]);
 
     const sortedTasks = useMemo(() => {
         return sortTasks(filteredTasks, {
             field: sortField,
             direction: sortDirection,
             projectNames,
-            userNames
+            userNames,
         });
     }, [filteredTasks, sortField, sortDirection, projectNames, userNames]);
 
@@ -254,14 +269,14 @@ export default function ListPage() {
             sectionNames,
             sectionPositions,
             projectNames,
-            userNames
+            userNames,
         });
     }, [paginatedTasks, groupBy, sectionNames, sectionPositions, projectNames, userNames]);
 
     // Selected tasks that are currently visible after filtering.
     const selectedActiveTasks = useMemo(
         () => filteredTasks.filter((task) => selectedTaskIds.has(task.id)),
-        [filteredTasks, selectedTaskIds]
+        [filteredTasks, selectedTaskIds],
     );
 
     const areAllActiveTasksSelected =
@@ -283,9 +298,10 @@ export default function ListPage() {
         const selectedIds = new Set(selectedActiveTasks.map((task) => task.id));
 
         const dependentTaskIds = taskDependencies
-            .filter((dependency) =>
-                selectedIds.has(dependency.depends_on_task_id) &&
-                !selectedIds.has(dependency.task_id)
+            .filter(
+                (dependency) =>
+                    selectedIds.has(dependency.depends_on_task_id) &&
+                    !selectedIds.has(dependency.task_id),
             )
             .map((dependency) => dependency.task_id);
 
@@ -300,9 +316,23 @@ export default function ListPage() {
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setCurrentPage(1);
-    }, [searchText, selectedProjectId, selectedStatus, selectedPriority, selectedAssigneeId, selectedTagId,
-        selectedDateField, selectedDatePreset, dateFrom, dateTo, sortField, sortDirection, groupBy,
-        showArchivedTasks, projectId]);
+    }, [
+        searchText,
+        selectedProjectId,
+        selectedStatus,
+        selectedPriority,
+        selectedAssigneeId,
+        selectedTagId,
+        selectedDateField,
+        selectedDatePreset,
+        dateFrom,
+        dateTo,
+        sortField,
+        sortDirection,
+        groupBy,
+        showArchivedTasks,
+        projectId,
+    ]);
 
     // Keep the current page within the available page range.
     useEffect(() => {
@@ -458,7 +488,9 @@ export default function ListPage() {
     }
 
     function updateDeleteMenuPosition() {
-        const trigger = bulkDeleteMenuOpen ? bulkDeleteTriggerRef.current : deleteTriggerRef.current;
+        const trigger = bulkDeleteMenuOpen
+            ? bulkDeleteTriggerRef.current
+            : deleteTriggerRef.current;
         if (!trigger) return;
 
         // Measure in viewport coordinates because the menu is rendered in a portal
@@ -470,7 +502,7 @@ export default function ListPage() {
         const edgePadding = 8;
         const left = Math.max(
             edgePadding,
-            Math.min(triggerRect.right - menuWidth, window.innerWidth - menuWidth - edgePadding)
+            Math.min(triggerRect.right - menuWidth, window.innerWidth - menuWidth - edgePadding),
         );
         const belowTop = triggerRect.bottom + gap;
         // Prefer opening below the button, but flip above it when there is not enough room.
@@ -488,8 +520,11 @@ export default function ListPage() {
         // Close the menu if a click happens outside both the menu and its triggers.
         function handleOutsideClick(e: MouseEvent) {
             const target = e.target;
-            if (target instanceof Node && !deleteMenuRef.current?.contains(target) &&
-                !deleteTriggerRef.current?.contains(target) && !bulkDeleteTriggerRef.current?.contains(target)
+            if (
+                target instanceof Node &&
+                !deleteMenuRef.current?.contains(target) &&
+                !deleteTriggerRef.current?.contains(target) &&
+                !bulkDeleteTriggerRef.current?.contains(target)
             ) {
                 closeDeleteMenus();
             }
@@ -586,7 +621,7 @@ export default function ListPage() {
     }
 
     function handleSortDirection() {
-        setSortDirection((previousDirection) => previousDirection === 'asc' ? 'desc' : 'asc');
+        setSortDirection((previousDirection) => (previousDirection === 'asc' ? 'desc' : 'asc'));
     }
 
     // Reset all search and filter selections to their default values.
@@ -726,7 +761,10 @@ export default function ListPage() {
 
     // Save an inline change immediately and block a second update to the same task
     // while the first request is still in flight.
-    async function saveInlineChange(task: Task, changes: { priority?: TaskPriority; status?: TaskStatus }) {
+    async function saveInlineChange(
+        task: Task,
+        changes: { priority?: TaskPriority; status?: TaskStatus },
+    ) {
         if (savingTaskIds.has(task.id)) return;
         setSavingTaskIds((previous) => new Set(previous).add(task.id));
         try {
@@ -757,7 +795,9 @@ export default function ListPage() {
     // -----------------------------------------------------------------------
 
     // Build the saved view configuration from the current ListPage settings.
-    function getCurrentViewConfiguration(layout: SavedLayout = selectedLayout): SavedViewConfiguration {
+    function getCurrentViewConfiguration(
+        layout: SavedLayout = selectedLayout,
+    ): SavedViewConfiguration {
         return {
             filters: {
                 searchText,
@@ -769,32 +809,33 @@ export default function ListPage() {
                 selectedDateField,
                 selectedDatePreset,
                 dateFrom,
-                dateTo
+                dateTo,
             },
             sorting: {
                 sortField,
-                sortDirection
+                sortDirection,
             },
             grouping: {
-                groupBy
+                groupBy,
             },
             layout: {
-                viewType: layout
-            }
-        }
+                viewType: layout,
+            },
+        };
     }
 
     // Save a new view with its complete configuration.
     async function handleSaveView(name: string, configuration: SavedViewConfiguration) {
         try {
             const newView = await createSavedView({
-                project_id: configuration.filters.selectedProjectId === 'all' ||
+                project_id:
+                    configuration.filters.selectedProjectId === 'all' ||
                     configuration.filters.selectedProjectId === 'no-project'
-                    ? null
-                    : configuration.filters.selectedProjectId,
+                        ? null
+                        : configuration.filters.selectedProjectId,
                 name,
                 view_type: configuration.layout.viewType,
-                configuration
+                configuration,
             });
 
             setSavedViews((previousViews) => [newView, ...previousViews]);
@@ -815,7 +856,7 @@ export default function ListPage() {
             const updatedView = await renameSavedView(viewToRename.id, name);
 
             setSavedViews((previousViews) =>
-                previousViews.map((view) => view.id === updatedView.id ? updatedView : view)
+                previousViews.map((view) => (view.id === updatedView.id ? updatedView : view)),
             );
 
             setViewToRename(null);
@@ -867,7 +908,7 @@ export default function ListPage() {
 
             // Update the saved views list with the latest database record.
             setSavedViews((previousViews) =>
-                previousViews.map((view) => view.id === updatedView.id ? updatedView : view)
+                previousViews.map((view) => (view.id === updatedView.id ? updatedView : view)),
             );
 
             // Apply the updated settings and navigate to the selected layout.
@@ -885,7 +926,7 @@ export default function ListPage() {
             await deleteSavedView(view.id);
 
             setSavedViews((previousViews) =>
-                previousViews.filter((savedView) => savedView.id !== view.id)
+                previousViews.filter((savedView) => savedView.id !== view.id),
             );
 
             if (viewToEdit?.id === view.id) {
@@ -917,7 +958,9 @@ export default function ListPage() {
                 <div className="list-page-heading">
                     <h1>{projectId ? `Task: ${projectNames.get(projectId)}` : 'Tasks'}</h1>
                     <p>
-                        {projectId ? 'View and manage tasks in this project.' : 'View and manage your tasks.'}
+                        {projectId
+                            ? 'View and manage tasks in this project.'
+                            : 'View and manage your tasks.'}
                     </p>
                 </div>
 
@@ -930,32 +973,51 @@ export default function ListPage() {
                         <p>Loading saved views...</p>
                     ) : (
                         <div>
-                            <SavedViewsMenu savedViews={savedViews} onSelectView={handleSelectSavedView}
+                            <SavedViewsMenu
+                                savedViews={savedViews}
+                                onSelectView={handleSelectSavedView}
                                 onOpenSaveDialog={() => setIsSaveViewDialogOpen(true)}
-                                onRenameView={handleRenameView} onEditView={handleEditSavedView}
-                                onDeleteView={handleDeleteSavedView} 
+                                onRenameView={handleRenameView}
+                                onEditView={handleEditSavedView}
+                                onDeleteView={handleDeleteSavedView}
                             />
                         </div>
                     )}
                 </div>
 
-                <SaveViewDialog isOpen={isSaveViewDialogOpen} onClose={() => setIsSaveViewDialogOpen(false)}
-                    onSave={handleSaveView} initialConfiguration={getCurrentViewConfiguration(selectedLayout)}
-                    projects={projects} users={users} tags={tags}
+                <SaveViewDialog
+                    isOpen={isSaveViewDialogOpen}
+                    onClose={() => setIsSaveViewDialogOpen(false)}
+                    onSave={handleSaveView}
+                    initialConfiguration={getCurrentViewConfiguration(selectedLayout)}
+                    projects={projects}
+                    users={users}
+                    tags={tags}
                 />
-                <RenameViewDialog isOpen={viewToRename !== null} initialName={viewToRename?.name ?? ''}
-                    onClose={() => setViewToRename(null)} onRename={handleSaveRename}
+                <RenameViewDialog
+                    isOpen={viewToRename !== null}
+                    initialName={viewToRename?.name ?? ''}
+                    onClose={() => setViewToRename(null)}
+                    onRename={handleSaveRename}
                 />
-                <EditViewDialog isOpen={viewToEdit !== null} view={viewToEdit}
-                    onClose={() => setViewToEdit(null)} onUpdate={handleUpdateSavedView} projects={projects}
-                    users={users} tags={tags}
+                <EditViewDialog
+                    isOpen={viewToEdit !== null}
+                    view={viewToEdit}
+                    onClose={() => setViewToEdit(null)}
+                    onUpdate={handleUpdateSavedView}
+                    projects={projects}
+                    users={users}
+                    tags={tags}
                 />
 
                 {/* Sorting and the Active/Archived switch. Search sits under the title
                     and the filter dropdowns live in FilterBar below the header. */}
                 <div className="task-list-controls">
-                    <select aria-label="Sort tasks by" value={sortField}
-                        onChange={(e) => handleSort(e.target.value as TaskSortField)}>
+                    <select
+                        aria-label="Sort tasks by"
+                        value={sortField}
+                        onChange={(e) => handleSort(e.target.value as TaskSortField)}
+                    >
                         <option value="title">Task Title</option>
                         <option value="project">Project</option>
                         <option value="priority">Priority</option>
@@ -967,10 +1029,9 @@ export default function ListPage() {
                     <button
                         type="button"
                         onClick={handleSortDirection}
-                        aria-label={
-                            `Change sorting direction. Currently ${sortDirection === 'asc' ? 'ascending'
-                            : 'descending'}`
-                        }
+                        aria-label={`Change sorting direction. Currently ${
+                            sortDirection === 'asc' ? 'ascending' : 'descending'
+                        }`}
                     >
                         {sortDirection === 'asc' ? '↑ Ascending' : '↓ Descending'}
                     </button>
@@ -997,18 +1058,30 @@ export default function ListPage() {
             {/* The filter bar stays outside the empty check so users can still clear
                 filters when no tasks match. */}
             <FilterBar
-                status={selectedStatus} onStatusChange={setSelectedStatus}
-                priority={selectedPriority} onPriorityChange={setSelectedPriority}
-                projectId={selectedProjectId} onProjectChange={setSelectedProjectId}
+                status={selectedStatus}
+                onStatusChange={setSelectedStatus}
+                priority={selectedPriority}
+                onPriorityChange={setSelectedPriority}
+                projectId={selectedProjectId}
+                onProjectChange={setSelectedProjectId}
                 projects={projects}
-                assigneeId={selectedAssigneeId} onAssigneeChange={setSelectedAssigneeId}
-                users={users} isLoadingUsers={isLoadingUsers}
-                tagId={selectedTagId} onTagChange={setSelectedTagId}
-                tags={tags} isLoadingTags={isLoadingTags} tagLoadError={tagLoadError}
-                datePreset={selectedDatePreset} onDatePresetChange={setSelectedDatePreset}
-                dateFrom={dateFrom} onDateFromChange={setDateFrom}
-                dateTo={dateTo} onDateToChange={setDateTo}
-                groupBy={groupBy} onGroupByChange={setGroupBy}
+                assigneeId={selectedAssigneeId}
+                onAssigneeChange={setSelectedAssigneeId}
+                users={users}
+                isLoadingUsers={isLoadingUsers}
+                tagId={selectedTagId}
+                onTagChange={setSelectedTagId}
+                tags={tags}
+                isLoadingTags={isLoadingTags}
+                tagLoadError={tagLoadError}
+                datePreset={selectedDatePreset}
+                onDatePresetChange={setSelectedDatePreset}
+                dateFrom={dateFrom}
+                onDateFromChange={setDateFrom}
+                dateTo={dateTo}
+                onDateToChange={setDateTo}
+                groupBy={groupBy}
+                onGroupByChange={setGroupBy}
                 onClear={handleClearFilters}
             />
 
@@ -1022,7 +1095,9 @@ export default function ListPage() {
                     {selectedTaskIds.size > 0 && (
                         <BulkActionBar
                             selectedCount={selectedActiveTasks.length}
-                            users={users} isLoadingUsers={isLoadingUsers} userLoadError={userLoadError}
+                            users={users}
+                            isLoadingUsers={isLoadingUsers}
+                            userLoadError={userLoadError}
                             onPriorityChange={handleBulkPriorityChange}
                             onStatusChange={handleBulkStatusChange}
                             onAssigneeChange={handleBulkAssigneeChange}
@@ -1035,8 +1110,11 @@ export default function ListPage() {
                     {/* Allow users to select all active tasks currently visible in this list. */}
                     {!showArchivedTasks && (
                         <div>
-                            <input type="checkbox" checked={areAllActiveTasksSelected}
-                                onChange={handleSelectAllTasks} aria-label="Select all active tasks"
+                            <input
+                                type="checkbox"
+                                checked={areAllActiveTasksSelected}
+                                onChange={handleSelectAllTasks}
+                                aria-label="Select all active tasks"
                             />{' '}
                             <span>Select all active tasks</span>
                         </div>
@@ -1050,9 +1128,12 @@ export default function ListPage() {
                             <TaskSectionScroller key={group.key}>
                                 <section className="task-section-group">
                                     <div className="task-section-content">
-                                        <GroupHeader label={group.label} taskCount={group.tasks.length}
+                                        <GroupHeader
+                                            label={group.label}
+                                            taskCount={group.tasks.length}
                                             isCollapsed={isCollapsed}
-                                            onToggle={() => handleGroupToggle(group.key)} />
+                                            onToggle={() => handleGroupToggle(group.key)}
+                                        />
                                         {!isCollapsed && (
                                             <TaskTable
                                                 tasks={group.tasks}
@@ -1066,9 +1147,12 @@ export default function ListPage() {
                                                 blockedTaskIds={blockedTaskIds}
                                                 isLoadingUsers={isLoadingUsers}
                                                 userLoadError={userLoadError}
-                                                areTagsLoading={isLoadingTags || isLoadingTaskTagAssignments}
-                                                areTagsUnavailable={Boolean(tagLoadError 
-                                                    || taskTagAssignmentsError)}
+                                                areTagsLoading={
+                                                    isLoadingTags || isLoadingTaskTagAssignments
+                                                }
+                                                areTagsUnavailable={Boolean(
+                                                    tagLoadError || taskTagAssignmentsError,
+                                                )}
                                                 savingTaskIds={savingTaskIds}
                                                 pendingDeleteTaskId={taskPendingDelete}
                                                 onPriorityChange={handlePriorityChange}
@@ -1086,16 +1170,24 @@ export default function ListPage() {
                         );
                     })}
 
-                    <Pagination currentPage={currentPage} totalPages={totalPages}
+                    <Pagination
+                        currentPage={currentPage}
+                        totalPages={totalPages}
                         totalTasks={filteredTasks.length}
-                        tasksPerPage={tasksPerPage} onPageChange={setCurrentPage}
-                        onPageSizeChange={handlePageSizeChange} />
+                        tasksPerPage={tasksPerPage}
+                        onPageChange={setCurrentPage}
+                        onPageSizeChange={handlePageSizeChange}
+                    />
                 </div>
             )}
 
             {/* Render the dialog only when the user wants to create or edit a task */}
             {isDialogOpen && (
-                <TaskDialog task={selectedTask} initialProjectId={projectId} onClose={handleClose} />
+                <TaskDialog
+                    task={selectedTask}
+                    initialProjectId={projectId}
+                    onClose={handleClose}
+                />
             )}
 
             {/* Single task delete confirmation. */}
@@ -1126,12 +1218,13 @@ export default function ListPage() {
                     dependentsTitle="Other tasks depend on the selected tasks:"
                     dependentsNote="Deleting the selected tasks may affect the tasks listed above. 
                     Their dependency records will be preserved."
-                    confirmLabel={`Delete ${selectedActiveTasks.length} ${selectedActiveTasks.length === 1 
-                        ? 'task' : 'tasks'}`}
+                    confirmLabel={`Delete ${selectedActiveTasks.length} ${
+                        selectedActiveTasks.length === 1 ? 'task' : 'tasks'
+                    }`}
                     onConfirm={() => void handleBulkDelete()}
                     onCancel={() => setBulkDeleteMenuOpen(false)}
                 />
             )}
         </div>
-    )
+    );
 }

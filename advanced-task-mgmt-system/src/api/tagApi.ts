@@ -61,10 +61,7 @@ export async function deleteTag(tagId: string): Promise<void> {
 // Retrieve the tag IDs assigned to a specific task.
 // The task_tags table connects tasks and tags through their IDs.
 export async function getTaskTagIds(taskId: string): Promise<string[]> {
-    const { data, error } = await supabase
-        .from('task_tags')
-        .select('tag_id')
-        .eq('task_id', taskId);
+    const { data, error } = await supabase.from('task_tags').select('tag_id').eq('task_id', taskId);
 
     if (error) throw error;
 
@@ -73,8 +70,9 @@ export async function getTaskTagIds(taskId: string): Promise<string[]> {
 }
 
 // Retrieve tag assignments for multiple tasks.
-export async function getTaskTagAssignments(taskIds: string[]): Promise<{ task_id: string; 
-    tag_id: string }[]> {
+export async function getTaskTagAssignments(
+    taskIds: string[],
+): Promise<{ task_id: string; tag_id: string }[]> {
     // Return an empty list if there are no tasks.
     if (taskIds.length === 0) return [];
 

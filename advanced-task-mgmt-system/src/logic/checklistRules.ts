@@ -1,4 +1,5 @@
 import type { Task } from '../types/task';
+import type { ChecklistItem } from '../types/checklist';
 
 // The checklist supports a maximum of three task levels.
 export const MAX_CHECKLIST_DEPTH = 3;
@@ -47,7 +48,7 @@ export function canAddChecklistItem(parentTask: Task, tasks: Task[]): boolean {
         parentTask.archived_at === null &&
         parentTask.deleted_at === null &&
         taskDepth < MAX_CHECKLIST_DEPTH
-    )
+    );
 }
 
 // Check whether a checklist title contains valid text.
@@ -61,12 +62,15 @@ export function getChecklistItems(parentTaskId: string, tasks: Task[]): Task[] {
         (task) =>
             task.parent_task_id === parentTaskId &&
             task.archived_at === null &&
-            task.deleted_at === null
-    )
+            task.deleted_at === null,
+    );
 }
 
 // Calculate completion progress using the parent's direct children.
-export function getChecklistProgress(parentTaskId: string, tasks: Task[]): ChecklistProgress | null {
+export function getChecklistProgress(
+    parentTaskId: string,
+    tasks: Task[],
+): ChecklistProgress | null {
     const checklistItems = getChecklistItems(parentTaskId, tasks);
 
     // Return null when the parent has no checklist items.
@@ -80,5 +84,23 @@ export function getChecklistProgress(parentTaskId: string, tasks: Task[]): Check
     // Convert the completed item count into a percentage.
     const percentage = Math.round((completedItems / checklistItems.length) * 100);
 
-    return { totalItems: checklistItems.length, completedItems, percentage }
+    return { totalItems: checklistItems.length, completedItems, percentage };
+}
+
+// Calculate completion progress using individual checklist items.
+export function getChecklistItemProgress(
+    checklistItems: ChecklistItem[],
+): ChecklistProgress | null {
+    // Return null when there are no checklist items.
+    if (checklistItems.length === 0) {
+        return null;
+    }
+
+    // Count checklist items that have been marked as completed.
+    const completedItems = checklistItems.filter((item) => item.is_completed).length;
+
+    // Calculate the percentage of completed checklist items.
+    const percentage = Math.round((completedItems / checklistItems.length) * 100);
+
+    return { totalItems: checklistItems.length, completedItems, percentage };
 }

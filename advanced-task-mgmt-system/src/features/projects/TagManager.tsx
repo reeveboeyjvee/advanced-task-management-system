@@ -106,21 +106,32 @@ export default function TagManager() {
                     <h3>{editingTag ? 'Edit Tag' : 'Create Tag'}</h3>
                     <div>
                         <label htmlFor="tag-name">Tag Name</label>
-                        <input id="tag-name" type="text" value={name} 
-                        onChange={(e) => setName(e.target.value)} placeholder="Enter tag name" maxLength={50}
-                        required/>
+                        <input
+                            id="tag-name"
+                            type="text"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            placeholder="Enter tag name"
+                            maxLength={50}
+                            required
+                        />
                     </div>
                     <div>
                         <label htmlFor="tag-color">Tag Color</label>
-                        <input id="tag-color" type="color" value={color}
-                        onChange={(e) => setColor(e.target.value)}
+                        <input
+                            id="tag-color"
+                            type="color"
+                            value={color}
+                            onChange={(e) => setColor(e.target.value)}
                         />
                     </div>
                     <div>
                         <button type="submit" disabled={isSaving || !name.trim()}>
                             {isSaving ? 'Saving...' : editingTag ? 'Save Changes' : 'Create Tag'}
                         </button>
-                        <button type="button" onClick={handleCancel} disabled={isSaving}>Cancel</button>
+                        <button type="button" onClick={handleCancel} disabled={isSaving}>
+                            Cancel
+                        </button>
                     </div>
                 </form>
             )}
@@ -132,9 +143,10 @@ export default function TagManager() {
                         <article className="tag-manager-item" key={tag.id}>
                             <div className="tag-manager-item-info">
                                 {/* Use the saved tag color as a visual identifier. */}
-                                <span className="tag-color-indicator"
+                                <span
+                                    className="tag-color-indicator"
                                     style={{
-                                        backgroundColor: tag.color ?? '#ccc'
+                                        backgroundColor: tag.color ?? '#ccc',
                                     }}
                                     aria-hidden="true"
                                 />
@@ -142,7 +154,9 @@ export default function TagManager() {
                             </div>
 
                             <div className="tag-manager-item-actions">
-                                <button type="button" onClick={() => handleEdit(tag)}>Edit</button>
+                                <button type="button" onClick={() => handleEdit(tag)}>
+                                    Edit
+                                </button>
                                 <button type="button" onClick={() => handleDelete(tag)}>
                                     Delete
                                 </button>
@@ -154,5 +168,5 @@ export default function TagManager() {
 
             {!isLoading && !error && tags.length === 0 && <p>No tags created yet.</p>}
         </section>
-    )
+    );
 }

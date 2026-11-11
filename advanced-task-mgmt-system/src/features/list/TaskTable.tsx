@@ -1,35 +1,40 @@
-import { TASK_PRIORITIES, TASK_STATUSES, type Task, type TaskPriority, type TaskStatus } from 
-'../../types/task';
+import {
+    TASK_PRIORITIES,
+    TASK_STATUSES,
+    type Task,
+    type TaskPriority,
+    type TaskStatus,
+} from '../../types/task';
 import type { Tag } from '../../types/tag';
 import { isTaskOverdue } from '../../logic/taskFilters';
 import { getContrastingTextColor } from '../../utils/tagColor';
 import { formatDateOnly } from '../../utils/dateUtils';
- 
+
 interface TaskTableProps {
     tasks: Task[];
     isArchivedView: boolean;
     showProjectColumn: boolean;
- 
+
     // Selection
     selectedTaskIds: Set<string>;
     onToggleSelect: (taskId: string) => void;
- 
+
     // Lookups
     projectNames: Map<string, string>;
     userNames: Map<string, string>;
     taskTagsByTaskId: Map<string, Tag[]>;
     blockedTaskIds: Set<string>;
- 
+
     // Loading and error states
     isLoadingUsers: boolean;
     userLoadError: string | null;
     areTagsLoading: boolean;
     areTagsUnavailable: boolean;
- 
+
     // Row state
     savingTaskIds: Set<string>;
     pendingDeleteTaskId: string | null;
- 
+
     // Row actions
     onPriorityChange: (task: Task, priority: TaskPriority) => void;
     onStatusChange: (task: Task, status: TaskStatus) => void;
@@ -39,12 +44,31 @@ interface TaskTableProps {
     onRestore: (task: Task) => void;
     onDeleteClick: (task: Task, trigger: HTMLButtonElement) => void;
 }
- 
+
 // Table of the tasks inside one group.
-export default function TaskTable({ tasks, isArchivedView, showProjectColumn, selectedTaskIds, onToggleSelect,
-    projectNames, userNames, taskTagsByTaskId, blockedTaskIds, isLoadingUsers, userLoadError, areTagsLoading,
-    areTagsUnavailable, savingTaskIds, pendingDeleteTaskId, onPriorityChange, onStatusChange, onEdit,
-    onDuplicate, onArchive, onRestore, onDeleteClick
+export default function TaskTable({
+    tasks,
+    isArchivedView,
+    showProjectColumn,
+    selectedTaskIds,
+    onToggleSelect,
+    projectNames,
+    userNames,
+    taskTagsByTaskId,
+    blockedTaskIds,
+    isLoadingUsers,
+    userLoadError,
+    areTagsLoading,
+    areTagsUnavailable,
+    savingTaskIds,
+    pendingDeleteTaskId,
+    onPriorityChange,
+    onStatusChange,
+    onEdit,
+    onDuplicate,
+    onArchive,
+    onRestore,
+    onDeleteClick,
 }: TaskTableProps) {
     // Keep rows visually stable while assignee profiles load.
     function getAssigneeLabel(task: Task) {
@@ -53,22 +77,25 @@ export default function TaskTable({ tasks, isArchivedView, showProjectColumn, se
         if (!task.assignee_id) return 'Unassigned';
         return userNames.get(task.assignee_id) ?? 'Unknown user';
     }
- 
+
     function renderTags(task: Task) {
         if (areTagsLoading) return 'Loading tags...';
         if (areTagsUnavailable) return 'Tags unavailable';
- 
+
         return (taskTagsByTaskId.get(task.id) ?? []).map((tag) => {
             const tagColor = tag.color ?? '#e5e7eb';
             return (
-                <span key={tag.id} className="task-tag"
-                    style={{ backgroundColor: tagColor, color: getContrastingTextColor(tagColor) }}>
+                <span
+                    key={tag.id}
+                    className="task-tag"
+                    style={{ backgroundColor: tagColor, color: getContrastingTextColor(tagColor) }}
+                >
                     {tag.name}
                 </span>
-            )
-        })
+            );
+        });
     }
- 
+
     return (
         <table className="task-list-table">
             <thead>
@@ -92,7 +119,9 @@ export default function TaskTable({ tasks, isArchivedView, showProjectColumn, se
                             {/* Each active task has its own checkbox for individual selection. */}
                             {!isArchivedView && (
                                 <td>
-                                    <input type="checkbox" checked={selectedTaskIds.has(task.id)}
+                                    <input
+                                        type="checkbox"
+                                        checked={selectedTaskIds.has(task.id)}
                                         onChange={() => onToggleSelect(task.id)}
                                         aria-label={`Select ${task.title}`}
                                     />
@@ -101,9 +130,12 @@ export default function TaskTable({ tasks, isArchivedView, showProjectColumn, se
                             <td>
                                 <strong>{task.title}</strong>
                                 {blockedTaskIds.has(task.id) && (
-                                    <span className="task-blocked-indicator" role="img"
+                                    <span
+                                        className="task-blocked-indicator"
+                                        role="img"
                                         aria-label="Blocked by another task"
-                                        title="Blocked by another task">
+                                        title="Blocked by another task"
+                                    >
                                         ⛔
                                     </span>
                                 )}
@@ -120,22 +152,38 @@ export default function TaskTable({ tasks, isArchivedView, showProjectColumn, se
                             <td>
                                 {/* Controlled inputs reflect shared state. Successful saves
                                     dispatch updated records, which changes these values. */}
-                                <select id={`task-priority-${task.id}`} name={`task-priority-${task.id}`}
-                                    aria-label={`Priority for ${task.title}`} value={task.priority}
-                                    onChange={(e) => onPriorityChange(task, e.target.value as TaskPriority)}
-                                    disabled={isArchivedView || isSaving}>
+                                <select
+                                    id={`task-priority-${task.id}`}
+                                    name={`task-priority-${task.id}`}
+                                    aria-label={`Priority for ${task.title}`}
+                                    value={task.priority}
+                                    onChange={(e) =>
+                                        onPriorityChange(task, e.target.value as TaskPriority)
+                                    }
+                                    disabled={isArchivedView || isSaving}
+                                >
                                     {TASK_PRIORITIES.map((priority) => (
-                                        <option key={priority} value={priority}>{priority}</option>
+                                        <option key={priority} value={priority}>
+                                            {priority}
+                                        </option>
                                     ))}
                                 </select>
                             </td>
                             <td>
-                                <select id={`task-status-${task.id}`} name={`task-status-${task.id}`}
-                                    aria-label={`Status for ${task.title}`} value={task.status}
-                                    onChange={(e) => onStatusChange(task, e.target.value as TaskStatus)}
-                                    disabled={isArchivedView || isSaving}>
+                                <select
+                                    id={`task-status-${task.id}`}
+                                    name={`task-status-${task.id}`}
+                                    aria-label={`Status for ${task.title}`}
+                                    value={task.status}
+                                    onChange={(e) =>
+                                        onStatusChange(task, e.target.value as TaskStatus)
+                                    }
+                                    disabled={isArchivedView || isSaving}
+                                >
                                     {TASK_STATUSES.map((status) => (
-                                        <option key={status} value={status}>{status}</option>
+                                        <option key={status} value={status}>
+                                            {status}
+                                        </option>
                                     ))}
                                 </select>
                             </td>
@@ -159,22 +207,31 @@ export default function TaskTable({ tasks, isArchivedView, showProjectColumn, se
                                     </button>
                                 ) : (
                                     <div>
-                                        <button type="button" onClick={() => onEdit(task)}>Edit</button>
-                                        <button type="button" onClick={() => onDuplicate(task)}>Duplicate</button>
-                                        <button type="button" onClick={() => onArchive(task)}>Archive</button>
-                                        <button type="button" className="task-delete-trigger"
+                                        <button type="button" onClick={() => onEdit(task)}>
+                                            Edit
+                                        </button>
+                                        <button type="button" onClick={() => onDuplicate(task)}>
+                                            Duplicate
+                                        </button>
+                                        <button type="button" onClick={() => onArchive(task)}>
+                                            Archive
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="task-delete-trigger"
                                             aria-expanded={pendingDeleteTaskId === task.id}
                                             aria-controls={`delete-menu-${task.id}`}
-                                            onClick={(e) => onDeleteClick(task, e.currentTarget)}>
+                                            onClick={(e) => onDeleteClick(task, e.currentTarget)}
+                                        >
                                             Delete
                                         </button>
                                     </div>
                                 )}
                             </td>
                         </tr>
-                    )
+                    );
                 })}
             </tbody>
         </table>
-    )
+    );
 }

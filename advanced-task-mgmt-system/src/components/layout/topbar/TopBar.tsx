@@ -12,12 +12,14 @@ function TopBar({ onCreateTask }: TopBarProps) {
     return (
         <div className="topbar">
             <GlobalSearch />
-            <button type="button" className="topbar-create-task" onClick={onCreateTask}>Create Task</button>
+            <button type="button" className="topbar-create-task" onClick={onCreateTask}>
+                Create Task
+            </button>
             <NotificationBell />
             <ThemeToggle />
             <UserMenu />
         </div>
-    )
+    );
 }
 
-export default TopBar
+export default TopBar;

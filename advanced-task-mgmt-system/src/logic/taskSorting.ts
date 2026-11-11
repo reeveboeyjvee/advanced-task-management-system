@@ -1,10 +1,11 @@
 import type { Task } from '../types/task';
 
 // Available columns that can be sorted.
-export type TaskSortField = 'title'| 'project' | 'priority' | 'status' | 'assignee' | 'start_date' | 'due_date'
+export type TaskSortField =
+    'title' | 'project' | 'priority' | 'status' | 'assignee' | 'start_date' | 'due_date';
 
 // Sorting direction.
-export type SortDirection = 'asc' | 'desc'
+export type SortDirection = 'asc' | 'desc';
 
 // Options used to determine how tasks should be sorted.
 interface SortOptions {
@@ -20,7 +21,7 @@ const priorityOrder: Record<Task['priority'], number> = {
     Low: 1,
     Medium: 2,
     High: 3,
-    Urgent: 4
+    Urgent: 4,
 };
 
 // Define the order of task statuses.
@@ -30,7 +31,7 @@ const statusOrder: Record<Task['status'], number> = {
     'To Do': 2,
     'In Progress': 3,
     'In Review': 4,
-    Done: 5
+    Done: 5,
 };
 
 // Sort tasks based on the selected column and direction.
@@ -56,8 +57,8 @@ export function sortTasks(tasks: Task[], options: SortOptions): Task[] {
                 // If project_id exists, we look up the project name.
                 // If project_id is null, we assign null directly.
                 // This also allows tasks without a project to remain at the bottom when sorting.
-                valueA = a.project_id ? projectNames?.get(a.project_id) ?? null : null;
-                valueB = b.project_id ? projectNames?.get(b.project_id) ?? null : null;
+                valueA = a.project_id ? (projectNames?.get(a.project_id) ?? null) : null;
+                valueB = b.project_id ? (projectNames?.get(b.project_id) ?? null) : null;
                 break;
 
             case 'priority':
@@ -75,12 +76,8 @@ export function sortTasks(tasks: Task[], options: SortOptions): Task[] {
             case 'assignee':
                 // Look up the assignee's name using their user ID.
                 // Return null if the task has no assigned user or the name is unavailable.
-                valueA = a.assignee_id
-                    ? userNames?.get(a.assignee_id) ?? null
-                    : null;
-                valueB = b.assignee_id
-                    ? userNames?.get(b.assignee_id) ?? null
-                    : null;
+                valueA = a.assignee_id ? (userNames?.get(a.assignee_id) ?? null) : null;
+                valueB = b.assignee_id ? (userNames?.get(b.assignee_id) ?? null) : null;
                 break;
 
             case 'start_date':
@@ -112,5 +109,5 @@ export function sortTasks(tasks: Task[], options: SortOptions): Task[] {
 
         // Reverse the comparison when descending order is selected.
         return direction === 'asc' ? comparison : -comparison;
-    })
+    });
 }

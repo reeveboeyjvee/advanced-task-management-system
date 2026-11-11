@@ -760,7 +760,7 @@ App
 │   ├─ RecurrenceSelect        none, daily, weekly, monthly
 │   └─ DateField
 │
-└─ Shared UI (the design system, built on MUI)
+└─ Shared UI (the design system)
     ├─ ConfirmDialog           confirm before destructive actions
     ├─ EmptyState
     ├─ ErrorMessage
@@ -800,13 +800,8 @@ d. Date Handling
   - Useful to handle task due dates, identifying overdue tasks and displaying dates consistently throughout the app.
   - Supports TypeScript and allows individual functions to be imported as needed by reducing the need to implement common date operations from scratch.
 
-e. UI Components
-- **Library:** MUI (Material UI)
-- **Reasons:**
-  - Provides ready-made React components, such as buttons, form fields, dialogs and tables which are useful for building the task management UI.
-  - Reduces the need to develop common UI elements from scratch and provides customization options to maintain a consistent design across different pages which allows more development time to be focused on implementing the app's task management functionality.
 
-f. State Management 
+e. State Management 
 - **Library:** React Hooks (Context + useReducer)
 - **Reasons:**
   - Manage shared application state without introducing an additional state-management library.
@@ -814,7 +809,7 @@ f. State Management
   - useReducer provides a centralized approach to handling state updates, such as creating, editing, deleting and completing tasks.
   - Combining these Hooks helps organize state management as the application grows.
 
-g. Timeline/Gantt
+f. Timeline/Gantt
 - **Library:** @jaeungkim/gantt-chart
 - **Reasons:** 
   - Provides an interactive Gantt Chart that can display task durations, completion progress and dependencies along a lifetime.
@@ -854,6 +849,7 @@ src/
 │   ├── sectionApi.ts
 │   ├── notificationApi.ts
 │   ├── commentApi.ts
+│   ├── checklistApi.ts
 │   ├── tagApi.ts
 │   ├── savedViewApi.ts
 │   └── auditApi.ts
@@ -924,6 +920,7 @@ src/
 │   │   └── Pagination.tsx
 │   │
 │   ├── board/
+│   │   ├── KanbanDropSlot.tsx
 │   │   ├── KanbanBoard.tsx
 │   │   ├── KanbanColumn.tsx
 │   │   └── TaskCard.tsx
@@ -970,6 +967,7 @@ src/
 │   ├── taskFilters.ts
 │   ├── taskSorting.ts
 │   ├── taskGrouping.ts
+│   ├── taskOrdering.ts
 │   ├── dependencyRules.ts
 │   ├── checklistRules.ts
 │   ├── progressCalculation.ts
@@ -1018,6 +1016,7 @@ src/
 │   ├── Sidebar.css
 │   ├── Theme.css
 │   ├── GlobalSearch.css
+│   ├── Board.css
 │   └── TopBar.css
 |
 ├── utils/

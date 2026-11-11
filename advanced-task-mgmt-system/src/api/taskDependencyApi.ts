@@ -4,9 +4,7 @@ import { wouldCreateCircularDependency } from '../logic/dependencyRules';
 
 // Retrieve all task dependency relationships.
 export async function getTaskDependencies(): Promise<TaskDependency[]> {
-    const { data, error } = await supabase
-        .from('task_dependencies')
-        .select('*'); // Retrieve all columns from the task_dependencies table.
+    const { data, error } = await supabase.from('task_dependencies').select('*'); // Retrieve all columns from the task_dependencies table.
 
     if (error) throw error; // Stop and pass the database error to the caller.
 
@@ -16,7 +14,10 @@ export async function getTaskDependencies(): Promise<TaskDependency[]> {
 }
 
 // Create a dependency between two tasks.
-export async function createTaskDependency(taskId: string, dependsOnTaskId: string): Promise<TaskDependency> {
+export async function createTaskDependency(
+    taskId: string,
+    dependsOnTaskId: string,
+): Promise<TaskDependency> {
     // Prevent a task from depending on itself.
     if (taskId === dependsOnTaskId) {
         throw new Error('A task cannot depend on itself.');
@@ -24,11 +25,12 @@ export async function createTaskDependency(taskId: string, dependsOnTaskId: stri
 
     const existingDependencies = await getTaskDependencies();
 
-    if (existingDependencies.some(
-        (dependency) =>
-            dependency.task_id === taskId &&
-            dependency.depends_on_task_id === dependsOnTaskId
-    )) {
+    if (
+        existingDependencies.some(
+            (dependency) =>
+                dependency.task_id === taskId && dependency.depends_on_task_id === dependsOnTaskId,
+        )
+    ) {
         throw new Error('This task dependency already exists.');
     }
 
@@ -40,7 +42,7 @@ export async function createTaskDependency(taskId: string, dependsOnTaskId: stri
         .from('task_dependencies')
         .insert({
             task_id: taskId, // The task that has the dependency.
-            depends_on_task_id: dependsOnTaskId // The task that must be completed first.
+            depends_on_task_id: dependsOnTaskId, // The task that must be completed first.
         })
         .select('*') // Return the newly created dependency.
         .single(); // Expect exactly one returned record.

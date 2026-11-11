@@ -23,7 +23,7 @@ function ProjectSwitcher({ projects, isLoading }: ProjectSwitcherProps) {
             return updatedParams;
         });
     }
-    
+
     return (
         <div className="project-switcher">
             <select
@@ -54,4 +54,4 @@ function ProjectSwitcher({ projects, isLoading }: ProjectSwitcherProps) {
     );
 }
 
-export default ProjectSwitcher
+export default ProjectSwitcher;

@@ -1,8 +1,8 @@
 // Define the types of records that can have activity history.
-export type AuditEntity = 'task' | 'project'
+export type AuditEntity = 'task' | 'project';
 
 // Define the actions recorded in the activity history.
-export type AuditAction = 'created' | 'updated' | 'deleted' | 'archived' | 'restored'
+export type AuditAction = 'created' | 'updated' | 'deleted' | 'archived' | 'restored';
 
 // Describe the previous and new values of a changed field.
 export interface AuditChange {

@@ -8,7 +8,6 @@ interface ProjectSwitcherProps {
 
 // Allows users to select which project's tasks they want to view.
 function ProjectSwitcher({ projects, isLoading }: ProjectSwitcherProps) {
-
     // Read and update the URL query parameters using React Router.
     const [searchParams, setSearchParams] = useSearchParams();
 
@@ -20,7 +19,6 @@ function ProjectSwitcher({ projects, isLoading }: ProjectSwitcherProps) {
 
     // Update the selected project without changing the current page.
     function handleProjectChange(projectId: string) {
-
         // Copy existing parameters so other interface settings are preserved.
         setSearchParams((currentParams) => {
             const updatedParams = new URLSearchParams(currentParams);
@@ -42,8 +40,12 @@ function ProjectSwitcher({ projects, isLoading }: ProjectSwitcherProps) {
             {/* Connect the label to the dropdown for accessibility. */}
             <label htmlFor="project-switcher">Project</label>
 
-            <select id="project-switcher" value={selectedProjectId} disabled={isLoading}
-                onChange={(e) => handleProjectChange(e.target.value)} aria-label="Select a project"
+            <select
+                id="project-switcher"
+                value={selectedProjectId}
+                disabled={isLoading}
+                onChange={(e) => handleProjectChange(e.target.value)}
+                aria-label="Select a project"
             >
                 {/* An empty value represents all available projects. */}
                 <option value="">All Projects</option>
@@ -56,7 +58,7 @@ function ProjectSwitcher({ projects, isLoading }: ProjectSwitcherProps) {
                 ))}
             </select>
         </div>
-    )
+    );
 }
 
-export default ProjectSwitcher
+export default ProjectSwitcher;

@@ -32,10 +32,11 @@ function AppLayout({ projects, isLoading, children }: LayoutProps) {
                 <PageArea>{children}</PageArea>
             </div>
 
-            {isTaskDialogOpen && <TaskDialog task={null} initialProjectId={null} 
-            onClose={handleCloseTaskDialog} />}
+            {isTaskDialogOpen && (
+                <TaskDialog task={null} initialProjectId={null} onClose={handleCloseTaskDialog} />
+            )}
         </div>
-    )
+    );
 }
 
-export default AppLayout
+export default AppLayout;

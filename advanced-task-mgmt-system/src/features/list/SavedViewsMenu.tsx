@@ -12,8 +12,13 @@ interface SavedViewsMenuProps {
 }
 
 // Displays the saved views and their management actions.
-function SavedViewsMenu({ savedViews, onSelectView, onOpenSaveDialog, onRenameView, onEditView,
-    onDeleteView
+function SavedViewsMenu({
+    savedViews,
+    onSelectView,
+    onOpenSaveDialog,
+    onRenameView,
+    onEditView,
+    onDeleteView,
 }: SavedViewsMenuProps) {
     // Controls whether the saved views dropdown is open.
     const [isOpen, setIsOpen] = useState(false);
@@ -22,12 +27,19 @@ function SavedViewsMenu({ savedViews, onSelectView, onOpenSaveDialog, onRenameVi
         <div className="saved-views-menu">
             {/* Main buttons */}
             <div className="saved-views-toolbar">
-                <button type="button" className="saved-views-toggle" onClick={() => setIsOpen(!isOpen)}
-                    aria-expanded={isOpen}>
-                    My saved views ({savedViews.length})
-                    <span>{isOpen ? '▲' : '▼'}</span>
+                <button
+                    type="button"
+                    className="saved-views-toggle"
+                    onClick={() => setIsOpen(!isOpen)}
+                    aria-expanded={isOpen}
+                >
+                    My saved views ({savedViews.length})<span>{isOpen ? '▲' : '▼'}</span>
                 </button>
-                <button type="button" className="saved-views-save-button" onClick={onOpenSaveDialog}>
+                <button
+                    type="button"
+                    className="saved-views-save-button"
+                    onClick={onOpenSaveDialog}
+                >
                     + Save current view
                 </button>
             </div>
@@ -36,14 +48,15 @@ function SavedViewsMenu({ savedViews, onSelectView, onOpenSaveDialog, onRenameVi
             {isOpen && (
                 <div className="saved-views-list">
                     {savedViews.length === 0 ? (
-                        <p className="saved-views-empty">
-                            No saved views yet.
-                        </p>
+                        <p className="saved-views-empty">No saved views yet.</p>
                     ) : (
                         savedViews.map((view) => (
                             <div key={view.id} className="saved-view-item">
-                                <button type="button" className="saved-view-apply"
-                                    onClick={() => onSelectView(view)}>
+                                <button
+                                    type="button"
+                                    className="saved-view-apply"
+                                    onClick={() => onSelectView(view)}
+                                >
                                     {view.name}
                                 </button>
 
@@ -64,7 +77,7 @@ function SavedViewsMenu({ savedViews, onSelectView, onOpenSaveDialog, onRenameVi
                 </div>
             )}
         </div>
-    )
+    );
 }
 
-export default SavedViewsMenu
+export default SavedViewsMenu;

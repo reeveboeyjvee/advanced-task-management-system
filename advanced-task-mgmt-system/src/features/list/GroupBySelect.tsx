@@ -7,7 +7,10 @@ interface GroupBySelectProps {
 
 export default function GroupBySelect({ value, onChange }: GroupBySelectProps) {
     return (
-        <select className="filter-select" aria-label="Group tasks by" value={value}
+        <select
+            className="filter-select"
+            aria-label="Group tasks by"
+            value={value}
             onChange={(e) => onChange(e.target.value as TaskGroupBy)}
         >
             <option value="none">No grouping</option>
@@ -17,5 +20,5 @@ export default function GroupBySelect({ value, onChange }: GroupBySelectProps) {
             <option value="project">Group by project</option>
             <option value="assignee">Group by assignee</option>
         </select>
-    )
+    );
 }

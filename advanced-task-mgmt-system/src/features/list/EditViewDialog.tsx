@@ -20,7 +20,15 @@ interface EditViewDialogProps {
 }
 
 // Displays a form for editing an existing saved view.
-function EditViewDialog({ isOpen, view, onClose, onUpdate, projects, users, tags }: EditViewDialogProps) {
+function EditViewDialog({
+    isOpen,
+    view,
+    onClose,
+    onUpdate,
+    projects,
+    users,
+    tags,
+}: EditViewDialogProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
 
     // ----- Filter form state -----
@@ -96,18 +104,18 @@ function EditViewDialog({ isOpen, view, onClose, onUpdate, projects, users, tags
                 selectedDateField,
                 selectedDatePreset,
                 dateFrom,
-                dateTo
+                dateTo,
             },
             sorting: {
                 sortField,
-                sortDirection
+                sortDirection,
             },
             grouping: {
-                groupBy
+                groupBy,
             },
             layout: {
-                viewType: layout
-            }
+                viewType: layout,
+            },
         };
 
         onUpdate(updatedConfiguration);
@@ -140,7 +148,10 @@ function EditViewDialog({ isOpen, view, onClose, onUpdate, projects, users, tags
                 {/* Search and filter settings. */}
                 <div className="save-view-form-group">
                     <label htmlFor="edit-view-search">Search Tasks</label>
-                    <input id="edit-view-search" type="text" value={searchText}
+                    <input
+                        id="edit-view-search"
+                        type="text"
+                        value={searchText}
                         onChange={(e) => setSearchText(e.target.value)}
                         placeholder="Search by task title or description"
                     />
@@ -148,7 +159,9 @@ function EditViewDialog({ isOpen, view, onClose, onUpdate, projects, users, tags
 
                 <div className="save-view-form-group">
                     <label htmlFor="edit-view-project">Project</label>
-                    <select id="edit-view-project" value={selectedProjectId}
+                    <select
+                        id="edit-view-project"
+                        value={selectedProjectId}
                         onChange={(e) => setSelectedProjectId(e.target.value)}
                     >
                         <option value="all">All Projects</option>
@@ -163,13 +176,16 @@ function EditViewDialog({ isOpen, view, onClose, onUpdate, projects, users, tags
 
                 <div className="save-view-form-group">
                     <label htmlFor="edit-view-status">Status</label>
-                    <select id="edit-view-status"
+                    <select
+                        id="edit-view-status"
                         value={selectedStatus}
                         onChange={(e) => setSelectedStatus(e.target.value)}
                     >
                         <option value="all">All Statuses</option>
                         {TASK_STATUSES.map((status) => (
-                            <option key={status} value={status}>{status}</option>
+                            <option key={status} value={status}>
+                                {status}
+                            </option>
                         ))}
                     </select>
                 </div>
@@ -183,7 +199,9 @@ function EditViewDialog({ isOpen, view, onClose, onUpdate, projects, users, tags
                     >
                         <option value="all">All Priorities</option>
                         {TASK_PRIORITIES.map((priority) => (
-                            <option key={priority} value={priority}>{priority}</option>
+                            <option key={priority} value={priority}>
+                                {priority}
+                            </option>
                         ))}
                     </select>
                 </div>
@@ -254,13 +272,19 @@ function EditViewDialog({ isOpen, view, onClose, onUpdate, projects, users, tags
                     <div>
                         <div className="save-view-form-group">
                             <label htmlFor="edit-view-date-from">From</label>
-                            <input id="edit-view-date-from" type="date" value={dateFrom}
+                            <input
+                                id="edit-view-date-from"
+                                type="date"
+                                value={dateFrom}
                                 onChange={(e) => setDateFrom(e.target.value)}
                             />
                         </div>
                         <div className="save-view-form-group">
                             <label htmlFor="edit-view-date-to">To</label>
-                            <input id="edit-view-date-to" type="date" value={dateTo}
+                            <input
+                                id="edit-view-date-to"
+                                type="date"
+                                value={dateTo}
                                 onChange={(e) => setDateTo(e.target.value)}
                             />
                         </div>
@@ -270,7 +294,9 @@ function EditViewDialog({ isOpen, view, onClose, onUpdate, projects, users, tags
                 {/* Sorting and grouping settings. */}
                 <div className="save-view-form-group">
                     <label htmlFor="edit-view-sort-field">Sort By</label>
-                    <select id="edit-view-sort-field" value={sortField}
+                    <select
+                        id="edit-view-sort-field"
+                        value={sortField}
                         onChange={(e) => setSortField(e.target.value as TaskSortField)}
                     >
                         <option value="title">Task Title</option>
@@ -285,7 +311,9 @@ function EditViewDialog({ isOpen, view, onClose, onUpdate, projects, users, tags
 
                 <div className="save-view-form-group">
                     <label htmlFor="edit-view-sort-direction">Sort Direction</label>
-                    <select id="edit-view-sort-direction" value={sortDirection}
+                    <select
+                        id="edit-view-sort-direction"
+                        value={sortDirection}
                         onChange={(e) => setSortDirection(e.target.value as SortDirection)}
                     >
                         <option value="asc">Ascending</option>
@@ -295,7 +323,9 @@ function EditViewDialog({ isOpen, view, onClose, onUpdate, projects, users, tags
 
                 <div className="save-view-form-group">
                     <label htmlFor="edit-view-grouping">Group By</label>
-                    <select id="edit-view-grouping" value={groupBy}
+                    <select
+                        id="edit-view-grouping"
+                        value={groupBy}
                         onChange={(e) => setGroupBy(e.target.value as TaskGroupBy)}
                     >
                         <option value="none">No Grouping</option>
@@ -310,7 +340,9 @@ function EditViewDialog({ isOpen, view, onClose, onUpdate, projects, users, tags
                 {/* Layout setting. */}
                 <div className="save-view-form-group">
                     <label htmlFor="edit-view-layout">Layout</label>
-                    <select id="edit-view-layout" value={layout}
+                    <select
+                        id="edit-view-layout"
+                        value={layout}
                         onChange={(e) => setLayout(e.target.value as SavedLayout)}
                     >
                         <option value="list">List</option>
@@ -330,7 +362,7 @@ function EditViewDialog({ isOpen, view, onClose, onUpdate, projects, users, tags
                 </div>
             </form>
         </dialog>
-    )
+    );
 }
 
-export default EditViewDialog
+export default EditViewDialog;

@@ -26,6 +26,9 @@ export interface Task {
     start_date: string | null;
     due_date: string | null;
     recurrence: TaskRecurrence | null;
+    // Order of the task inside its Kanban column (smaller numbers appear higher up).
+    // Optional so older records without a position still work.
+    position?: number | null;
     created_at: string;
     updated_at: string;
     archived_at: string | null;

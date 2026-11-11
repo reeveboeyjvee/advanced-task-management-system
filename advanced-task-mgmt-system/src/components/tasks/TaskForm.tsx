@@ -2,21 +2,35 @@ import { isBefore } from 'date-fns';
 import { formatDateOnly, parseDateOnly } from '../../utils/dateUtils';
 import { useEffect, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import type { Task, TaskPriority, TaskStatus, TaskRecurrence, TaskDependency } from '../../types/task';
-import { getTaskScheduleConflicts, getDependentTaskScheduleConflicts, shiftTaskScheduleToStart,
-    type TaskScheduleDates
+import type {
+    Task,
+    TaskPriority,
+    TaskStatus,
+    TaskRecurrence,
+    TaskDependency,
+} from '../../types/task';
+import {
+    getTaskScheduleConflicts,
+    getDependentTaskScheduleConflicts,
+    shiftTaskScheduleToStart,
+    type TaskScheduleDates,
 } from '../../logic/dependencyRules';
 import type { Project } from '../../types/project';
 import type { CreateTaskInput } from '../../api/taskApi';
 import type { Section } from '../../types/section';
 import { useAuth } from '../../hooks/useAuth';
-import { clearFormDraft, getFormDraftKey, readFormDraft, saveFormDraft} from '../../utils/formDraft';
+import {
+    clearFormDraft,
+    getFormDraftKey,
+    readFormDraft,
+    saveFormDraft,
+} from '../../utils/formDraft';
 import { getUsers } from '../../api/userApi';
 import type { UserProfile } from '../../types/user';
 import TagSelect from './TagSelect';
 import { getTaskTagIds } from '../../api/tagApi';
 
-export type TaskFormSubmitData = CreateTaskInput & { tagIds: string[] }
+export type TaskFormSubmitData = CreateTaskInput & { tagIds: string[] };
 
 interface TaskFormProps {
     task?: Task | null;
@@ -55,17 +69,19 @@ function isTaskFormValues(value: unknown): value is TaskFormValues {
     return (
         typeof formValues.projectId === 'string' &&
         typeof formValues.sectionId === 'string' &&
-        typeof formValues.assigneeId === 'string' && 
+        typeof formValues.assigneeId === 'string' &&
         typeof formValues.title === 'string' &&
         typeof formValues.description === 'string' &&
         ['Low', 'Medium', 'High', 'Urgent'].includes(formValues.priority ?? '') &&
-        ['Backlog', 'To Do', 'In Progress', 'In Review', 'Done'].includes(formValues.status ?? '') &&
+        ['Backlog', 'To Do', 'In Progress', 'In Review', 'Done'].includes(
+            formValues.status ?? '',
+        ) &&
         typeof formValues.startDate === 'string' &&
-        typeof formValues.dueDate === 'string' && 
+        typeof formValues.dueDate === 'string' &&
         (formValues.tagIds === undefined ||
-        (Array.isArray(formValues.tagIds) && formValues.tagIds.every((id) => typeof id === 'string')))
-        
-    )
+            (Array.isArray(formValues.tagIds) &&
+                formValues.tagIds.every((id) => typeof id === 'string')))
+    );
 }
 
 function getTaskFormValues(task?: Task | null, initialProjectId?: string | null): TaskFormValues {
@@ -79,25 +95,32 @@ function getTaskFormValues(task?: Task | null, initialProjectId?: string | null)
         status: task?.status ?? 'To Do',
         startDate: task?.start_date ?? '',
         dueDate: task?.due_date ?? '',
-        recurrence: task?.recurrence ?? ''
+        recurrence: task?.recurrence ?? '',
     };
 }
 
-export default function TaskForm({ task, initialProjectId, projects, sections, tasks, dependencies, 
-    onRescheduleTask, onSubmit, onCancel, children}:
-    TaskFormProps) {
+export default function TaskForm({
+    task,
+    initialProjectId,
+    projects,
+    sections,
+    tasks,
+    dependencies,
+    onRescheduleTask,
+    onSubmit,
+    onCancel,
+    children,
+}: TaskFormProps) {
     const { user } = useAuth();
     const draftKey = getFormDraftKey(user?.id ?? 'anonymous', 'task', task?.id);
     const [formValues, setFormValues] = useState(() =>
-        readFormDraft(draftKey, getTaskFormValues(task, initialProjectId), isTaskFormValues)
+        readFormDraft(draftKey, getTaskFormValues(task, initialProjectId), isTaskFormValues),
     );
 
     const [error, setError] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [isCreating, setIsCreating] = useState(false);
-    const [reschedulingTaskIds, setReschedulingTaskIds] = useState<Set<string>>(
-        () => new Set()
-    );
+    const [reschedulingTaskIds, setReschedulingTaskIds] = useState<Set<string>>(() => new Set());
     const [scheduleActionError, setScheduleActionError] = useState<string | null>(null);
 
     // Check whether this task starts before any prerequisite task is due.
@@ -165,7 +188,7 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
                     setFormValues((currentValues) => ({
                         ...currentValues,
                         // Preserve tags from a saved draft if they already exist.
-                        tagIds: currentValues.tagIds ?? tagIds
+                        tagIds: currentValues.tagIds ?? tagIds,
                     }));
                 }
             } catch (error) {
@@ -196,16 +219,15 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
     function rescheduleCurrentTask() {
         const latestRequiredDueDate = scheduleConflicts.reduce(
             (latestDate, conflict) =>
-                conflict.dependencyTask.due_date &&
-                conflict.dependencyTask.due_date > latestDate
+                conflict.dependencyTask.due_date && conflict.dependencyTask.due_date > latestDate
                     ? conflict.dependencyTask.due_date
                     : latestDate,
-            formValues.startDate
+            formValues.startDate,
         );
         const dates = shiftTaskScheduleToStart(
             formValues.startDate,
             formValues.dueDate || null,
-            latestRequiredDueDate
+            latestRequiredDueDate,
         );
 
         if (!dates) {
@@ -218,19 +240,24 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
     }
 
     async function rescheduleDependentTask(dependentTask: Task) {
-        if (!formValues.dueDate || !dependentTask.start_date ||
-            reschedulingTaskIds.has(dependentTask.id)) {
+        if (
+            !formValues.dueDate ||
+            !dependentTask.start_date ||
+            reschedulingTaskIds.has(dependentTask.id)
+        ) {
             return;
         }
 
         const dates = shiftTaskScheduleToStart(
             dependentTask.start_date,
             dependentTask.due_date,
-            formValues.dueDate
+            formValues.dueDate,
         );
 
         if (!dates) {
-            setScheduleActionError(`Unable to calculate a safe schedule for "${dependentTask.title}".`);
+            setScheduleActionError(
+                `Unable to calculate a safe schedule for "${dependentTask.title}".`,
+            );
             return;
         }
 
@@ -295,7 +322,7 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
                 start_date: formValues.startDate || null,
                 due_date: formValues.dueDate || null,
                 recurrence: formValues.recurrence || null,
-                tagIds: formValues.tagIds ?? []
+                tagIds: formValues.tagIds ?? [],
             });
             if (saved) clearFormDraft(draftKey);
         } finally {
@@ -396,7 +423,11 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
 
                 {isLoadingUsers && <p>Loading users...</p>}
 
-                {userLoadError && <p className="task-form-error" role="alert">{userLoadError}</p>}
+                {userLoadError && (
+                    <p className="task-form-error" role="alert">
+                        {userLoadError}
+                    </p>
+                )}
 
                 <label htmlFor="task-start-date">Start Date</label>
                 <input
@@ -419,8 +450,8 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
                         <ul>
                             {scheduleConflicts.map((conflict) => (
                                 <li key={conflict.dependencyTask.id}>
-                                    {conflict.dependencyTask.title} - 
-                                    Due: <span>{formatDateOnly(conflict.dependencyTask.due_date)}</span>
+                                    {conflict.dependencyTask.title} - Due:{' '}
+                                    <span>{formatDateOnly(conflict.dependencyTask.due_date)}</span>
                                 </li>
                             ))}
                         </ul>
@@ -433,13 +464,14 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
                     <div className="task-schedule-warning" role="status">
                         <strong>Schedule Conflict</strong>
                         <p>
-                            This task's due date is later than the start date of the following dependent tasks:
+                            This task's due date is later than the start date of the following
+                            dependent tasks:
                         </p>
                         <ul>
                             {dependentScheduleConflicts.map((dependentTask) => (
                                 <li key={dependentTask.id}>
-                                    {dependentTask.title} -
-                                    Start: {formatDateOnly(dependentTask.start_date)}
+                                    {dependentTask.title} - Start:{' '}
+                                    {formatDateOnly(dependentTask.start_date)}
                                     <button
                                         type="button"
                                         onClick={() => void rescheduleDependentTask(dependentTask)}
@@ -452,17 +484,21 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
                                 </li>
                             ))}
                         </ul>
-                        <p>
-                            Rescheduling a dependent task saves its shifted dates immediately.
-                        </p>
+                        <p>Rescheduling a dependent task saves its shifted dates immediately.</p>
                     </div>
                 )}
                 {scheduleActionError && (
-                    <p className="task-form-error" role="alert">{scheduleActionError}</p>
+                    <p className="task-form-error" role="alert">
+                        {scheduleActionError}
+                    </p>
                 )}
                 <label htmlFor="task-recurrence">Repeat</label>
-                <select id="task-recurrence" value={formValues.recurrence}
-                    onChange={(e) => updateFormValues({ recurrence: e.target.value as TaskRecurrence | '' })}
+                <select
+                    id="task-recurrence"
+                    value={formValues.recurrence}
+                    onChange={(e) =>
+                        updateFormValues({ recurrence: e.target.value as TaskRecurrence | '' })
+                    }
                 >
                     <option value="">No Repeat</option>
                     <option value="daily">Daily</option>
@@ -476,7 +512,11 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
                 />
             </div>
 
-            {error && <p className="task-form-error" role="alert">{error}</p>}
+            {error && (
+                <p className="task-form-error" role="alert">
+                    {error}
+                </p>
+            )}
 
             {children}
 
@@ -489,8 +529,11 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
                 >
                     Cancel
                 </button>
-                <button type="submit" disabled={isSaving || isLoadingUsers || !!userLoadError} 
-                className="task-form-submit">
+                <button
+                    type="submit"
+                    disabled={isSaving || isLoadingUsers || !!userLoadError}
+                    className="task-form-submit"
+                >
                     {/* While waiting for the request, show whether I'm creating or editing.
                         When it isn't saving, show the action I can take next. */}
                     {isSaving
@@ -503,5 +546,5 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
                 </button>
             </div>
         </form>
-    )
+    );
 }

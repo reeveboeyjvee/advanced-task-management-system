@@ -20,8 +20,14 @@ interface SaveViewDialogProps {
 }
 
 // Displays a form for creating a saved view.
-function SaveViewDialog({ isOpen, onClose, onSave, initialConfiguration, projects, users, 
-    tags 
+function SaveViewDialog({
+    isOpen,
+    onClose,
+    onSave,
+    initialConfiguration,
+    projects,
+    users,
+    tags,
 }: SaveViewDialogProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -105,18 +111,18 @@ function SaveViewDialog({ isOpen, onClose, onSave, initialConfiguration, project
                 selectedDateField,
                 selectedDatePreset,
                 dateFrom,
-                dateTo
+                dateTo,
             },
             sorting: {
                 sortField,
-                sortDirection
+                sortDirection,
             },
             grouping: {
-                groupBy
+                groupBy,
             },
             layout: {
-                viewType: layout
-            }
+                viewType: layout,
+            },
         };
 
         onSave(trimmedName, configuration);
@@ -149,16 +155,24 @@ function SaveViewDialog({ isOpen, onClose, onSave, initialConfiguration, project
                 {/* View name. */}
                 <div className="save-view-form-group">
                     <label htmlFor="saved-view-name">View Name</label>
-                    <input id="saved-view-name" type="text" value={viewName}
-                        onChange={(e) => setViewName(e.target.value)} placeholder="Enter view name"
-                        autoFocus required
+                    <input
+                        id="saved-view-name"
+                        type="text"
+                        value={viewName}
+                        onChange={(e) => setViewName(e.target.value)}
+                        placeholder="Enter view name"
+                        autoFocus
+                        required
                     />
                 </div>
 
                 {/* Search and filter settings. */}
                 <div className="save-view-form-group">
                     <label htmlFor="save-view-search">Search Tasks</label>
-                    <input id="save-view-search" type="text" value={searchText}
+                    <input
+                        id="save-view-search"
+                        type="text"
+                        value={searchText}
                         onChange={(e) => setSearchText(e.target.value)}
                         placeholder="Search by task title or description"
                     />
@@ -166,7 +180,9 @@ function SaveViewDialog({ isOpen, onClose, onSave, initialConfiguration, project
 
                 <div className="save-view-form-group">
                     <label htmlFor="save-view-project">Project</label>
-                    <select id="save-view-project" value={selectedProjectId}
+                    <select
+                        id="save-view-project"
+                        value={selectedProjectId}
                         onChange={(e) => setSelectedProjectId(e.target.value)}
                     >
                         <option value="all">All Projects</option>
@@ -181,31 +197,41 @@ function SaveViewDialog({ isOpen, onClose, onSave, initialConfiguration, project
 
                 <div className="save-view-form-group">
                     <label htmlFor="save-view-status">Status</label>
-                    <select id="save-view-status" value={selectedStatus}
+                    <select
+                        id="save-view-status"
+                        value={selectedStatus}
                         onChange={(e) => setSelectedStatus(e.target.value)}
                     >
                         <option value="all">All Statuses</option>
                         {TASK_STATUSES.map((status) => (
-                            <option key={status} value={status}>{status}</option>
+                            <option key={status} value={status}>
+                                {status}
+                            </option>
                         ))}
                     </select>
                 </div>
 
                 <div className="save-view-form-group">
                     <label htmlFor="save-view-priority">Priority</label>
-                    <select id="save-view-priority" value={selectedPriority}
+                    <select
+                        id="save-view-priority"
+                        value={selectedPriority}
                         onChange={(e) => setSelectedPriority(e.target.value)}
                     >
                         <option value="all">All Priorities</option>
                         {TASK_PRIORITIES.map((priority) => (
-                            <option key={priority} value={priority}>{priority}</option>
+                            <option key={priority} value={priority}>
+                                {priority}
+                            </option>
                         ))}
                     </select>
                 </div>
 
                 <div className="save-view-form-group">
                     <label htmlFor="save-view-assignee">Assignee</label>
-                    <select id="save-view-assignee" value={selectedAssigneeId}
+                    <select
+                        id="save-view-assignee"
+                        value={selectedAssigneeId}
                         onChange={(e) => setSelectedAssigneeId(e.target.value)}
                     >
                         <option value="all">All Assignees</option>
@@ -220,7 +246,9 @@ function SaveViewDialog({ isOpen, onClose, onSave, initialConfiguration, project
 
                 <div className="save-view-form-group">
                     <label htmlFor="save-view-tag">Tag</label>
-                    <select id="save-view-tag" value={selectedTagId}
+                    <select
+                        id="save-view-tag"
+                        value={selectedTagId}
                         onChange={(e) => setSelectedTagId(e.target.value)}
                     >
                         <option value="">All Tags</option>
@@ -235,7 +263,9 @@ function SaveViewDialog({ isOpen, onClose, onSave, initialConfiguration, project
                 {/* Date filter settings. */}
                 <div className="save-view-form-group">
                     <label htmlFor="save-view-date-field">Date Field</label>
-                    <select id="save-view-date-field" value={selectedDateField}
+                    <select
+                        id="save-view-date-field"
+                        value={selectedDateField}
                         onChange={(e) => setSelectedDateField(e.target.value as TaskDateField)}
                     >
                         <option value="due_date">Due Date</option>
@@ -245,7 +275,9 @@ function SaveViewDialog({ isOpen, onClose, onSave, initialConfiguration, project
 
                 <div className="save-view-form-group">
                     <label htmlFor="save-view-date-preset">Date Filter</label>
-                    <select id="save-view-date-preset" value={selectedDatePreset}
+                    <select
+                        id="save-view-date-preset"
+                        value={selectedDatePreset}
                         onChange={(e) => setSelectedDatePreset(e.target.value as TaskDatePreset)}
                     >
                         <option value="all">All Dates</option>
@@ -261,14 +293,20 @@ function SaveViewDialog({ isOpen, onClose, onSave, initialConfiguration, project
                     <div>
                         <div className="save-view-form-group">
                             <label htmlFor="save-view-date-from">From</label>
-                            <input id="save-view-date-from" type="date" value={dateFrom}
+                            <input
+                                id="save-view-date-from"
+                                type="date"
+                                value={dateFrom}
                                 onChange={(e) => setDateFrom(e.target.value)}
                             />
                         </div>
 
                         <div className="save-view-form-group">
                             <label htmlFor="save-view-date-to">To</label>
-                            <input id="save-view-date-to" type="date" value={dateTo}
+                            <input
+                                id="save-view-date-to"
+                                type="date"
+                                value={dateTo}
                                 onChange={(e) => setDateTo(e.target.value)}
                             />
                         </div>
@@ -278,7 +316,9 @@ function SaveViewDialog({ isOpen, onClose, onSave, initialConfiguration, project
                 {/* Sorting and grouping settings. */}
                 <div className="save-view-form-group">
                     <label htmlFor="save-view-sort-field">Sort By</label>
-                    <select id="save-view-sort-field" value={sortField}
+                    <select
+                        id="save-view-sort-field"
+                        value={sortField}
                         onChange={(e) => setSortField(e.target.value as TaskSortField)}
                     >
                         <option value="title">Task Title</option>
@@ -293,7 +333,9 @@ function SaveViewDialog({ isOpen, onClose, onSave, initialConfiguration, project
 
                 <div className="save-view-form-group">
                     <label htmlFor="save-view-sort-direction">Sort Direction</label>
-                    <select id="save-view-sort-direction" value={sortDirection}
+                    <select
+                        id="save-view-sort-direction"
+                        value={sortDirection}
                         onChange={(e) => setSortDirection(e.target.value as SortDirection)}
                     >
                         <option value="asc">Ascending</option>
@@ -303,7 +345,9 @@ function SaveViewDialog({ isOpen, onClose, onSave, initialConfiguration, project
 
                 <div className="save-view-form-group">
                     <label htmlFor="save-view-grouping">Group By</label>
-                    <select id="save-view-grouping" value={groupBy}
+                    <select
+                        id="save-view-grouping"
+                        value={groupBy}
                         onChange={(e) => setGroupBy(e.target.value as TaskGroupBy)}
                     >
                         <option value="none">No Grouping</option>
@@ -318,7 +362,9 @@ function SaveViewDialog({ isOpen, onClose, onSave, initialConfiguration, project
                 {/* Layout setting. */}
                 <div className="save-view-form-group">
                     <label htmlFor="save-view-layout">Layout</label>
-                    <select id="save-view-layout" value={layout}
+                    <select
+                        id="save-view-layout"
+                        value={layout}
                         onChange={(e) => setLayout(e.target.value as SavedLayout)}
                     >
                         <option value="list">List</option>
@@ -338,7 +384,7 @@ function SaveViewDialog({ isOpen, onClose, onSave, initialConfiguration, project
                 </div>
             </form>
         </dialog>
-    )
+    );
 }
 
-export default SaveViewDialog
+export default SaveViewDialog;
