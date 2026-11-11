@@ -927,7 +927,7 @@ src/
 │   │
 │   ├── calendar/
 │   │   ├── CalendarView.tsx
-│   │   └── CalendarTaskEvent.tsx
+│   │   └── CalendarTaskEvents.tsx
 |   |
 │   ├── dashboard/
 │   │   ├── StatCard.tsx
@@ -1016,6 +1016,7 @@ src/
 │   ├── Sidebar.css
 │   ├── Theme.css
 │   ├── GlobalSearch.css
+│   ├── CalendarView.css
 │   ├── Board.css
 │   └── TopBar.css
 |

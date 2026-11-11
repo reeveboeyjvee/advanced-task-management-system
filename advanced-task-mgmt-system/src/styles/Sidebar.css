@@ -4,6 +4,7 @@
     flex-direction: column;
     width: 240px;
     height: 100vh;
+    height: 100dvh;
     padding: 20px 16px;
     background-color: var(--surface-bg);
     color: var(--text-primary);
@@ -13,8 +14,6 @@
     transition:
         width 0.25s ease,
         padding 0.25s ease;
-    position: sticky;
-    top: 0;
     align-self: start;
     overflow-y: auto;
 }

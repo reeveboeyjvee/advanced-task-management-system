@@ -1,13 +1,5 @@
-import {
-    createContext,
-    useCallback,
-    useContext,
-    useEffect,
-    useReducer,
-    useRef,
-    useState,
-    type ReactNode,
-    type Dispatch,
+import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState, type ReactNode,
+    type Dispatch
 } from 'react';
 import { supabase } from '../api/supabase';
 import { useAuth } from '../hooks/useAuth';
@@ -135,7 +127,7 @@ export function StateProvider({ children }: { children: ReactNode }) {
                 setError(
                     error instanceof Error
                         ? error.message
-                        : 'Unable to load tasks, projects and sections.',
+                        : 'Unable to load tasks, projects and sections.'
                 );
             }
         } finally {
@@ -158,17 +150,17 @@ export function StateProvider({ children }: { children: ReactNode }) {
                 [
                     ...currentProjects.filter((project) => project.id !== archivedProject.id),
                     archivedProject,
-                ].sort((a, b) => a.name.localeCompare(b.name)),
+                ].sort((a, b) => a.name.localeCompare(b.name))
             );
         } else {
             setProjects((currentProjects) =>
-                currentProjects.filter((project) => project.id !== archivedProject.id),
+                currentProjects.filter((project) => project.id !== archivedProject.id)
             );
             setArchivedProjects((currentProjects) =>
                 [
                     ...currentProjects.filter((project) => project.id !== archivedProject.id),
                     archivedProject,
-                ].sort((a, b) => a.name.localeCompare(b.name)),
+                ].sort((a, b) => a.name.localeCompare(b.name))
             );
         }
     }, []);
@@ -201,12 +193,12 @@ export function StateProvider({ children }: { children: ReactNode }) {
                 error,
                 dispatch,
                 refreshData,
-                updateProjectArchiveState,
+                updateProjectArchiveState
             }}
         >
             {children}
         </StateContext.Provider>
-    );
+    )
 }
 
 // eslint-disable-next-line react-refresh/only-export-components

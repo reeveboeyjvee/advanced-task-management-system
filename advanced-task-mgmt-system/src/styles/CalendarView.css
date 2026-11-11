@@ -1,0 +1,9 @@
+/* Red background for overdue tasks. */
+.overdue-task {
+    color: #EF4444 !important;
+}
+
+/* Yellow background for upcoming tasks. */
+.upcoming-task {
+    color: #EAB308 !important;
+}

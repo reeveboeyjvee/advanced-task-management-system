@@ -17,6 +17,7 @@ import ListPage from './pages/ListPage';
 import { useAppState } from './state/StateContext';
 import DashboardPage from './pages/DashboardPage';
 import BoardPage from './pages/BoardPage';
+import CalendarPage from './pages/CalendarPage';
 
 // Protect application pages from users who are not logged in.
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -34,10 +35,6 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 }
 
 // Temporary Dashboard page component.
-function Calendar() {
-    return <h1>Calendar</h1>;
-}
-
 function Timeline() {
     return <h1>Timeline</h1>;
 }
@@ -61,7 +58,7 @@ function MainApp() {
                     <Route path="/" element={<DashboardPage />} />
                     <Route path="/tasks" element={<ListPage />} />
                     <Route path="/board" element={<BoardPage />} />
-                    <Route path="/calendar" element={<Calendar />} />
+                    <Route path="/calendar" element={<CalendarPage />} />
                     <Route path="/timeline" element={<Timeline />} />
                     <Route path="/projects" element={<ProjectPage />} />
                     <Route path="/team" element={<Team />} />
@@ -69,7 +66,7 @@ function MainApp() {
                 </Routes>
             </AppLayout>
         </ProtectedRoute>
-    );
+    )
 }
 
 // Main application component.
@@ -93,7 +90,7 @@ function App() {
                 </ThemeProvider>
             </ToastProvider>
         </AuthProvider>
-    );
+    )
 }
 
-export default App;
+export default App
