@@ -4,6 +4,7 @@ import type { Task } from '../types/task';
 
 // Check whether a task is eligible for overdue and upcoming calculations.
 function canCheckTaskDate(task: Task): boolean {
+    // Tasks without a due date are excluded.
     if (!task.due_date) return false;
 
     // Completed tasks are excluded.
@@ -141,18 +142,14 @@ export function filterTasks(tasks: Task[], options: TaskFilterOptions): Task[] {
             return false;
         }
 
-        if (
-            assigneeId !== 'all' &&
-            assigneeId !== 'unassigned' &&
-            task.assignee_id !== assigneeId
-        ) {
+        if (assigneeId !== 'all' && assigneeId !== 'unassigned' && task.assignee_id !== assigneeId) {
             return false;
         }
 
         // Filter by tag.
         if (tagId !== 'all') {
             const hasTag = tagAssignments.some(
-                (assignment) => assignment.task_id === task.id && assignment.tag_id === tagId,
+                (assignment) => assignment.task_id === task.id && assignment.tag_id === tagId
             );
 
             if (!hasTag) return false;
@@ -183,10 +180,7 @@ export function filterTasks(tasks: Task[], options: TaskFilterOptions): Task[] {
                 break;
 
             case 'upcoming':
-                if (
-                    !taskDate ||
-                    !isWithinInterval(taskDate, { start: today, end: sevenDaysLater })
-                ) {
+                if (!taskDate ||  !isWithinInterval(taskDate, { start: today, end: sevenDaysLater })) {
                     return false;
                 }
                 break;
@@ -209,5 +203,5 @@ export function filterTasks(tasks: Task[], options: TaskFilterOptions): Task[] {
         }
 
         return true;
-    });
+    })
 }

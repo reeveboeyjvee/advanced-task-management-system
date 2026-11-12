@@ -17,9 +17,8 @@ export type CreateProjectInput = Pick<
 export type UpdateProjectInput = Partial<CreateProjectInput>;
 
 // Identify which project fields have changed.
-function getProjectChanges(
-    previous: Project,
-    updates: UpdateProjectInput,
+function getProjectChanges(previous: Project, 
+    updates: UpdateProjectInput
 ): Record<string, AuditChange> | null {
     const changes: Record<string, AuditChange> = {};
 
@@ -29,7 +28,7 @@ function getProjectChanges(
         if (oldValue !== newValue) {
             changes[key] = {
                 old: oldValue,
-                new: newValue,
+                new: newValue
             };
         }
     }
@@ -48,17 +47,14 @@ export async function createProject(project: CreateProjectInput): Promise<Projec
     await addAuditLog({
         entity: 'project',
         entityId: createdProject.id,
-        action: 'created',
+        action: 'created'
     });
 
     return createdProject;
 }
 
 // Update a project and record its changed fields.
-export async function updateProject(
-    projectId: string,
-    updates: UpdateProjectInput,
-): Promise<Project> {
+export async function updateProject(projectId: string, updates: UpdateProjectInput): Promise<Project> {
     // Retrieve the original project before updating.
     const { data: previousData, error: previousError } = await supabase
         .from('projects')
@@ -90,7 +86,7 @@ export async function updateProject(
             entity: 'project',
             entityId: projectId,
             action: 'updated',
-            changes,
+            changes
         });
     }
 
@@ -114,7 +110,7 @@ export async function archiveProject(projectId: string): Promise<Project> {
     await addAuditLog({
         entity: 'project',
         entityId: projectId,
-        action: 'archived',
+        action: 'archived'
     });
 
     return archivedProject;
@@ -137,7 +133,7 @@ export async function restoreProject(projectId: string): Promise<Project> {
     await addAuditLog({
         entity: 'project',
         entityId: projectId,
-        action: 'restored',
+        action: 'restored'
     });
 
     return restoredProject;

@@ -85,7 +85,7 @@ export function StateProvider({ children }: { children: ReactNode }) {
                 // .order() sorts projects alphabetically by name, A to Z.
                 supabase.from('projects').select('*').order('name', { ascending: true }),
 
-                getSections(),
+                getSections()
             ]);
 
             // Check whether the tasks query returned an error.
@@ -105,7 +105,7 @@ export function StateProvider({ children }: { children: ReactNode }) {
                     // Use the retrieved task data as the payload.
                     // If Supabase returns null instead of an array, use an empty array.
                     // `as Task[]` tells TypeScript to treat the data as an array of Task objects.
-                    payload: (taskResult.data ?? []) as Task[],
+                    payload: (taskResult.data ?? []) as Task[]
                 });
 
                 const allProjects = (projectResult.data ?? []) as Project[];
@@ -143,13 +143,13 @@ export function StateProvider({ children }: { children: ReactNode }) {
     const updateProjectArchiveState = useCallback((archivedProject: Project) => {
         if (archivedProject.archived_at === null) {
             setArchivedProjects((currentProjects) =>
-                currentProjects.filter((project) => project.id !== archivedProject.id),
+                currentProjects.filter((project) => project.id !== archivedProject.id)
             );
             // Restore the project and keep the list sorted alphabetically.
             setProjects((currentProjects) =>
                 [
                     ...currentProjects.filter((project) => project.id !== archivedProject.id),
-                    archivedProject,
+                    archivedProject
                 ].sort((a, b) => a.name.localeCompare(b.name))
             );
         } else {
@@ -159,7 +159,7 @@ export function StateProvider({ children }: { children: ReactNode }) {
             setArchivedProjects((currentProjects) =>
                 [
                     ...currentProjects.filter((project) => project.id !== archivedProject.id),
-                    archivedProject,
+                    archivedProject
                 ].sort((a, b) => a.name.localeCompare(b.name))
             );
         }
