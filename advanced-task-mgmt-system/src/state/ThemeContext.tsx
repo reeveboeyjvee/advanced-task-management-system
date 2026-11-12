@@ -127,8 +127,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
                     themeRef.current = savedThemeRef.current;
                     setThemeState(savedThemeRef.current);
                     showToast(
-                        "Theme couldn't be saved. Check the Supabase users row and its UPDATE policy.",
-                        'error',
+                        "Theme couldn't be saved.",
+                        'error'
                     );
                 }
             });

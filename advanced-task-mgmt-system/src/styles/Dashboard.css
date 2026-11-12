@@ -1,42 +1,395 @@
-/* DRAFT 
+/* ==============================================================
+   DASHBOARD PAGE
+   Desktop       : 1025px and up
+   Tablet        : 641px to 1024px
+   Mobile        : 640px and below
+   Extra-small   : 380px and below
+================================================================ */
+
+/* ---------- Shared tokens ---------- */
+.dashboard-stats,
+.dashboard-deadline-grid,
 .dashboard-project-card {
-    background: var(--card-bg);
-    border: 1px solid var(--border-color);
-    border-radius: 12px;
-    padding: 20px;
+    --dash-gap: clamp(12px, 1.6vw, 24px);
+    --dash-pad: clamp(12px, 1.5vw, 20px);
 }
 
-.dashboard-project-list {
+/* ---------- Dashboard page layout ---------- */
+.dashboard-page {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: clamp(16px, 2vw, 24px);
+    min-width: 0;
+}
+
+/* .dashboard-page-title is styled by the shared .page-area h1 rule. */
+
+/* ---------- Main statistic cards ---------- */
+.dashboard-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(12px, 1.5vw, 20px);
+}
+
+.dashboard-stat-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    padding: clamp(14px, 1.8vw, 24px);
+    background: var(--surface-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.dashboard-stat-card h2 {
+    margin: 0 0 6px;
+    font-size: clamp(24px, 2.5vw, 34px);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.dashboard-stat-card p {
+    margin: 0;
+    font-size: clamp(13px, 0.5vw + 11px, 16px);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.dashboard-stat-card span {
+    margin-top: 5px;
+    color: var(--text-secondary);
+    font-size: clamp(12px, 0.4vw + 10px, 14px);
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Task distribution chart layout ---------- */
+.dashboard-chart-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(12px, 1.6vw, 24px);
+    --dash-pad: clamp(12px, 1.5vw, 20px);
+}
+
+/* ---------- Task distribution chart cards ---------- */
+.dashboard-status-card,
+.dashboard-priority-card {
+    min-width: 0;
+    padding: var(--dash-pad);
+    background: var(--surface-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    overflow: hidden;
+}
+
+.dashboard-status-card h2,
+.dashboard-priority-card h2 {
+    margin: 0 0 12px;
+    font-size: clamp(18px, 1.2vw + 12px, 22px);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+/* Keep Recharts containers within their dashboard cards. */
+.dashboard-status-card .recharts-responsive-container,
+.dashboard-priority-card .recharts-responsive-container {
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* ---------- Chart selection buttons ---------- */
+.dashboard-chart-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.dashboard-chart-options button {
+    min-width: 64px;
+    padding: 7px 14px;
+    color: var(--text-secondary);
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.dashboard-chart-options button[aria-pressed="true"] {
+    color: #ffffff;
+    background: #3B82F6;
+    border-color: #3B82F6;
+}
+
+.dashboard-chart-options button:hover {
+    border-color: #3B82F6;
+}
+
+.dashboard-chart-options button:focus-visible {
+    outline: 2px solid #3B82F6;
+    outline-offset: 3px;
+}
+
+/* ---------- Donut chart layout ---------- */
+.dashboard-donut-total {
+    fill: var(--text-primary);
+    font-size: 2rem;
+    font-weight: 700;
+}
+
+.dashboard-donut-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    align-items: center;
+    gap: clamp(8px, 1vw, 12px);
+    width: 100%;
+    min-width: 0;
+}
+
+.dashboard-donut-chart {
+    width: 100%;
+    min-width: 0;
+}
+
+.dashboard-donut-chart .recharts-responsive-container {
+    width: 100% !important;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.dashboard-donut-legend {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(8px, 1vw, 12px);
+    min-width: 0;
+}
+
+.dashboard-donut-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    color: var(--text-primary);
+    font-size: clamp(11px, 0.9vw, 13px);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.dashboard-donut-legend-color {
+    flex-shrink: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+}
+
+/* ---------- Narrow desktop and tablet chart layout ---------- */
+@media (max-width: 1100px) {
+    .dashboard-chart-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* ---------- Extra-small phones (380px and below) ---------- */
+@media (max-width: 380px) {
+    .dashboard-donut-layout {
+        gap: 6px;
+    }
+
+    .dashboard-donut-legend {
+        gap: 8px;
+    }
+
+    .dashboard-donut-legend-item {
+        font-size: 11px;
+    }
+
+    .dashboard-chart-options button {
+        padding: 6px 12px;
+    }
+}
+
+/* ---------- Deadline cards ---------- */
+.dashboard-deadline-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    align-items: stretch;
+    gap: var(--dash-gap);
+}
+
+.overdue-card,
+.upcoming-deadlines-card {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    padding: var(--dash-pad);
+    background: var(--surface-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.overdue-title,
+.upcoming-deadlines-title {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    margin-bottom: 6px;
+}
+
+.overdue-title h2,
+.upcoming-deadlines-title h2 {
+    margin: 0;
+    font-size: clamp(18px, 1.2vw + 12px, 22px);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.overdue-list,
+.upcoming-deadlines-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.overdue-item,
+.upcoming-deadlines-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px 12px;
+    min-width: 0;
+    padding: clamp(6px, 0.6vw, 10px) 0;
+}
+
+.overdue-task-title,
+.upcoming-deadlines-task-title {
+    min-width: 0;
+    font-size: clamp(14px, 0.4vw + 12px, 16px);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+/* Date labels */
+.overdue-date,
+.upcoming-date {
+    flex-shrink: 0;
+    padding: 3px 6px;
+    border-radius: 6px;
+    font-size: clamp(13px, 0.3vw + 12px, 14px);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.overdue-date {
+    color: #dc2626;
+}
+
+.dashboard-card-empty {
+    display: grid;
+    flex: 1;
+    min-height: 44px;
+    margin: 0;
+    place-items: center;
+    color: var(--text-secondary);
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+/* Stack task title above date when a deadline card is narrow. */
+@container (max-width: 380px) {
+    .overdue-item,
+    .upcoming-deadlines-item {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 2px;
+        padding: 8px 0;
+    }
+
+    .overdue-date,
+    .upcoming-date {
+        padding: 2px 0 0;
+        white-space: normal;
+    }
+}
+
+/* Fallback for browsers without container queries. */
+@supports not (container-type: inline-size) {
+    @media (max-width: 768px) {
+        .overdue-item,
+        .upcoming-deadlines-item {
+            align-items: flex-start;
+            flex-direction: column;
+            gap: 2px;
+            padding: 7px 0;
+        }
+
+        .overdue-date,
+        .upcoming-date {
+            padding: 2px 0 0;
+            white-space: normal;
+        }
+    }
+}
+
+/* ---------- Dashboard project progress card ---------- */
+.dashboard-project-card {
+    min-width: 0;
+    padding: var(--dash-pad);
+    background: var(--surface-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+}
+
+.dashboard-project-card h2 {
+    margin: 0 0 16px;
+    font-size: clamp(18px, 1.2vw + 12px, 22px);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+/* One column on phones; more columns when there is room. */
+.dashboard-project-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: clamp(16px, 2vw, 24px) clamp(20px, 3vw, 40px);
 }
 
 .dashboard-project-item {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    min-width: 0;
 }
 
 .dashboard-project-info {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: 12px;
+    gap: 4px 12px;
+    font-size: clamp(14px, 0.4vw + 12px, 16px);
     font-weight: 600;
+    overflow-wrap: anywhere;
 }
 
 .dashboard-project-progress-track {
     width: 100%;
-    height: 10px;
+    height: clamp(8px, 0.8vw, 10px);
     background: var(--border-color);
     border-radius: 10px;
     overflow: hidden;
 }
 
 .dashboard-project-progress-fill {
+    /* The actual colour is provided by each project in DashboardPage.tsx. */
     height: 100%;
-    background: #3B82F6;
-    border-radius: 10px;
+    border-radius: inherit;
     transition: width 0.3s ease;
 }
 
@@ -44,4 +397,75 @@
     margin: 0;
     font-size: 13px;
     color: var(--text-secondary);
-} */
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Desktop (1025px and up) ---------- */
+@media (min-width: 1025px) {
+    .dashboard-project-card {
+        padding: 24px;
+    }
+}
+
+/* ---------- Tablet (641px to 1024px) ---------- */
+@media (max-width: 1024px) {
+    .dashboard-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .dashboard-chart-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dashboard-deadline-grid {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    }
+}
+
+/* ---------- Mobile (640px and below) ---------- */
+@media (max-width: 640px) {
+    .dashboard-stats {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dashboard-deadline-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dashboard-project-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* Easier to read and tap on a phone. */
+    .overdue-item,
+    .upcoming-deadlines-item {
+        min-height: 44px;
+    }
+}
+
+/* ---------- Extra-small phones (380px and below) ---------- */
+@media (max-width: 380px) {
+    .overdue-card,
+    .upcoming-deadlines-card,
+    .dashboard-project-card,
+    .dashboard-status-card,
+    .dashboard-priority-card {
+        padding: 10px;
+        border-radius: 10px;
+    }
+
+    .dashboard-stat-card {
+        padding: 14px;
+    }
+
+    .dashboard-project-info {
+        flex-direction: column;
+    }
+}
+
+/* ---------- Respect reduced-motion preferences ---------- */
+@media (prefers-reduced-motion: reduce) {
+    .dashboard-project-progress-fill {
+        transition: none;
+    }
+}

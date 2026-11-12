@@ -1805,132 +1805,6 @@ body,
     }
 }
 
-/* Display both deadline cards side by side. */
-/* .dashboard-page-title is styled by the shared .page-area h1 rule. */
-
-.dashboard-deadline-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
-    align-items: stretch;
-    gap: 12px;
-}
-
-/* Highlight overdue task dates. */
-.overdue-date {
-    color: #dc2626;
-    font-weight: 600;
-}
-
-/* Deadline cards */
-.overdue-card,
-.upcoming-deadlines-card {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    min-width: 0;
-    background: var(--surface-bg);
-    border: 1px solid var(--border-color);
-    border-radius: 12px;
-    padding: 12px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-}
-
-.overdue-title,
-.upcoming-deadlines-title {
-    display: flex;
-    align-items: center;
-    min-width: 0;
-    margin-bottom: 4px;
-}
-
-.overdue-title h2,
-.upcoming-deadlines-title h2 {
-    margin: 0;
-    font-size: clamp(18px, 2vw, 21px);
-    font-weight: 600;
-    overflow-wrap: anywhere;
-}
-
-/* Task list */
-.overdue-list,
-.upcoming-deadlines-list {
-    display: flex;
-    flex-direction: column;
-}
-
-/* Individual overdue task row */
-.overdue-item,
-.upcoming-deadlines-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 0;
-    min-width: 0;
-}
-
-.overdue-task-title,
-.upcoming-deadlines-task-title {
-    min-width: 0;
-    font-size: 15px;
-    font-weight: 500;
-    overflow-wrap: anywhere;
-}
-
-/* Overdue date label */
-.overdue-date {
-    padding: 3px 6px;
-    border-radius: 6px;
-    color: #dc2626;
-    font-size: 14px;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-/* Upcoming date label */
-.upcoming-date {
-    padding: 3px 6px;
-    border-radius: 6px;
-    font-size: 14px;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-.dashboard-card-empty {
-    display: grid;
-    flex: 1;
-    min-height: 44px;
-    margin: 0;
-    place-items: center;
-    color: var(--text-secondary);
-    text-align: center;
-    overflow-wrap: anywhere;
-}
-
-/* Adjust layout on smaller screens */
-@media (max-width: 768px) {
-    .overdue-item,
-    .upcoming-deadlines-item {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 2px;
-        padding: 7px 0;
-    }
-
-    .overdue-date,
-    .upcoming-date {
-        white-space: normal;
-        padding: 2px 0 0;
-    }
-}
-
-@media (max-width: 360px) {
-    .overdue-card,
-    .upcoming-deadlines-card {
-        padding: 10px;
-    }
-}
-
 /* Arrange the progress label and percentage on one row. */
 .project-progress {
     display: flex;
@@ -3224,8 +3098,7 @@ video {
         grid-column: 1 / -1;
     }
 
-    /* Dashboard and project cards: one column. */
-    .dashboard-deadline-grid,
+    /* Project cards: one column. */
     .project-list {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -3267,51 +3140,4 @@ video {
     .task-list-table td button {
         min-height: 44px;
     }
-}
-
-.dashboard-project-card {
-    background: var(--card-bg);
-    border: 1px solid var(--border-color);
-    border-radius: 12px;
-    padding: 20px;
-}
-
-.dashboard-project-list {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-}
-
-.dashboard-project-item {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.dashboard-project-info {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    font-weight: 600;
-}
-
-.dashboard-project-progress-track {
-    width: 100%;
-    height: 10px;
-    background: var(--border-color);
-    border-radius: 10px;
-    overflow: hidden;
-}
-
-.dashboard-project-progress-fill {
-    height: 100%;
-    background: #3B82F6;
-    border-radius: 10px;
-    transition: width 0.3s ease;
-}
-
-.dashboard-project-item p {
-    margin: 0;
-    font-size: 13px;
-    color: var(--text-secondary);
 }
