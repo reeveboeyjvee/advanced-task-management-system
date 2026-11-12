@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import NavLinks from './NavLinks';
 import ProjectSwitcher from './ProjectSwitcher';
 import '../../../styles/Sidebar.css';
@@ -9,10 +9,33 @@ interface SidebarProps {
     isLoading: boolean;
 }
 
+// Browser storage key used to remember the sidebar's collapsed state.
+const SIDEBAR_STORAGE_KEY = 'taskhub-sidebar-collapsed';
+
+// Reads the saved sidebar state. Falls back to expanded if nothing is saved
+// or if browser storage is unavailable.
+function getInitialCollapsedState(): boolean {
+    try {
+        return localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true';
+    } catch {
+        return false;
+    }
+}
+
 // Displays the application's main navigation options.
 // Allows users to collapse and expand the sidebar.
 function Sidebar({ projects, isLoading }: SidebarProps) {
-    const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
+    // Start from the saved state so the sidebar doesn't flash open after a reload.
+    const [isCollapsed, setIsCollapsed] = useState<boolean>(getInitialCollapsedState);
+
+    // Save the sidebar state whenever it changes.
+    useEffect(() => {
+        try {
+            localStorage.setItem(SIDEBAR_STORAGE_KEY, String(isCollapsed));
+        } catch {
+            // Ignore storage errors (e.g. private browsing) so the sidebar still works.
+        }
+    }, [isCollapsed]);
 
     // Toggles between expanded and collapsed sidebar states.
     function toggleSidebar() {
@@ -42,7 +65,7 @@ function Sidebar({ projects, isLoading }: SidebarProps) {
             {/* Passes the collapsed state to the navigation component */}
             <NavLinks isCollapsed={isCollapsed} />
         </aside>
-    );
+    )
 }
 
-export default Sidebar;
+export default Sidebar

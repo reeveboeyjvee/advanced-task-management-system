@@ -12,30 +12,31 @@ AI-generated suggestions were not automatically accepted. They were reviewed, ad
 
 ## 2. AI Tools Used
 
-| AI Tool        | Purpose                                                                                                                         |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| ChatGPT        | Programming guidance, code explanations, debugging, implementation planning, reviewing approaches and documentation assistance. |
-| GitHub Copilot | Coding assistance and code suggestions within the development environment.                                                      |
-| Claude         | Exploring coding approaches, understanding code and troubleshooting development problems, where used.                           |
-| Google Gemini  | Research assistance, programming explanations and exploring possible solutions, where used.                                     |
+| AI Tool | Purpose |
+|---|---|
+| ChatGPT | Programming guidance, code explanations, debugging, implementation planning, reviewing approaches and documentation assistance. |
+| GitHub Copilot | Coding assistance and code suggestions within the development environment. |
+| Claude | Exploring coding approaches, understanding code and troubleshooting development problems, where used. |
+| Google Gemini | Research assistance, programming explanations and exploring possible solutions, where used. |
 
 *Only retain the AI tools that were actually used during the project.*
 
 ## 3. Development Activities
 
-| Development Area     | How AI Tools Assisted                                                                                           |
-| -------------------- | --------------------------------------------------------------------------------------------------------------- |
-| React and TypeScript | Understanding React components, hooks, state management and TypeScript types.                                   |
-| Supabase Integration | Getting guidance on authentication, database operations, data fetching and persistence.                         |
-| Task Management      | Exploring implementation approaches for tasks, projects, subtasks, tags and dependencies.                       |
-| List View            | Implementing task tables, sorting, searching, filtering and grouping.                                           |
-| Saved Views          | Understanding how to save, edit, rename and delete views with their selected preferences.                       |
-| Global Search        | Exploring and troubleshooting application-wide search functionality.                                            |
-| Kanban Board         | Understanding drag-and-drop integration, task status updates, dependency validation and keyboard accessibility. |
-| UI and Styling       | Debugging CSS issues and improving responsive layouts and theme consistency.                                    |
-| Code Organization    | Improving the separation of components, API functions, types and business logic.                                |
-| Automated Testing    | Setting up the testing environment and writing component tests.                                                 |
-| Documentation        | Preparing technical documentation and recording development decisions.                                          |
+| Development Area | How AI Tools Assisted |
+|---|---|
+| React and TypeScript | Understanding React components, hooks, state management and TypeScript types. |
+| Supabase Integration | Getting guidance on authentication, database operations, data fetching and persistence. |
+| Task Management | Exploring implementation approaches for tasks, projects, subtasks, tags and dependencies. |
+| List View | Implementing task tables, sorting, searching, filtering and grouping. |
+| Saved Views | Understanding how to save, edit, rename and delete views with their selected preferences. |
+| Global Search | Exploring and troubleshooting application-wide search functionality. |
+| Kanban Board | Understanding drag-and-drop integration, task status updates, dependency validation and keyboard accessibility. |
+| Calendar View | Understanding FullCalendar integration, date handling, calendar navigation, drag-and-drop rescheduling and error handling. |
+| UI and Styling | Debugging CSS issues and improving responsive layouts and theme consistency. |
+| Code Organization | Improving the separation of components, API functions, types and business logic. |
+| Automated Testing | Setting up the testing environment and writing component tests. |
+| Documentation | Preparing technical documentation and recording development decisions. |
 
 ## 4. Problems, Questions Asked and AI Assistance
 
@@ -56,6 +57,7 @@ The following records describe important development discussions and problem-sol
 - How can I verify that task changes persist after refreshing the application?
 
 **Problem encountered:**
+
 Changes made through the task form were not consistently reflected in the saved data.
 
 **Solutions attempted:**
@@ -66,9 +68,11 @@ Changes made through the task form were not consistently reflected in the saved 
 - Checked TypeScript diagnostics and tested the form behaviour.
 
 **Outcome:**
+
 The implementation was reviewed and tested to verify the task form behaviour and data persistence.
 
 **Lesson learned:**
+
 Form submission involves more than collecting input values. The application must also handle validation, database operations and updates to the shared application state correctly.
 
 ### 4.2 List View: Searching, Filtering, Sorting and Grouping
@@ -95,9 +99,11 @@ Form submission involves more than collecting input values. The application must
 - Checked that grouped results displayed the expected tasks.
 
 **Outcome:**
+
 The List View supports searching, combined filtering, sorting and grouping, with efficient rendering improvements.
 
 **Lesson learned:**
+
 Search, filtering, sorting and grouping should be designed to work together. Separating these responsibilities makes the implementation easier to understand, test and maintain.
 
 ### 4.3 Saved Views
@@ -111,6 +117,7 @@ Search, filtering, sorting and grouping should be designed to work together. Sep
 - How can I verify that saved view changes remain after refreshing the application?
 
 **Problems encountered:**
+
 Saved views needed to preserve multiple settings rather than only storing a view name. Their editing and deletion operations also needed to remain consistent with the saved data.
 
 **Solutions attempted:**
@@ -121,9 +128,11 @@ Saved views needed to preserve multiple settings rather than only storing a view
 - Refreshed the application to verify that deleted saved views remained deleted.
 
 **Outcome:**
+
 Saved views support saving filters, sorting, grouping and layout preferences, as well as editing, renaming and deleting saved views.
 
 **Lesson learned:**
+
 A saved view represents a collection of user preferences, not just a name. Its stored settings must be restored and updated consistently.
 
 ### 4.4 Kanban Board: Drag-and-Drop Integration
@@ -151,9 +160,11 @@ A saved view represents a collection of user preferences, not just a name. Its s
 - Tested moving tasks between columns and checked that the updated status was saved.
 
 **Outcome:**
+
 Tasks can be moved between Kanban columns, and valid status changes are reflected in the application and persisted in Supabase.
 
 **Lesson learned:**
+
 A drag-and-drop interaction must update the underlying application data, not just change the card's visual position. Understanding the library API and reusing existing business logic helps maintain consistency.
 
 ### 4.5 Kanban Board: Dependencies and Failed Updates
@@ -167,6 +178,7 @@ A drag-and-drop interaction must update the underlying application data, not jus
 - How can the application avoid displaying a status change that was not successfully saved?
 
 **Problems encountered:**
+
 A task should not be marked Done when its required dependencies are unresolved. Database failures also needed to be handled without leaving the application in an incorrect state.
 
 **Solutions attempted:**
@@ -178,9 +190,11 @@ A task should not be marked Done when its required dependencies are unresolved. 
 - Checked that an appropriate error notification was displayed.
 
 **Outcome:**
+
 Unresolved dependencies prevent the tested invalid status update. Failed database updates do not leave the task displaying an unsaved status change.
 
 **Lesson learned:**
+
 Business rules must be enforced during user interactions, not just in forms. Error handling is also important because a user interface should accurately reflect the result of a database operation.
 
 ### 4.6 Kanban Board: Keyboard Accessibility
@@ -193,6 +207,7 @@ Business rules must be enforced during user interactions, not just in forms. Err
 - How can the drag-and-drop interaction remain accessible through the keyboard?
 
 **Problem encountered:**
+
 The keyboard Enter and Space interactions for opening a task conflicted with the drag-and-drop keyboard controls.
 
 **Solutions attempted:**
@@ -203,12 +218,162 @@ The keyboard Enter and Space interactions for opening a task conflicted with the
 - Tested keyboard dragging using the drag handle, arrow keys and confirmation.
 
 **Outcome:**
+
 The task card can be opened using the keyboard, while the separate drag handle supports keyboard drag-and-drop interaction.
 
 **Lesson learned:**
+
 Keyboard accessibility needs to be considered when designing interactive components. Separating controls with different purposes can prevent interaction conflicts.
 
-### 4.7 Code Quality and Automated Testing
+### 4.7 Calendar View: Implementation and Navigation
+
+**AI Tool:** ChatGPT
+
+**Important questions:**
+
+- How can FullCalendar be integrated into an existing React and TypeScript application?
+- How can tasks from the shared application state be displayed according to their due dates?
+- How can Month View, Week View and calendar navigation be implemented?
+- How should overdue and upcoming deadlines be identified and displayed?
+
+**Problems encountered:**
+
+- Integrating FullCalendar with the existing application state required understanding its event format and controller.
+- Date-only values from the database needed to be converted consistently for calendar display.
+- Calendar navigation and toolbar layout needed adjustments to work with different screen sizes.
+- Date numbers in Week View were difficult to read on mobile portrait screens.
+
+**Solutions attempted:**
+
+- Reviewed FullCalendar's React integration and relevant APIs.
+- Connected calendar events to the existing shared task state.
+- Used date utility functions to handle database date values.
+- Implemented Month View, Week View, previous and next navigation, and a Today button.
+- Added CSS adjustments for calendar layout and responsive behaviour.
+- Added a mobile guidance note recommending landscape orientation for clearer Week View date numbers.
+
+**Outcome:**
+
+The Calendar View displays tasks according to their due dates and supports month and week navigation. Overdue and upcoming tasks are highlighted, and the layout was manually tested on desktop, tablet and mobile devices.
+
+**Lesson learned:**
+
+Integrating a third-party calendar library requires understanding its event structure, date handling and available configuration options. Responsive calendar layouts also need to be tested separately because date cells can become difficult to read on smaller screens.
+
+### 4.8 Calendar View: Task Editing and Date Validation
+
+**AI Tool:** ChatGPT
+
+**Important questions:**
+
+- How can users open an existing task from a calendar event?
+- How can the existing TaskDialog be reused instead of creating another task editing form?
+- How can invalid start and due date combinations be prevented?
+- How can calendar date changes be synchronized with Supabase and other views?
+
+**Problems encountered:**
+
+- Calendar date changes needed to follow the same validation rules as the existing task form.
+- Date-only database values needed consistent formatting to avoid incorrect dates.
+- Changes made in Calendar View needed to update the shared application state and remain consistent with other views.
+
+**Solutions attempted:**
+
+- Reused the existing TaskDialog for opening and editing calendar tasks.
+- Reviewed the existing date validation and date utility functions.
+- Reused the existing `updateTask()` API operation to persist modified due dates.
+- Updated shared task state after successful database operations.
+- Tested invalid date ranges and verified that invalid changes could not be submitted.
+- Refreshed the application to verify that saved dates remained correct.
+
+**Outcome:**
+
+Users can open tasks from Calendar View and modify their dates. Valid changes are saved to Supabase and reflected in other relevant views.
+
+**Lesson learned:**
+
+Reusing existing components, API functions and validation logic reduces duplicated code and helps maintain consistent behaviour across different parts of an application.
+
+### 4.9 Calendar View: Drag-and-Drop Rescheduling and Error Handling
+
+**AI Tool:** ChatGPT
+
+**Important questions:**
+
+- How can drag-and-drop rescheduling be implemented in both Month View and Week View?
+- How can a task's new due date be saved after it is dropped onto another calendar date?
+- How can the original date be restored if the database update fails?
+- How can success and error notifications display useful information to users?
+- How can failed date updates be handled without changing the application's selected theme?
+
+**Problems encountered:**
+
+- Drag-and-drop interactions needed to update the database rather than only moving the task visually.
+- The original task date needed to be restored when a database update failed.
+- Success and error notifications needed to communicate the result clearly.
+- The implementation needed to avoid affecting unrelated application settings, including the selected light or dark theme.
+
+**Solutions attempted:**
+
+- Installed and configured the FullCalendar interaction plugin.
+- Enabled editable calendar events.
+- Implemented an event-drop handler to process rescheduling.
+- Reused `updateTask()` to save the new due date to Supabase.
+- Updated the shared application state after a successful update.
+- Used FullCalendar's `revert()` function to restore the original calendar position when saving failed.
+- Added success notifications showing the task name, original due date and new due date.
+- Added error notifications when a rescheduling operation failed.
+- Tested successful and failed drag-and-drop operations in both Month View and Week View.
+- Temporarily disconnected the internet to simulate failed database updates.
+- Verified that the original date was restored and remained unchanged after refreshing.
+
+**Outcome:**
+
+Tasks can be rescheduled by dragging them to another date in Month View and Week View. Successful changes are persisted and synchronized, while failed updates restore the original calendar position and display an error notification.
+
+**Lesson learned:**
+
+Drag-and-drop functionality must account for both successful and failed database operations. Restoring the original interface state after a failed update prevents users from seeing changes that were never saved. It is also important to keep unrelated application settings separate from individual feature operations.
+
+### 4.10 Calendar View: Testing and Responsive Behaviour
+
+**AI Tool:** ChatGPT
+
+**Important questions:**
+
+- How should empty, loading and error states be tested?
+- How can overdue and upcoming deadline boundaries be verified?
+- How should calendar responsiveness be checked across desktop, tablet and mobile screens?
+- How can light and dark themes be verified without affecting calendar functionality?
+
+**Problems encountered:**
+
+- Calendar behaviour needed to be verified under different loading and network conditions.
+- Deadline indicators required testing around date boundaries.
+- Calendar Week View date numbers were less readable in mobile portrait orientation.
+- Theme and responsive behaviour needed separate verification.
+
+**Solutions attempted:**
+
+- Tested the empty state with no active tasks having due dates.
+- Tested the loading state while tasks were being fetched.
+- Temporarily disconnected the internet to test the calendar error state.
+- Tested overdue and upcoming deadline indicators, including date boundaries.
+- Tested invalid date ranges and failed date updates.
+- Checked light and dark themes.
+- Tested Month View and Week View on desktop, tablet and mobile devices.
+- Checked mobile portrait and landscape orientations.
+- Added guidance recommending landscape orientation for clearer Week View date numbers.
+
+**Outcome:**
+
+The Calendar View's empty, loading and error states were manually verified. Deadline indicators, date validation, failed updates, themes and responsive layouts were also tested.
+
+**Lesson learned:**
+
+Testing should cover more than the normal successful workflow. Network failures, empty data, invalid dates, different screen sizes and theme changes can reveal problems that may not appear during ordinary use.
+
+### 4.11 Code Quality and Automated Testing
 
 **AI Tool:** ChatGPT
 
@@ -219,6 +384,7 @@ Keyboard accessibility needs to be considered when designing interactive compone
 - How can component interactions be tested without relying entirely on manual browser testing?
 
 **Problems encountered:**
+
 The project needed a consistent testing setup to support verification of individual components and their interactions.
 
 **Solutions attempted:**
@@ -230,9 +396,11 @@ The project needed a consistent testing setup to support verification of individ
 - Ran TypeScript checks, production builds and formatting checks.
 
 **Outcome:**
+
 The initial automated testing setup was verified, with six initial tests passing. Additional automated tests can be added as development continues.
 
 **Lesson learned:**
+
 Testing should be performed throughout development rather than postponed until the end. TypeScript checks, production builds, formatting checks, automated tests and manual interaction tests each help identify different types of problems.
 
 ## 5. Verification and Testing
@@ -251,9 +419,16 @@ The implementation was reviewed and verified through the following activities:
 - Testing saved view operations, including saving, editing, renaming and deleting.
 - Testing Kanban drag-and-drop interactions between status columns.
 - Testing dependency validation and failed database updates.
+- Testing Calendar View Month View and Week View navigation.
+- Testing calendar task selection and date editing through the existing TaskDialog.
+- Testing calendar drag-and-drop rescheduling in Month View and Week View.
+- Testing successful and failed calendar date updates, including restoration of the original date.
+- Testing calendar overdue and upcoming deadline indicators and date boundaries.
+- Testing Calendar View empty, loading and error states.
 - Checking that changes were reflected in other relevant views.
 - Refreshing the application to verify database persistence.
 - Testing keyboard interactions and responsive layouts.
+- Checking light and dark themes across relevant application views.
 
 Testing results were reviewed before functionality was considered complete. Manual tests and automated tests were treated as separate verification activities.
 
@@ -287,4 +462,6 @@ The developer is responsible for understanding, maintaining and explaining the f
 - Testing successful operations, invalid operations and failure scenarios helps identify problems that normal usage may not reveal.
 - Keyboard accessibility and responsive layouts should be considered during implementation rather than left entirely until the end.
 - TypeScript checks, automated tests, production builds and manual testing provide different forms of verification.
+- Integrating third-party libraries requires understanding their APIs and how they fit into the existing application.
+- Date handling requires consistency between database values, application logic and user interface display.
 - AI assistance is most useful when combined with independent thinking, practical testing and a clear understanding of the implemented code.

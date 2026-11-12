@@ -439,6 +439,36 @@ All views must use the same underlying task data and business rules. Changes mad
 5. Handle date changes and invalid date ranges appropriately.
 **Completion criteria:** Calendar entries reflect saved task dates and remain synchronized with other views.
 
+**Implementation and Verification:**
+- Created the Calendar page and connected it to the application route.
+- Installed and configured FullCalendar for React.
+- Connected Calendar View to the existing shared application state.
+- Displayed active tasks according to their due dates.
+- Implemented Month View and Week View.
+- Added previous, next and Today navigation controls.
+- Implemented overdue and upcoming deadline indicators, using red and amber highlighting respectively.
+- Ensured completed tasks were excluded from overdue and upcoming deadline highlighting.
+- Integrated the existing TaskDialog to allow users to open tasks and modify their dates.
+- Reused the existing updateTask() operation to save modified due dates to Supabase.
+- Updated shared task state after successful date changes.
+- Implemented date validation to prevent invalid date ranges.
+- Integrated drag-and-drop interactions using @fullcalendar/react/interaction.
+- Allowed users to reschedule tasks by dragging them to another date in both Month View and Week View.
+- Persisted rescheduled due dates to Supabase and synchronized the changes with other relevant views.
+- Implemented success notifications displaying the task name, original due date and new due date.
+- Implemented failed-update handling to restore the task to its original calendar position and display an error notification.
+- Verified that successful date changes remained after refreshing the application.
+- Verified empty, loading and error states.
+- Tested overdue and upcoming deadlines, date boundaries and invalid date ranges.
+- Tested light and dark themes.
+- Tested responsive layouts on desktop, tablet and mobile devices in portrait and landscape orientations.
+- Added a mobile guidance note recommending landscape orientation for clearer date visibility in Week View.
+- Completed all 6 parts of the Calendar View implementation checklist.
+
+**Status: Completed**
+
+**Outcome**: The Calendar View is implemented and manually verified. Users can view tasks by month or week, open and edit tasks, and reschedule tasks using drag-and-drop. Date changes are persisted in Supabase and synchronized with the shared application state. Failed updates restore the original calendar position without changing the selected theme.
+
 ### Step 14: Implement Dashboard
 1. Display total tasks and completion statistics.
 2. Show overdue tasks and upcoming deadlines.

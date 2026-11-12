@@ -12,11 +12,7 @@ import { getTaskDependencies } from '../api/taskDependencyApi';
 import type { Tag } from '../types/tag';
 import { sortTasks, type TaskSortField, type SortDirection } from '../logic/taskSorting';
 import { groupTasks, type TaskGroupBy } from '../logic/taskGrouping';
-import {
-    getSavedViews,
-    createSavedView,
-    renameSavedView,
-    updateSavedViewConfiguration,
+import { getSavedViews, createSavedView, renameSavedView, updateSavedViewConfiguration,
     deleteSavedView,
 } from '../api/savedViewApi';
 import type { SavedView, SavedViewConfiguration } from '../types/savedView';
@@ -44,7 +40,7 @@ const LAYOUT_ROUTES: Record<SavedLayout, string> = {
     list: '/tasks',
     board: '/board',
     calendar: '/calendar',
-    timeline: '/timeline',
+    timeline: '/timeline'
 };
 
 // Type of the changes accepted by the bulk update function.
@@ -145,17 +141,17 @@ export default function ListPage() {
 
     const sectionNames = useMemo(
         () => new Map(sections.map((section) => [section.id, section.name])),
-        [sections],
+        [sections]
     );
 
     const sectionPositions = useMemo(
         () => new Map(sections.map((section) => [section.id, section.position])),
-        [sections],
+        [sections]
     );
 
     const projectNames = useMemo(
         () => new Map(projects.map((project) => [project.id, project.name])),
-        [projects],
+        [projects]
     );
 
     const userNames = useMemo(() => new Map(users.map((user) => [user.id, user.name])), [users]);
@@ -187,7 +183,7 @@ export default function ListPage() {
                     const requiredTask = tasksById.get(dependency.depends_on_task_id);
                     return !requiredTask || requiredTask.status !== 'Done';
                 })
-                .map((dependency) => dependency.task_id),
+                .map((dependency) => dependency.task_id)
         );
     }, [taskDependencies, tasks]);
 
@@ -200,7 +196,7 @@ export default function ListPage() {
             (task) =>
                 task.parent_task_id === null &&
                 task.archived_at === null &&
-                (!projectId || task.project_id === projectId),
+                (!projectId || task.project_id === projectId)
         );
     }, [tasks, projectId]);
 
@@ -209,7 +205,7 @@ export default function ListPage() {
             (task) =>
                 task.parent_task_id === null &&
                 task.archived_at !== null &&
-                (!projectId || task.project_id === projectId),
+                (!projectId || task.project_id === projectId)
         );
     }, [tasks, projectId]);
 
@@ -228,7 +224,7 @@ export default function ListPage() {
             dateFrom,
             dateTo,
             tagId: selectedTagId || 'all',
-            tagAssignments: taskTagAssignments,
+            tagAssignments: taskTagAssignments
         });
     }, [
         activeTasks,
@@ -244,7 +240,7 @@ export default function ListPage() {
         dateFrom,
         dateTo,
         selectedTagId,
-        taskTagAssignments,
+        taskTagAssignments
     ]);
 
     const sortedTasks = useMemo(() => {
@@ -252,7 +248,7 @@ export default function ListPage() {
             field: sortField,
             direction: sortDirection,
             projectNames,
-            userNames,
+            userNames
         });
     }, [filteredTasks, sortField, sortDirection, projectNames, userNames]);
 
@@ -269,14 +265,14 @@ export default function ListPage() {
             sectionNames,
             sectionPositions,
             projectNames,
-            userNames,
+            userNames
         });
     }, [paginatedTasks, groupBy, sectionNames, sectionPositions, projectNames, userNames]);
 
     // Selected tasks that are currently visible after filtering.
     const selectedActiveTasks = useMemo(
         () => filteredTasks.filter((task) => selectedTaskIds.has(task.id)),
-        [filteredTasks, selectedTaskIds],
+        [filteredTasks, selectedTaskIds]
     );
 
     const areAllActiveTasksSelected =
@@ -301,7 +297,7 @@ export default function ListPage() {
             .filter(
                 (dependency) =>
                     selectedIds.has(dependency.depends_on_task_id) &&
-                    !selectedIds.has(dependency.task_id),
+                    !selectedIds.has(dependency.task_id)
             )
             .map((dependency) => dependency.task_id);
 
@@ -331,7 +327,7 @@ export default function ListPage() {
         sortDirection,
         groupBy,
         showArchivedTasks,
-        projectId,
+        projectId
     ]);
 
     // Keep the current page within the available page range.
@@ -502,7 +498,7 @@ export default function ListPage() {
         const edgePadding = 8;
         const left = Math.max(
             edgePadding,
-            Math.min(triggerRect.right - menuWidth, window.innerWidth - menuWidth - edgePadding),
+            Math.min(triggerRect.right - menuWidth, window.innerWidth - menuWidth - edgePadding)
         );
         const belowTop = triggerRect.bottom + gap;
         // Prefer opening below the button, but flip above it when there is not enough room.
@@ -795,9 +791,7 @@ export default function ListPage() {
     // -----------------------------------------------------------------------
 
     // Build the saved view configuration from the current ListPage settings.
-    function getCurrentViewConfiguration(
-        layout: SavedLayout = selectedLayout,
-    ): SavedViewConfiguration {
+    function getCurrentViewConfiguration(layout: SavedLayout = selectedLayout): SavedViewConfiguration {
         return {
             filters: {
                 searchText,
@@ -809,18 +803,18 @@ export default function ListPage() {
                 selectedDateField,
                 selectedDatePreset,
                 dateFrom,
-                dateTo,
+                dateTo
             },
             sorting: {
                 sortField,
-                sortDirection,
+                sortDirection
             },
             grouping: {
-                groupBy,
+                groupBy
             },
             layout: {
-                viewType: layout,
-            },
+                viewType: layout
+            }
         };
     }
 
@@ -835,7 +829,7 @@ export default function ListPage() {
                         : configuration.filters.selectedProjectId,
                 name,
                 view_type: configuration.layout.viewType,
-                configuration,
+                configuration
             });
 
             setSavedViews((previousViews) => [newView, ...previousViews]);
@@ -856,7 +850,7 @@ export default function ListPage() {
             const updatedView = await renameSavedView(viewToRename.id, name);
 
             setSavedViews((previousViews) =>
-                previousViews.map((view) => (view.id === updatedView.id ? updatedView : view)),
+                previousViews.map((view) => (view.id === updatedView.id ? updatedView : view))
             );
 
             setViewToRename(null);
@@ -908,7 +902,7 @@ export default function ListPage() {
 
             // Update the saved views list with the latest database record.
             setSavedViews((previousViews) =>
-                previousViews.map((view) => (view.id === updatedView.id ? updatedView : view)),
+                previousViews.map((view) => (view.id === updatedView.id ? updatedView : view))
             );
 
             // Apply the updated settings and navigate to the selected layout.
@@ -926,7 +920,7 @@ export default function ListPage() {
             await deleteSavedView(view.id);
 
             setSavedViews((previousViews) =>
-                previousViews.filter((savedView) => savedView.id !== view.id),
+                previousViews.filter((savedView) => savedView.id !== view.id)
             );
 
             if (viewToEdit?.id === view.id) {
@@ -944,7 +938,7 @@ export default function ListPage() {
 
     // Avoid rendering an incomplete list until StateProvider finishes its initial load.
     if (isLoading) {
-        return <div className="list-page-loading">Loading tasks...</div>;
+        return <div className="list-page-loading">Loading tasks...</div>
     }
 
     // The single-task delete menu only shows for a task still in the active list.
@@ -1226,5 +1220,5 @@ export default function ListPage() {
                 />
             )}
         </div>
-    );
+    )
 }

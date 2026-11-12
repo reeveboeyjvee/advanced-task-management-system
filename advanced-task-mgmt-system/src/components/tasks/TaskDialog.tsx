@@ -9,18 +9,11 @@ import { clearFormDraft, getFormDraftKey } from '../../utils/formDraft';
 import CommentForm from './CommentForm';
 import CommentList from './CommentList';
 import AuditHistoryPanel from '../../features/projects/AuditHistoryPanel';
-import {
-    canAddChecklistItem,
-    getChecklistItems,
-    getChecklistProgress,
-    validateChecklistTitle,
+import { canAddChecklistItem, getChecklistItems, getChecklistProgress,
+    validateChecklistTitle
 } from '../../logic/checklistRules';
 import { saveTaskTagIds } from '../../api/tagApi';
-import {
-    getTaskDependencies,
-    createTaskDependency,
-    deleteTaskDependency,
-} from '../../api/taskDependencyApi';
+import { getTaskDependencies, createTaskDependency, deleteTaskDependency } from '../../api/taskDependencyApi';
 import { wouldCreateCircularDependency, type TaskScheduleDates } from '../../logic/dependencyRules';
 
 interface TaskDialogProps {
@@ -75,8 +68,8 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
               (candidate) =>
                   candidate.id !== task.id &&
                   !taskDependencies.some(
-                      (dependency) => dependency.depends_on_task_id === candidate.id,
-                  ),
+                      (dependency) => dependency.depends_on_task_id === candidate.id
+                  )
           )
         : [];
 
@@ -160,9 +153,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
         try {
             await deleteTaskDependency(dependencyId);
 
-            setDependencies((previous) =>
-                previous.filter((dependency) => dependency.id !== dependencyId),
-            );
+            setDependencies((previous) => previous.filter((dependency) => dependency.id !== dependencyId));
 
             showToast('Task dependency removed successfully.', 'success');
         } catch (error) {
@@ -171,10 +162,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
         }
     }
 
-    async function handleRescheduleTask(
-        taskId: string,
-        dates: TaskScheduleDates,
-    ): Promise<boolean> {
+    async function handleRescheduleTask(taskId: string, dates: TaskScheduleDates): Promise<boolean> {
         const success = await editTask(taskId, dates, { refresh: false, showToast: false });
 
         if (success) {
@@ -237,7 +225,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
             status: 'To Do',
             parent_task_id: parentTask.id,
             project_id: parentTask.project_id,
-            section_id: parentTask.section_id,
+            section_id: parentTask.section_id
         });
 
         // Clear only the input belonging to this parent.
@@ -315,7 +303,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                         onChange={(e) =>
                                             setChecklistTitles((previous) => ({
                                                 ...previous,
-                                                [task.id]: e.target.value,
+                                                [task.id]: e.target.value
                                             }))
                                         }
                                         placeholder="New checklist item"
@@ -338,14 +326,9 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                     {subtasks.map((subtask) => {
                                         // Retrieve the nested items belonging to this subtask.
                                         const nestedItems = getChecklistItems(subtask.id, tasks);
-                                        const nestedProgress = getChecklistProgress(
-                                            subtask.id,
-                                            tasks,
-                                        );
-                                        const canAddNestedItem = canAddChecklistItem(
-                                            subtask,
-                                            tasks,
-                                        );
+                                        const nestedProgress = getChecklistProgress(subtask.id, tasks);
+                                        const canAddNestedItem = canAddChecklistItem(subtask, tasks);
+
                                         return (
                                             <li key={subtask.id}>
                                                 {/* Level 2: Subtask */}
@@ -393,11 +376,11 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                                             'Done'
                                                                         }
                                                                         disabled={savingSubtaskIds.has(
-                                                                            nestedItem.id,
+                                                                            nestedItem.id
                                                                         )}
                                                                         onChange={() =>
                                                                             handleSubtaskStatusChange(
-                                                                                nestedItem,
+                                                                                nestedItem
                                                                             )
                                                                         }
                                                                     />
@@ -418,7 +401,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                             onChange={(e) =>
                                                                 setChecklistTitles((previous) => ({
                                                                     ...previous,
-                                                                    [subtask.id]: e.target.value,
+                                                                    [subtask.id]: e.target.value
                                                                 }))
                                                             }
                                                             placeholder="New nested item"
@@ -431,7 +414,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                             disabled={
                                                                 !validateChecklistTitle(
                                                                     checklistTitles[subtask.id] ??
-                                                                        '',
+                                                                        ''
                                                                 )
                                                             }
                                                         >
@@ -440,7 +423,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                     </div>
                                                 )}
                                             </li>
-                                        );
+                                        )
                                     })}
                                 </ul>
                             )}
@@ -482,7 +465,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                 <ul className="dependency-list">
                                     {taskDependencies.map((dependency) => {
                                         const dependencyTask = tasks.find(
-                                            (item) => item.id === dependency.depends_on_task_id,
+                                            (item) => item.id === dependency.depends_on_task_id
                                         );
                                         return (
                                             <li key={dependency.id}>
@@ -508,7 +491,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                     Remove
                                                 </button>
                                             </li>
-                                        );
+                                        )
                                     })}
                                 </ul>
                             )}
@@ -522,7 +505,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                 <ul className="dependency-list">
                                     {tasksDependingOnCurrentTask.map((dependency) => {
                                         const dependentTask = tasks.find(
-                                            (item) => item.id === dependency.task_id,
+                                            (item) => item.id === dependency.task_id
                                         );
 
                                         return (
@@ -539,7 +522,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                     </span>
                                                 </div>
                                             </li>
-                                        );
+                                        )
                                     })}
                                 </ul>
                             )}
@@ -560,5 +543,5 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                 )}
             </TaskForm>
         </dialog>
-    );
+    )
 }

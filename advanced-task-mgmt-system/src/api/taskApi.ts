@@ -2,11 +2,8 @@ import { supabase } from './supabase';
 import type { Task } from '../types/task';
 import { addAuditLog } from './auditApi';
 import type { AuditChange } from '../types/audit';
-import {
-    canAddChecklistItem,
-    getTaskDepth,
-    MAX_CHECKLIST_DEPTH,
-    validateChecklistTitle,
+import { canAddChecklistItem, getTaskDepth, MAX_CHECKLIST_DEPTH,
+    validateChecklistTitle
 } from '../logic/checklistRules';
 
 // Fields that can be supplied when creating a task.
@@ -31,10 +28,7 @@ export type CreateTaskInput = Pick<Task, 'title' | 'priority' | 'status'> &
 export type UpdateTaskInput = Partial<CreateTaskInput>;
 
 // Identify which task fields have changed.
-function getTaskChanges(
-    previous: Task,
-    updates: UpdateTaskInput,
-): Record<string, AuditChange> | null {
+function getTaskChanges(previous: Task, updates: UpdateTaskInput): Record<string, AuditChange> | null {
     const changes: Record<string, AuditChange> = {};
 
     for (const [key, newValue] of Object.entries(updates)) {
@@ -47,7 +41,7 @@ function getTaskChanges(
         if (oldValue !== newValue) {
             changes[key] = {
                 old: oldValue,
-                new: newValue,
+                new: newValue
             };
         }
     }
@@ -251,7 +245,7 @@ export async function updateTask(taskId: string, updates: UpdateTaskInput): Prom
             entity: 'task',
             entityId: taskId,
             action: 'updated',
-            changes,
+            changes
         });
     }
 
@@ -305,7 +299,7 @@ export async function deleteTask(taskId: string): Promise<Task> {
     await addAuditLog({
         entity: 'task',
         entityId: taskId,
-        action: 'deleted',
+        action: 'deleted'
     });
 
     return deletedTask;
@@ -363,7 +357,7 @@ export async function restoreTask(taskId: string): Promise<Task> {
     await addAuditLog({
         entity: 'task',
         entityId: taskId,
-        action: 'restored',
+        action: 'restored'
     });
 
     return restoredTask;
@@ -382,7 +376,7 @@ export async function duplicateTask(task: Task): Promise<Task> {
         description: task.description,
         start_date: task.start_date,
         due_date: task.due_date,
-        recurrence: task.recurrence,
+        recurrence: task.recurrence
     };
 
     return createTask(duplicate);
@@ -406,7 +400,7 @@ export async function archiveTask(taskId: string): Promise<Task> {
     await addAuditLog({
         entity: 'task',
         entityId: taskId,
-        action: 'archived',
+        action: 'archived'
     });
 
     return archivedTask;
@@ -430,7 +424,7 @@ export async function restoreArchivedTask(taskId: string): Promise<Task> {
     await addAuditLog({
         entity: 'task',
         entityId: taskId,
-        action: 'restored',
+        action: 'restored'
     });
 
     return restoredTask;

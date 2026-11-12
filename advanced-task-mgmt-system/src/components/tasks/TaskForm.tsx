@@ -2,29 +2,15 @@ import { isBefore } from 'date-fns';
 import { formatDateOnly, parseDateOnly } from '../../utils/dateUtils';
 import { useEffect, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import type {
-    Task,
-    TaskPriority,
-    TaskStatus,
-    TaskRecurrence,
-    TaskDependency,
-} from '../../types/task';
-import {
-    getTaskScheduleConflicts,
-    getDependentTaskScheduleConflicts,
-    shiftTaskScheduleToStart,
-    type TaskScheduleDates,
+import type { Task, TaskPriority, TaskStatus, TaskRecurrence, TaskDependency } from '../../types/task';
+import { getTaskScheduleConflicts, getDependentTaskScheduleConflicts, shiftTaskScheduleToStart,
+    type TaskScheduleDates
 } from '../../logic/dependencyRules';
 import type { Project } from '../../types/project';
 import type { CreateTaskInput } from '../../api/taskApi';
 import type { Section } from '../../types/section';
 import { useAuth } from '../../hooks/useAuth';
-import {
-    clearFormDraft,
-    getFormDraftKey,
-    readFormDraft,
-    saveFormDraft,
-} from '../../utils/formDraft';
+import { clearFormDraft, getFormDraftKey, readFormDraft, saveFormDraft } from '../../utils/formDraft';
 import { getUsers } from '../../api/userApi';
 import type { UserProfile } from '../../types/user';
 import TagSelect from './TagSelect';
@@ -95,21 +81,12 @@ function getTaskFormValues(task?: Task | null, initialProjectId?: string | null)
         status: task?.status ?? 'To Do',
         startDate: task?.start_date ?? '',
         dueDate: task?.due_date ?? '',
-        recurrence: task?.recurrence ?? '',
+        recurrence: task?.recurrence ?? ''
     };
 }
 
-export default function TaskForm({
-    task,
-    initialProjectId,
-    projects,
-    sections,
-    tasks,
-    dependencies,
-    onRescheduleTask,
-    onSubmit,
-    onCancel,
-    children,
+export default function TaskForm({ task, initialProjectId, projects, sections, tasks, dependencies,
+    onRescheduleTask, onSubmit, onCancel, children
 }: TaskFormProps) {
     const { user } = useAuth();
     const draftKey = getFormDraftKey(user?.id ?? 'anonymous', 'task', task?.id);
@@ -188,7 +165,7 @@ export default function TaskForm({
                     setFormValues((currentValues) => ({
                         ...currentValues,
                         // Preserve tags from a saved draft if they already exist.
-                        tagIds: currentValues.tagIds ?? tagIds,
+                        tagIds: currentValues.tagIds ?? tagIds
                     }));
                 }
             } catch (error) {
@@ -222,12 +199,12 @@ export default function TaskForm({
                 conflict.dependencyTask.due_date && conflict.dependencyTask.due_date > latestDate
                     ? conflict.dependencyTask.due_date
                     : latestDate,
-            formValues.startDate,
+            formValues.startDate
         );
         const dates = shiftTaskScheduleToStart(
             formValues.startDate,
             formValues.dueDate || null,
-            latestRequiredDueDate,
+            latestRequiredDueDate
         );
 
         if (!dates) {
@@ -251,12 +228,12 @@ export default function TaskForm({
         const dates = shiftTaskScheduleToStart(
             dependentTask.start_date,
             dependentTask.due_date,
-            formValues.dueDate,
+            formValues.dueDate
         );
 
         if (!dates) {
             setScheduleActionError(
-                `Unable to calculate a safe schedule for "${dependentTask.title}".`,
+                `Unable to calculate a safe schedule for "${dependentTask.title}".`
             );
             return;
         }
@@ -322,7 +299,7 @@ export default function TaskForm({
                 start_date: formValues.startDate || null,
                 due_date: formValues.dueDate || null,
                 recurrence: formValues.recurrence || null,
-                tagIds: formValues.tagIds ?? [],
+                tagIds: formValues.tagIds ?? []
             });
             if (saved) clearFormDraft(draftKey);
         } finally {
@@ -546,5 +523,5 @@ export default function TaskForm({
                 </button>
             </div>
         </form>
-    );
+    )
 }
