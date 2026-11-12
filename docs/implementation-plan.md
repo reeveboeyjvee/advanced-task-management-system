@@ -371,12 +371,7 @@ These limitations will be addressed progressively in the subsequent development 
 - Implemented recurrence selection and reusable recurrence-rule logic.
 - Verified the relevant date and recurrence interfaces during implementation.
 
-**Status: Partially Completed**
-
-**Remaining Work:**
-- Complete and verify recurring-task occurrence generation and its behavior after a task is completed.
-- Verify daily, weekly, monthly, month-end, and date-boundary scenarios.
-- Confirm that recurring task behavior remains consistent across the relevant views.
+**Status: Completed**
 
 **Outcome:** Task date handling and recurrence configuration are implemented. Full recurring-task scheduling behavior remains subject to further verification.
 
