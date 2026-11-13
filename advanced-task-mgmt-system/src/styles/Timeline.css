@@ -1,0 +1,311 @@
+/* Colours used for timeline scheduling warnings. */
+:root {
+    --timeline-conflict: #dc2626;
+    --timeline-conflict-dark: #991b1b;
+    --timeline-conflict-border: #7f1d1d;
+}
+
+/* Highlight tasks with dependency scheduling conflicts. */
+.gantt-task-bar.timeline-task-conflict {
+    background: repeating-linear-gradient(
+        135deg,
+        var(--timeline-conflict),
+        var(--timeline-conflict) 6px,
+        var(--timeline-conflict-dark) 6px,
+        var(--timeline-conflict-dark) 12px
+    ) !important;
+    border: 1px solid var(--timeline-conflict-border);
+}
+
+/* Display the dependency arrow legend above the Gantt chart. */
+.timeline-dependency-legend {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0 12px;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+/* Represent the Finish-to-Start dependency arrow. */
+.timeline-dependency-legend-line {
+    position: relative;
+    display: inline-block;
+    width: 34px;
+    height: 2px;
+    background-color: var(--text-secondary);
+}
+
+/* Add an arrowhead to the legend line. */
+.timeline-dependency-legend-line::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: -4px;
+    width: 8px;
+    height: 8px;
+    border-top: 2px solid var(--text-secondary);
+    border-right: 2px solid var(--text-secondary);
+    transform: rotate(45deg);
+}
+
+/* Style the workload warning section. */
+.timeline-workload-warning {
+    margin-top: 20px;
+    padding: 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background-color: var(--surface-bg);
+}
+
+/* Workload warning heading. */
+.timeline-workload-warning h3 {
+    margin: 0 0 14px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+/* Remove default list styling. */
+.timeline-workload-list,
+.timeline-workload-pairs {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* Separate each assignee's workload details. */
+.timeline-workload-assignee {
+    padding: 12px 0;
+    border-top: 1px solid var(--border-color);
+}
+
+/* Display the assignee name and overlap count. */
+.timeline-workload-assignee-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+/* Highlight the number of overlapping pairs. */
+.timeline-workload-assignee-heading span {
+    color: var(--timeline-conflict);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* Display individual overlapping task pairs. */
+.timeline-workload-pairs li {
+    padding: 8px 10px;
+    margin-top: 6px;
+    border-left: 3px solid var(--timeline-conflict);
+    border-radius: 4px;
+    background-color: var(--app-bg);
+    font-size: 13px;
+}
+
+/* Style the empty workload message. */
+.timeline-workload-empty {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+/* Arrange the scheduling and workload summaries side by side. */
+.timeline-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 24px;
+}
+
+/* Style each summary panel. */
+.timeline-summary-card {
+    min-width: 0;
+    padding: 18px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background-color: var(--surface-bg);
+}
+
+/* Style summary panel headings. */
+.timeline-summary-card h3 {
+    margin: 0 0 14px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+/* Remove default summary list styling. */
+.timeline-summary-card ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* Separate individual conflict and workload entries. */
+.timeline-summary-card li {
+    padding: 12px 0;
+    border-top: 1px solid var(--border-color);
+}
+
+/* Display scheduling conflict details. */
+.timeline-summary-conflict {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+/* Highlight the scheduling conflict indicator. */
+.timeline-summary-conflict > span {
+    flex-shrink: 0;
+    color: var(--timeline-conflict);
+    font-weight: 700;
+}
+
+/* Style conflict and workload descriptions. */
+.timeline-summary-card li p,
+.timeline-summary-card > p {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* Style the Move start action. */
+.timeline-summary-card li button {
+    display: block;
+    margin: 8px 0 0 auto;
+    padding: 6px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background-color: var(--surface-bg);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+/* Highlight the action on hover. */
+.timeline-summary-card li button:hover {
+    background-color: var(--hover-bg);
+    border-color: var(--accent);
+}
+
+/* Keep keyboard focus visible. */
+.timeline-summary-card li button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* Emphasize assignee names. */
+.timeline-summary-card li strong {
+    color: var(--text-primary);
+}
+
+/* Stack summary panels on narrow screens. */
+@media (max-width: 640px) {
+    .timeline-summary {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* Keep Timeline controls usable on narrow screens. */
+    .timeline-toolbar {
+        gap: 8px;
+    }
+
+    .timeline-toolbar label {
+        flex-wrap: wrap;
+    }
+}
+
+/* Arrange the Timeline navigation and scale controls. */
+.timeline-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 0;
+}
+
+/* Style the Today and Fit buttons. */
+.timeline-toolbar > button {
+    padding: 8px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background-color: var(--surface-bg);
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+/* Highlight toolbar buttons when hovered. */
+.timeline-toolbar > button:hover {
+    background-color: var(--hover-bg);
+    border-color: var(--accent);
+}
+
+/* Keep keyboard focus visible on toolbar buttons. */
+.timeline-toolbar > button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* Arrange the Timeline Scale label and dropdown. */
+.timeline-toolbar label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+/* Style the Timeline Scale dropdown. */
+.timeline-toolbar select {
+    min-width: 110px;
+    padding: 8px 30px 8px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background-color: var(--surface-bg);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+/* Highlight the dropdown when focused. */
+.timeline-toolbar select:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* Keep dropdown options readable in the application theme. */
+.timeline-toolbar select option {
+    background-color: var(--surface-bg);
+    color: var(--text-primary);
+}
+
+/* Keep the dependency legend and navigation controls on one row. */
+.timeline-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 12px 0;
+}
+
+/* Keep the dependency legend on the left. */
+.timeline-controls .timeline-dependency-legend {
+    margin: 0;
+}
+
+/* Keep navigation controls aligned on the right. */
+.timeline-controls .timeline-toolbar {
+    margin: 0;
+}

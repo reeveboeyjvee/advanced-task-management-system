@@ -8,9 +8,12 @@ import type { Task } from '../types/task';
 import type { Project } from '../types/project';
 import { getSections } from '../api/sectionApi';
 import type { Section } from '../types/section';
+import { getUsers } from '../api/userApi';
+import type { UserProfile } from '../types/user';
 
 // Information and functions shared across the application.
 interface StateContextType {
+    users: UserProfile[];
     tasks: Task[];
     projects: Project[];
     archivedProjects: Project[];
@@ -29,6 +32,9 @@ const StateContext = createContext<StateContextType | null>(null);
 export function StateProvider({ children }: { children: ReactNode }) {
     const { user, isLoading: authLoading } = useAuth();
     const userId = user?.id;
+
+    // Store registered user profiles for displaying task assignees.
+    const [users, setUsers] = useState<UserProfile[]>([]);
 
     // Manage tasks using the task reducer.
     // Manage complex state logic in function components.
@@ -55,6 +61,7 @@ export function StateProvider({ children }: { children: ReactNode }) {
         const currentRequest = ++requestId.current;
 
         if (!userId) {
+            setUsers([]);
             setProjects([]);
             setArchivedProjects([]);
             setSections([]);
@@ -70,7 +77,7 @@ export function StateProvider({ children }: { children: ReactNode }) {
             // Retrieve tasks that have not been soft-deleted and projects from Supabase.
             // Promise.all() runs both database queries at the same time instead of waiting
             // for the first query to finish before starting the second one.
-            const [taskResult, projectResult, sectionResult] = await Promise.all([
+            const [taskResult, projectResult, sectionResult, userResult] = await Promise.all([
                 // Fetch all columns (*) from the tasks table.
                 // .is("deleted_at", null) retrieves only tasks where deleted_at is NULL,
                 // meaning they have not been soft-deleted.
@@ -85,7 +92,8 @@ export function StateProvider({ children }: { children: ReactNode }) {
                 // .order() sorts projects alphabetically by name, A to Z.
                 supabase.from('projects').select('*').order('name', { ascending: true }),
 
-                getSections()
+                getSections(),
+                getUsers()
             ]);
 
             // Check whether the tasks query returned an error.
@@ -112,14 +120,14 @@ export function StateProvider({ children }: { children: ReactNode }) {
                 // Keep active and archived projects in separate state variables.
                 setProjects(allProjects.filter((project) => project.archived_at === null));
                 setArchivedProjects(allProjects.filter((project) => project.archived_at !== null));
-
                 setSections(sectionResult);
+                setUsers(userResult);
             }
         } catch (error) {
             // Ignore errors from outdated requests.
             if (currentRequest === requestId.current) {
                 // Display the error in the browser console to help with debugging.
-                console.error('Unable to load application data:', error);
+                console.error(error);
 
                 // Update the error state so the application can display an error message.
                 // If the error is a standard JavaScript Error, display its message.
@@ -185,6 +193,7 @@ export function StateProvider({ children }: { children: ReactNode }) {
     return (
         <StateContext.Provider
             value={{
+                users,
                 tasks,
                 projects,
                 archivedProjects,

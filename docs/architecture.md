@@ -938,6 +938,9 @@ src/
 │   │   └── UpcomingList.tsx
 │   │
 │   ├── timeline/
+│   │   ├── timelineMapper.ts
+│   │   ├── timelineConflictChecker.ts
+│   │   ├── timelineWorkloadChecker.ts
 │   │   ├── TimelineView.tsx
 │   │   ├── TimelineBar.tsx
 │   │   ├── DependencyArrow.tsx

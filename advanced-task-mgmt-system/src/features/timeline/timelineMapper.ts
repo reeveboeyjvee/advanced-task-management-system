@@ -1,6 +1,8 @@
 import type { Task as GanttTask } from '@jaeungkim/gantt-chart';
 import { parseUtcDateTime } from '../../utils/dateUtils';
 import type { Task, TaskDependency } from '../../types/task';
+import { getTimelineScheduleConflicts } from './timelineConflictChecker';
+import { getTimelineBarClassName } from './TimelineBar';
 
 // Convert application tasks and dependencies into Gantt chart tasks.
 // The application Task type and the Gantt chart Task type have different property names and structures.
@@ -70,6 +72,12 @@ export function mapTasksToGanttTasks(tasks: Task[], dependencies: TaskDependency
         dependenciesByTaskId.set(task_id, taskDependencies);
     });
 
+    // Identify tasks that have dependency scheduling conflicts.
+    // These tasks will receive a special CSS class when they are displayed in the Gantt chart.
+    const conflictTaskIds = new Set(
+        getTimelineScheduleConflicts(datedTasks, dependencies).map((conflict) => conflict.task.id)
+    );
+
     // Sort tasks by start date, then title for consistent ordering.
     // The spread operator creates a new array so the original datedTasks array is not modified.
     const sortedTasks = [...datedTasks].sort((a, b) => {
@@ -108,6 +116,9 @@ export function mapTasksToGanttTasks(tasks: Task[], dependencies: TaskDependency
 
         // Retrieve the prerequisite relationships associated with the current task.
         // Use an empty array when the task does not have any dependencies.
-        dependencies: dependenciesByTaskId.get(task.id) ?? []
+        dependencies: dependenciesByTaskId.get(task.id) ?? [],
+
+        // Apply the conflict styling class when the task starts before its prerequisite finishes.
+        className: getTimelineBarClassName(conflictTaskIds.has(task.id))
     }))
 }
