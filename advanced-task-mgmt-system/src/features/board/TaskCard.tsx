@@ -1,4 +1,4 @@
-import { format, parseISO } from 'date-fns';
+import { formatDateOnly } from '../../utils/dateUtils';
 import type { Task } from '../../types/task';
 import type { Project } from '../../types/project';
 import type { Tag } from '../../types/tag';
@@ -36,8 +36,9 @@ export default function TaskCard({ task, project, tags, assignee, completedSubta
               .join('')
         : '';
 
-    // Format the due date for a shorter and more readable card display.
-    const formattedDueDate = task.due_date ? format(parseISO(task.due_date), 'MMM d') : 'No date';
+    // Format the task due date using the application's consistent date display format.
+    // The original UTC timestamp remains unchanged for scheduling and dependency calculations.
+    const formattedDueDate = formatDateOnly(task.due_date);
 
     // Register the task card as a draggable element.
     // The task ID uniquely identifies the card within the drag-and-drop context.
@@ -142,5 +143,5 @@ export default function TaskCard({ task, project, tags, assignee, completedSubta
                 ⠿
             </button>
         </div>
-    );
+    )
 }

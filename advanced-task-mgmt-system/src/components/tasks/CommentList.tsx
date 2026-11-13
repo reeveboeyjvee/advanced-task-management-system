@@ -80,10 +80,10 @@ export default function CommentList({ taskId, refreshKey }: CommentListProps) {
                                 </header>
                                 <p>{comment.text}</p>
                             </article>
-                        );
+                        )
                     })}
                 </div>
             )}
         </div>
-    );
+    )
 }

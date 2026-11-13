@@ -1,3 +1,4 @@
+import { formatDateOnly } from '../utils/dateUtils';
 import { useAppState } from '../state/StateContext';
 import { useProjects } from '../hooks/useProjects';
 import ProjectForm from '../features/projects/ProjectForm';
@@ -10,19 +11,6 @@ import { useSearchParams, useNavigate } from 'react-router';
 import { getProjectProgress } from '../logic/progressCalculation';
 import AuditHistoryPanel from '../features/projects/AuditHistoryPanel';
 import TagManager from '../features/projects/TagManager';
-
-function formatProjectDate(date: string | null): string {
-    if (!date) return 'N/A';
-
-    const parsedDate = new Date(`${date}T00:00:00`);
-    if (Number.isNaN(parsedDate.getTime())) return date;
-
-    return parsedDate.toLocaleDateString(undefined, {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-    });
-}
 
 export default function ProjectPage() {
     // Store the selected project view in the URL so reloads and shared links keep it.
@@ -332,8 +320,8 @@ export default function ProjectPage() {
                                     </p>
                                     <p>
                                         <time>
-                                            {formatProjectDate(project.start_date)} to{' '}
-                                            {formatProjectDate(project.end_date)}
+                                            {formatDateOnly(project.start_date)} to{' '}
+                                            {formatDateOnly(project.end_date)}
                                         </time>
                                     </p>
                                     <p>
@@ -412,10 +400,10 @@ export default function ProjectPage() {
                                     )}
                                 </div>
                             </article>
-                        );
+                        )
                     })}
                 </div>
             )}
         </div>
-    );
+    )
 }

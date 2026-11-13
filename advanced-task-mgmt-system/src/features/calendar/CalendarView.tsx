@@ -5,7 +5,7 @@ import dayGridPlugin from '@fullcalendar/react/daygrid'; // Provides the month-s
 import '@fullcalendar/react/skeleton.css';
 import interactionPlugin from '@fullcalendar/react/interaction'
 import { useAppState } from '../../state/StateContext';
-import { parseDateOnly } from '../../utils/dateUtils';
+import { parseDateOnly, parseUtcDateTime, dateInputToUtcTimestamp } from '../../utils/dateUtils';
 import { updateTask } from '../../api/taskApi';
 import { addDays, isBefore, startOfDay, format } from 'date-fns';
 import '../../styles/CalendarView.css';
@@ -51,17 +51,44 @@ export default function CalendarView() {
             return;
         }
 
+        // Find the task so its existing start date can be validated.
+        const task = tasks.find((item) => item.id === taskId);
+
+        if (!task) {
+            info.revert();
+            showToast('Unable to find the selected task.', 'error');
+            return;
+        }
+
+        // Convert the dragged calendar date into an 11:59 PM UTC timestamp.
+        // This keeps the database value consistent with the application's UTC date convention.
+        const newDueDateTimestamp = dateInputToUtcTimestamp(format(newDueDate, 'yyyy-MM-dd'), true);
+
+        if (!newDueDateTimestamp) {
+            info.revert();
+            showToast('Please select a valid due date.', 'error');
+            return;
+        }
+
+        // Validate the proposed due date against the task's existing start date.
+        if (task.start_date) {
+            const taskStartDate = parseUtcDateTime(task.start_date);
+            const proposedDueDate = parseUtcDateTime(newDueDateTimestamp);
+
+            // Reject invalid timestamps or a due date earlier than the start date.
+            if (!taskStartDate || !proposedDueDate || isBefore(proposedDueDate, taskStartDate)) {
+                info.revert();
+                showToast('Due date cannot be earlier than the task start date.', 'error');
+                return;
+            }
+        }
+
         try {
-            // Save the new due date to Supabase.
-            const updatedTask = await updateTask(taskId, { 
-                due_date: format(newDueDate, 'yyyy-MM-dd')
-            });
+            // Save the validated UTC timestamp to Supabase.
+            const updatedTask = await updateTask(taskId, { due_date: newDueDateTimestamp });
 
             // Update the shared task state after saving successfully.
-            dispatch({
-                type: 'UPDATE_TASK',
-                payload: updatedTask
-            });
+            dispatch({ type: 'UPDATE_TASK', payload: updatedTask });
 
             showToast(
                 `${updatedTask.title} due date has been rescheduled from ${
@@ -78,8 +105,8 @@ export default function CalendarView() {
             const failedTask = tasks.find((task) => task.id === taskId);
 
             showToast(
-                `Unable to reschedule ${failedTask?.title ?? 'task'}. It's original due date has been 
-                restored.`, 'error'
+                `Unable to reschedule ${failedTask?.title ?? 'task'}. Its original due date has been restored.`,
+                'error'
             );
         }
     }

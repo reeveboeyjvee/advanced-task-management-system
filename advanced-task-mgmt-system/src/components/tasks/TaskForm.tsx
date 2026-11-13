@@ -1,5 +1,7 @@
 import { isBefore } from 'date-fns';
-import { formatDateOnly, parseDateOnly } from '../../utils/dateUtils';
+import { dateInputToUtcTimestamp, formatDateOnly, getNextUtcStartTimestamp,
+    parseUtcDateTime, toDateInputValue
+} from '../../utils/dateUtils';
 import { useEffect, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import type { Task, TaskPriority, TaskStatus, TaskRecurrence, TaskDependency } from '../../types/task';
@@ -79,8 +81,8 @@ function getTaskFormValues(task?: Task | null, initialProjectId?: string | null)
         description: task?.description ?? '',
         priority: task?.priority ?? 'Medium',
         status: task?.status ?? 'To Do',
-        startDate: task?.start_date ?? '',
-        dueDate: task?.due_date ?? '',
+        startDate: toDateInputValue(task?.start_date ?? null),
+        dueDate: toDateInputValue(task?.due_date ?? null),
         recurrence: task?.recurrence ?? ''
     };
 }
@@ -100,14 +102,19 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
     const [reschedulingTaskIds, setReschedulingTaskIds] = useState<Set<string>>(() => new Set());
     const [scheduleActionError, setScheduleActionError] = useState<string | null>(null);
 
-    // Check whether this task starts before any prerequisite task is due.
+    // Convert the selected calendar dates into their corresponding UTC timestamps.
+    // Start dates use midnight, while due dates use 23:59 UTC.
+    const taskStartTimestamp = dateInputToUtcTimestamp(formValues.startDate);
+    const taskDueTimestamp = dateInputToUtcTimestamp(formValues.dueDate, true);
+
+    // Check whether this task starts before any prerequisite task finishes.
     const scheduleConflicts = task
-        ? getTaskScheduleConflicts(task.id, formValues.startDate, tasks, dependencies)
+        ? getTaskScheduleConflicts(task.id, taskStartTimestamp ?? '', tasks, dependencies)
         : [];
 
-    // Check whether changing this task's due date affects dependent tasks.
+    // Check whether changing this task's finish timestamp affects dependent tasks.
     const dependentScheduleConflicts = task
-        ? getDependentTaskScheduleConflicts(task.id, formValues.dueDate, tasks, dependencies)
+        ? getDependentTaskScheduleConflicts(task.id, taskDueTimestamp ?? '', tasks, dependencies)
         : [];
 
     // Store the registered user profiles available for task assignment.
@@ -193,18 +200,44 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
         onCancel();
     }
 
+    // Move the current task after its latest prerequisite while preserving its duration.
     function rescheduleCurrentTask() {
-        const latestRequiredDueDate = scheduleConflicts.reduce(
-            (latestDate, conflict) =>
-                conflict.dependencyTask.due_date && conflict.dependencyTask.due_date > latestDate
-                    ? conflict.dependencyTask.due_date
-                    : latestDate,
-            formValues.startDate
+        // Find the latest valid prerequisite due timestamp.
+        const latestRequiredDueDate = scheduleConflicts.reduce<string | null>(
+            (latestDate, conflict) => {
+                const currentDueDate = conflict.dependencyTask.due_date;
+
+                if (!currentDueDate) return latestDate;
+
+                const parsedCurrentDate = parseUtcDateTime(currentDueDate);
+                const parsedLatestDate = parseUtcDateTime(latestDate);
+
+                // Keep the latest timestamp found so far.
+                if (parsedCurrentDate &&
+                    (!parsedLatestDate || parsedCurrentDate.getTime() > parsedLatestDate.getTime())
+                ) {
+                    return currentDueDate;
+                }
+
+                return latestDate;
+            },
+            null
         );
+
+        // A dependent task must start on the next UTC calendar day because its
+        // date input represents midnight, while its prerequisite finishes at 23:59.
+        const newStartDate = getNextUtcStartTimestamp(latestRequiredDueDate);
+
+        if (!newStartDate) {
+            setScheduleActionError('Unable to calculate a safe schedule for this task.');
+            return;
+        }
+
+        // Convert the current form dates into UTC timestamps before shifting the schedule.
         const dates = shiftTaskScheduleToStart(
-            formValues.startDate,
-            formValues.dueDate || null,
-            latestRequiredDueDate
+            taskStartTimestamp ?? '',
+            taskDueTimestamp,
+            newStartDate
         );
 
         if (!dates) {
@@ -213,35 +246,42 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
         }
 
         setScheduleActionError(null);
-        updateFormValues({ startDate: dates.start_date, dueDate: dates.due_date ?? '' });
+
+        // Convert the shifted timestamps back into calendar dates for the date inputs.
+        updateFormValues({
+            startDate: toDateInputValue(dates.start_date),
+            dueDate: toDateInputValue(dates.due_date)
+        });
     }
 
+    // Reschedule a dependent task when the current task's finish timestamp changes.
     async function rescheduleDependentTask(dependentTask: Task) {
-        if (
-            !formValues.dueDate ||
-            !dependentTask.start_date ||
-            reschedulingTaskIds.has(dependentTask.id)
-        ) {
+        if (!taskDueTimestamp || !dependentTask.start_date || reschedulingTaskIds.has(dependentTask.id)) {
             return;
         }
 
-        const dates = shiftTaskScheduleToStart(
-            dependentTask.start_date,
-            dependentTask.due_date,
-            formValues.dueDate
-        );
+        // Calculate the next UTC midnight after the current task finishes.
+        const newStartDate = getNextUtcStartTimestamp(taskDueTimestamp);
+
+        if (!newStartDate) {
+            setScheduleActionError(`Unable to calculate a safe schedule for "${dependentTask.title}".`);
+            return;
+        }
+
+        // Shift the dependent task while preserving its original elapsed duration.
+        const dates = shiftTaskScheduleToStart(dependentTask.start_date, dependentTask.due_date, newStartDate);
 
         if (!dates) {
-            setScheduleActionError(
-                `Unable to calculate a safe schedule for "${dependentTask.title}".`
-            );
+            setScheduleActionError(`Unable to calculate a safe schedule for "${dependentTask.title}".`);
             return;
         }
 
         setScheduleActionError(null);
         setReschedulingTaskIds((previous) => new Set(previous).add(dependentTask.id));
+
         try {
             const success = await onRescheduleTask(dependentTask.id, dates);
+
             if (!success) {
                 setScheduleActionError(`Unable to reschedule "${dependentTask.title}".`);
             }
@@ -258,17 +298,22 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
     async function handleSubmit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
 
-        // Ensure the due date does not come before the start date.
-        if (formValues.startDate && formValues.dueDate) {
-            const startDate = parseDateOnly(formValues.startDate);
-            const dueDate = parseDateOnly(formValues.dueDate);
+       // Convert the selected calendar dates into UTC timestamps before validation.
+        const startDate = dateInputToUtcTimestamp(formValues.startDate);
+        const dueDate = dateInputToUtcTimestamp(formValues.dueDate, true);
 
-            if (!startDate || !dueDate) {
+        // Validate both timestamps when both dates have been provided.
+        if (formValues.startDate && formValues.dueDate) {
+            const parsedStartDate = parseUtcDateTime(startDate);
+            const parsedDueDate = parseUtcDateTime(dueDate);
+
+            if (!parsedStartDate || !parsedDueDate) {
                 setError('Please enter valid dates.');
                 return;
             }
 
-            if (isBefore(dueDate, startDate)) {
+            // Compare the actual UTC timestamps instead of calendar dates.
+            if (isBefore(parsedDueDate, parsedStartDate)) {
                 setError('Due date cannot be earlier than start date.');
                 return;
             }
@@ -296,8 +341,8 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
                 description: formValues.description.trim() || null,
                 priority: formValues.priority,
                 status: formValues.status,
-                start_date: formValues.startDate || null,
-                due_date: formValues.dueDate || null,
+                start_date: startDate,
+                due_date: dueDate,
                 recurrence: formValues.recurrence || null,
                 tagIds: formValues.tagIds ?? []
             });
@@ -489,11 +534,7 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
                 />
             </div>
 
-            {error && (
-                <p className="task-form-error" role="alert">
-                    {error}
-                </p>
-            )}
+            {error && <p className="task-form-error" role="alert">{error}</p>}
 
             {children}
 

@@ -18,6 +18,7 @@ import { useAppState } from './state/StateContext';
 import DashboardPage from './pages/DashboardPage';
 import BoardPage from './pages/BoardPage';
 import CalendarPage from './pages/CalendarPage';
+import TimelinePage from './pages/TimelinePage';
 
 // Protect application pages from users who are not logged in.
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -35,16 +36,12 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 }
 
 // Temporary Dashboard page component.
-function Timeline() {
-    return <h1>Timeline</h1>;
-}
-
 function Team() {
-    return <h1>Team</h1>;
+    return <h1>Team</h1>
 }
 
 function NotFound() {
-    return <h1>404 - Page Not Found</h1>;
+    return <h1>404 - Page Not Found</h1>
 }
 
 // Keep the main application pages inside the existing layout.
@@ -59,7 +56,7 @@ function MainApp() {
                     <Route path="/tasks" element={<ListPage />} />
                     <Route path="/board" element={<BoardPage />} />
                     <Route path="/calendar" element={<CalendarPage />} />
-                    <Route path="/timeline" element={<Timeline />} />
+                    <Route path="/timeline" element={<TimelinePage />} />
                     <Route path="/projects" element={<ProjectPage />} />
                     <Route path="/team" element={<Team />} />
                     <Route path="*" element={<NotFound />} />

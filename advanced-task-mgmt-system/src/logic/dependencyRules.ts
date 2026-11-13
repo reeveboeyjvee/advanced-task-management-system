@@ -1,6 +1,6 @@
 import type { Task, TaskDependency } from '../types/task';
-import { addDays, differenceInCalendarDays, format, isBefore } from 'date-fns';
-import { parseDateOnly } from '../utils/dateUtils';
+import { isBefore } from 'date-fns';
+import { parseUtcDateTime } from '../utils/dateUtils';
 
 // Store information about one dependency that has a scheduling conflict.
 // A dependency task is a prerequisite that must be completed before another task can start.
@@ -22,7 +22,7 @@ export interface TaskScheduleDates {
 export function wouldCreateCircularDependency(
     taskId: string,
     dependsOnTaskId: string,
-    dependencies: TaskDependency[],
+    dependencies: TaskDependency[]
 ): boolean {
     // Store task IDs that have already been checked to avoid processing them repeatedly.
     // A Set only stores unique values, which prevents revisiting the same task.
@@ -62,58 +62,55 @@ export function wouldCreateCircularDependency(
     return false;
 }
 
-// Shift a task's schedule while preserving its existing calendar-day duration.
-// Moving the start date also moves the due date by the same number of calendar days.
-export function shiftTaskScheduleToStart(
-    startDate: string,
-    dueDate: string | null,
-    newStartDate: string,
-): TaskScheduleDates | null {
-    // Convert the original start date and new start date into Date objects.
-    // parseDateOnly helps handle date-only strings consistently without relying on time values.
-    const parsedStartDate = parseDateOnly(startDate);
-    const parsedNewStartDate = parseDateOnly(newStartDate);
 
-    // Stop if either date is invalid because the schedule cannot be calculated correctly.
+// Shift a task's schedule while preserving its original elapsed duration.
+// All calculations use UTC timestamps so hours and minutes are not lost.
+export function shiftTaskScheduleToStart(startDate: string, dueDate: string | null,
+    newStartDate: string
+): TaskScheduleDates | null {
+    // Parse the original start timestamp and the requested new start timestamp.
+    const parsedStartDate = parseUtcDateTime(startDate);
+    const parsedNewStartDate = parseUtcDateTime(newStartDate);
+
+    // Stop if either timestamp is missing or invalid.
     if (!parsedStartDate || !parsedNewStartDate) {
         return null;
     }
 
-    // If the task has no due date, only update its start date.
-    // The due date remains null because no duration needs to be preserved.
+    // If the task has no due date, only update its start timestamp.
     if (!dueDate) {
-        return { start_date: format(parsedNewStartDate, 'yyyy-MM-dd'), due_date: null };
+        return {
+            start_date: parsedNewStartDate.toISOString(),
+            due_date: null
+        };
     }
 
-    // Convert the original due date into a Date object.
-    const parsedDueDate = parseDateOnly(dueDate);
+    // Parse the original due timestamp.
+    const parsedDueDate = parseUtcDateTime(dueDate);
 
-    // Reject the schedule if the due date is invalid or earlier than the original start date.
-    // A task should not have a due date before its start date.
+    // Reject invalid schedules and due timestamps earlier than the start timestamp.
     if (!parsedDueDate || isBefore(parsedDueDate, parsedStartDate)) {
         return null;
     }
 
-    // Calculate the original task duration in calendar days.
-    // differenceInCalendarDays compares calendar dates rather than exact hours or minutes.
-    // For example, 10 November to 13 November has a duration of 3 calendar days.
-    const duration = differenceInCalendarDays(parsedDueDate, parsedStartDate);
+    // Calculate the original elapsed duration in milliseconds.
+    // Unlike calendar-day calculations, this preserves the exact hours and minutes.
+    const duration = parsedDueDate.getTime() - parsedStartDate.getTime();
 
-    // Return the new schedule with the original duration preserved.
+    // Calculate the new due timestamp by applying the original duration.
+    const newDueDate = new Date(parsedNewStartDate.getTime() + duration);
+
+    // Return ISO timestamps, which consistently represent UTC instants.
     return {
-        start_date: format(parsedNewStartDate, 'yyyy-MM-dd'),
-        // Add the original duration to the new start date to calculate the new due date.
-        due_date: format(addDays(parsedNewStartDate, duration), 'yyyy-MM-dd'),
-    };
+        start_date: parsedNewStartDate.toISOString(),
+        due_date: newDueDate.toISOString()
+    }
 }
 
 // Order a batch so selected prerequisite tasks are saved before their dependents.
 // This uses topological sorting with Kahn's algorithm.
 // Topological sorting arranges tasks so that every prerequisite appears before its dependent task.
-export function orderTasksByDependencies(
-    taskIds: string[],
-    dependencies: TaskDependency[],
-): string[] {
+export function orderTasksByDependencies(taskIds: string[], dependencies: TaskDependency[]): string[] {
     // Store the selected task IDs in a Set for faster membership checks.
     // This helps determine whether a dependency belongs to the current batch.
     const selectedIds = new Set(taskIds);
@@ -141,7 +138,7 @@ export function orderTasksByDependencies(
         // Each dependency represents one task that must be processed before this task.
         prerequisiteCounts.set(
             dependency.task_id,
-            (prerequisiteCounts.get(dependency.task_id) ?? 0) + 1,
+            (prerequisiteCounts.get(dependency.task_id) ?? 0) + 1
         );
 
         // Retrieve the existing dependent tasks for this prerequisite.
@@ -203,25 +200,19 @@ export function orderTasksByDependencies(
     return ordered;
 }
 
-// Find dependencies whose due dates are later than the current task's start date.
-// A task should not start before its prerequisite task has reached its due date.
-export function getTaskScheduleConflicts(
-    taskId: string,
-    taskStartDate: string,
-    tasks: Task[],
-    dependencies: TaskDependency[],
-): TaskScheduleConflict[] {
-    // Convert the current task's start date into a Date object.
-    // This allows date-fns to compare it with prerequisite due dates.
-    const startDate = parseDateOnly(taskStartDate);
 
-    // No valid start date means there is nothing to compare.
-    if (!startDate) {
-        return [];
-    }
+// Find prerequisites that finish after the current task's start timestamp.
+// A dependent task must not start before its prerequisite has finished.
+export function getTaskScheduleConflicts(taskId: string, taskStartDate: string, tasks: Task[],
+    dependencies: TaskDependency[]
+): TaskScheduleConflict[] {
+    // Parse the current task's actual UTC start timestamp.
+    const startDate = parseUtcDateTime(taskStartDate);
+
+    // No valid start timestamp means there is nothing reliable to compare.
+    if (!startDate) return [];
 
     // Only check dependencies belonging to the current task.
-    // This prevents unrelated task dependencies from being included in the validation.
     const taskDependencies = dependencies.filter((dependency) => dependency.task_id === taskId);
 
     // Store prerequisite tasks that have scheduling conflicts.
@@ -229,73 +220,55 @@ export function getTaskScheduleConflicts(
 
     // Check each prerequisite relationship belonging to the current task.
     for (const dependency of taskDependencies) {
-        // Find the actual prerequisite task using its ID.
-        // The dependency record only stores task IDs, so the task list is used to retrieve its details.
+        // Retrieve the prerequisite task using its ID.
         const dependencyTask = tasks.find((task) => task.id === dependency.depends_on_task_id);
 
-        // Skip the dependency if its task cannot be found or does not have a due date.
-        if (!dependencyTask || !dependencyTask.due_date) {
-            continue;
-        }
+        // Skip missing tasks and tasks without a due timestamp.
+        if (!dependencyTask?.due_date) continue;
 
-        // Convert the prerequisite task's due date into a Date object.
-        const dependencyDueDate = parseDateOnly(dependencyTask.due_date);
+        // Parse the prerequisite's actual UTC finish timestamp.
+        const dependencyDueDate = parseUtcDateTime(dependencyTask.due_date);
 
-        // Skip the dependency if its due date is invalid.
-        if (!dependencyDueDate) {
-            continue;
-        }
+        // Skip invalid timestamps instead of performing an unreliable comparison.
+        if (!dependencyDueDate) continue;
 
-        // The task cannot start before its prerequisite is due.
-        // isBefore returns true only when the current task's start date is earlier than the prerequisite's
-        // due date.
+        // A conflict exists only when the dependent task starts before its prerequisite finishes.
+        // Starting at exactly the prerequisite's finish timestamp is allowed.
         if (isBefore(startDate, dependencyDueDate)) {
-            // Add the prerequisite task to the conflict list for later display or validation.
             conflicts.push({ dependencyTask });
         }
     }
 
-    // Return all prerequisite tasks that have scheduling conflicts.
     return conflicts;
 }
 
-// Find dependent tasks that start before the current task's due date.
-// A dependent task should not start before the task it depends on is due.
-export function getDependentTaskScheduleConflicts(
-    taskId: string,
-    taskDueDate: string,
-    tasks: Task[],
-    dependencies: TaskDependency[],
-): Task[] {
-    // Convert the current task's due date into a Date object.
-    const dueDate = parseDateOnly(taskDueDate);
 
-    // Stop if the due date is invalid because it cannot be compared with other task dates.
-    if (!dueDate) {
-        return [];
-    }
+// Find dependent tasks that start before the current task's finish timestamp.
+// Changing a prerequisite's due timestamp may create conflicts with its dependents.
+export function getDependentTaskScheduleConflicts(taskId: string, taskDueDate: string, tasks: Task[],
+    dependencies: TaskDependency[]
+): Task[] {
+    // Parse the current task's actual UTC finish timestamp.
+    const dueDate = parseUtcDateTime(taskDueDate);
+
+    // Stop when the timestamp is missing or invalid.
+    if (!dueDate) return [];
 
     // Find tasks that depend on the current task.
     const dependentTasks = dependencies
-        // Find dependency records where the current task is the prerequisite.
         .filter((dependency) => dependency.depends_on_task_id === taskId)
-        // Retrieve the actual dependent task using its ID.
         .map((dependency) => tasks.find((task) => task.id === dependency.task_id))
-        // Remove undefined results when a dependent task cannot be found.
-        // The type predicate tells TypeScript that the remaining values are Task objects.
         .filter((task): task is Task => task !== undefined);
 
-    // Keep dependent tasks that start before this task is due.
+    // Keep dependent tasks whose start timestamp is earlier than this task's finish timestamp.
     return dependentTasks.filter((dependentTask) => {
-        // A task without a start date cannot be checked for a scheduling conflict.
-        if (!dependentTask.start_date) {
-            return false;
-        }
+        // A task without a start timestamp cannot be checked.
+        if (!dependentTask.start_date) return false;
 
-        // Convert the dependent task's start date into a Date object.
-        const startDate = parseDateOnly(dependentTask.start_date);
+        // Parse the dependent task's actual UTC start timestamp.
+        const startDate = parseUtcDateTime(dependentTask.start_date);
 
-        // Return true only when the start date is valid and earlier than the current task's due date.
+        // Return true only when a valid start timestamp is earlier than the prerequisite's finish.
         return startDate !== null && isBefore(startDate, dueDate);
-    });
+    })
 }
