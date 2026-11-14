@@ -672,7 +672,7 @@ across views, not just that one page works on its own. A successful
 production build can also report performance warnings that should be
 understood and considered separately from build errors.
 
-**### 4.15 Keyboard Command Palette**
+### 4.15 Keyboard Command Palette
 **AI Tool:** ChatGPT
 
 **Important questions:**
