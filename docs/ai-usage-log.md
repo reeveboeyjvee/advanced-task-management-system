@@ -672,52 +672,94 @@ across views, not just that one page works on its own. A successful
 production build can also report performance warnings that should be
 understood and considered separately from build errors.
 
+**### 4.15 Keyboard Command Palette**
+**AI Tool:** ChatGPT
+
+**Important questions:**
+- How can a global keyboard command palette be implemented in the existing React and TypeScript application?
+- How can `Ctrl + K` open the palette and `Escape` close it?
+- How can navigation and task operation commands be searched and displayed?
+- How can users move between command results using `Arrow Up` and `Arrow Down`, then execute the selected command using `Enter`?
+- How can existing task operations be reused for editing, duplicating, archiving, restoring and deleting tasks?
+- How should unavailable actions and failed operations be handled without breaking the Command Palette?
+- How can React Hook and TypeScript errors be resolved while keeping the implementation consistent with the existing coding style?
+
+**Problems encountered:**
+- The Command Palette needed to support both navigation commands and task operations without duplicating existing application functionality.
+- ESLint reported `react-hooks/set-state-in-effect` errors because two effects synchronously updated the selected command and task indexes.
+- TypeScript reported an error because the `delete-task` case was unreachable in a switch statement after the delete operation had already been handled earlier in the function.
+- The main command palette needed to provide appropriate feedback when an action was unavailable or an operation failed.
+
+**Solutions attempted:**
+- Reviewed the existing application structure, task operations and state management before implementing the Command Palette.
+- Created `CommandPalette.tsx` and integrated the global overlay into `App.tsx`.
+- Implemented `Ctrl + K` to open the palette and `Escape` to close it.
+- Defined searchable navigation commands for Dashboard, List, Board, Calendar, Timeline, Projects and Team.
+- Added task operation commands for Create, Edit, Duplicate, Archive, Restore Archived and Delete.
+- Implemented command filtering and an empty-results message when no commands match the search query.
+- Used `Arrow Up`, `Arrow Down` and `Enter` to support keyboard-based command selection and execution.
+- Connected task operations to the existing application state and task management functions.
+- Used derived selected indexes to keep the displayed selection within the available command and task results instead of synchronously updating selection state through effects.
+- Removed the unreachable `delete-task` switch case because the delete operation was already handled before the switch statement.
+- Reviewed the error handling and feedback for unavailable actions and failed operations.
+- Tested opening and closing the palette, searching, empty results, keyboard navigation, navigation commands and all supported task operations.
+- Tested the Restore Archived action when no archived tasks were available.
+- Tested a failed task operation while offline and verified that appropriate error feedback appeared without breaking the Command Palette.
+
+**Outcome:**
+The Keyboard Command Palette was successfully implemented and integrated into the application. Users can search for navigation and task operation commands, select and execute them using the keyboard, and receive appropriate feedback when actions are unavailable or operations fail.
+
+All planned Command Palette testing items passed. ESLint completed without errors, formatting checks passed, and the production build completed successfully. Vite reported a JavaScript bundle-size warning because the main minified bundle exceeded 500 kB; this did not prevent the production build from succeeding.
+
+**Lessons learned:**
+- Global keyboard shortcuts should be implemented carefully to avoid interfering with existing dialogs and application interactions.
+- Searchable commands and keyboard selection need to remain synchronized when the available results change.
+- Derived values can help keep displayed selections valid without introducing unnecessary state updates and effects.
+- Existing task management functions should be reused instead of duplicating business logic in the Command Palette.
+- TypeScript errors can reveal unreachable code or incorrect assumptions about how a function handles different actions.
+- Unavailable actions and failed operations should provide clear feedback rather than leaving users uncertain about whether an operation succeeded.
+- Keyboard accessibility requires more than adding shortcuts. Users should also be able to search, select and execute commands without depending entirely on mouse navigation.
+- Running ESLint, formatting checks and a production build helps verify code quality and identify issues before considering an implementation complete.
+
 ## 5. Verification and Testing
 AI assistance was not treated as a replacement for independent testing.
 
 The implementation was reviewed and verified through the following
 activities:
--   Reviewing suggested code and understanding its purpose before
-    integration.
--   Running TypeScript checks using `npx tsc -b`.
--   Running the production build using `npm run build`.
--   Running formatting checks using `npm run format:check`.
--   Running the initial automated tests using the configured Vitest
-    environment.
--   Testing task creation, editing and related task operations.
--   Testing List View searching, filtering, sorting and grouping.
--   Testing saved view operations, including saving, editing, renaming
-    and deleting.
--   Testing Kanban drag-and-drop interactions between status columns.
--   Testing dependency validation and failed database updates.
--   Testing Calendar View Month View and Week View navigation.
--   Testing calendar task selection and date editing through the
-    existing TaskDialog.
--   Testing calendar drag-and-drop rescheduling in Month View and Week
-    View.
--   Testing successful and failed calendar date updates, including
-    restoration of the original date.
--   Testing calendar overdue and upcoming deadline indicators and date
-    boundaries.
--   Testing Calendar View empty, loading and error states.
--   Checking that changes were reflected in other relevant views.
--   Testing Dashboard task statistics, completion progress, overdue and
-    upcoming summaries, and project progress against realistic task
-    data.
--   Testing Dashboard status and priority distribution charts, including
-    bar and donut presentations, category colours, displayed values and
-    central totals.
--   Checking Dashboard loading, error and empty states, light and dark
-    themes, and responsive layouts on desktop, tablet and mobile.
--   Running `npm run lint` and verifying that the production build
-    completed successfully, while noting the bundle-size warning.
--   Refreshing the application to verify database persistence.
--   Testing keyboard interactions and responsive layouts.
--   Checking light and dark themes across relevant application views.
+-  Reviewing suggested code and understanding its purpose before integration.
+- Running TypeScript checks using `npx tsc -b`.
+- Running the production build using `npm run build`.
+- Running formatting checks using `npm run format:check`.
+- Running the initial automated tests using the configured Vitest environment.
+- Testing task creation, editing and related task operations.
+- Testing List View searching, filtering, sorting and grouping.
+- Testing saved view operations, including saving, editing, renaming and deleting.
+- Testing Kanban drag-and-drop interactions between status columns.
+- Testing dependency validation and failed database updates.
+- Testing Calendar View Month View and Week View navigation.
+- Testing calendar task selection and date editing through the existing TaskDialog.
+- Testing calendar drag-and-drop rescheduling in Month View and Week View.
+- Testing successful and failed calendar date updates, including restoration of the original date.
+- Testing calendar overdue and upcoming deadline indicators and date boundaries.
+- Testing Calendar View empty, loading and error states.
+- Checking that changes were reflected in other relevant views.
+- Testing Dashboard task statistics, completion progress, overdue and upcoming summaries, and project progress against realistic task data.
+- Testing Dashboard status and priority distribution charts, including bar and donut presentations, category colours, displayed values and central totals.
+- Checking Dashboard loading, error and empty states, light and dark themes, and responsive layouts on desktop, tablet and mobile.
+- Running `npm run lint` and verifying that the production build completed successfully, while noting the bundle-size warning.
+- Refreshing the application to verify database persistence.
+- Testing keyboard interactions and responsive layouts.
+- Checking light and dark themes across relevant application views.
+- Testing the Command Palette opening shortcut (`Ctrl + K`) and closing shortcut (`Escape`).
+- Testing command searching and empty search results.
+- Testing keyboard-based command selection and execution using `Arrow Up`, `Arrow Down` and `Enter`.
+- Testing all navigation commands and supported task operations.
+- Testing unavailable actions, including attempting to restore archived tasks when no archived tasks were available.
+- Testing failed task operations while offline and verifying that appropriate error feedback was displayed.
+- Verifying that the Command Palette remained functional after unavailable actions and failed operations.
+- Running `npm run lint`, formatting checks and `npm run build` to verify the implementation.
 
-Testing results were reviewed before functionality was considered
-complete. Manual tests and automated tests were treated as separate
-verification activities.
+Testing results were reviewed before functionality was considered complete. Manual tests and automated tests were treated as separate verification activities.
 
 ## 6. Responsible Use of AI
 The developer remained responsible for the implementation and
@@ -745,34 +787,18 @@ explaining the final implementation, including code that was developed
 with AI assistance.
 
 ## 7. Lessons Learned
--   Breaking larger features into smaller implementation steps makes
-    development easier to manage.
--   Understanding existing code before making changes helps prevent
-    unnecessary errors.
--   Providing relevant code and error messages helps make AI-assisted
-    troubleshooting more effective.
--   AI suggestions should be reviewed and tested instead of being
-    accepted automatically.
--   Different approaches may solve the same problem, so it is important
-    to consider how each approach fits the existing application.
--   Reusing existing business logic helps maintain consistent behaviour
-    across different views.
--   Testing successful operations, invalid operations and failure
-    scenarios helps identify problems that normal usage may not reveal.
--   Keyboard accessibility and responsive layouts should be considered
-    during implementation rather than left entirely until the end.
--   TypeScript checks, automated tests, production builds and manual
-    testing provide different forms of verification.
--   Integrating third-party libraries requires understanding their APIs
-    and how they fit into the existing application.
--   Dashboard statistics and charts should be checked against realistic
-    underlying data and remain consistent with the shared application
-    state.
--   Responsive data visualisations need to account for the available
-    content width, especially when a desktop-style sidebar reduces the
-    space available on tablet screens.
--   Date handling requires consistency between database values,
-    application logic and user interface display.
--   AI assistance is most useful when combined with independent
-    thinking, practical testing and a clear understanding of the
-    implemented code.
+- Breaking larger features into smaller implementation steps makes development easier to manage.
+- Understanding existing code before making changes helps prevent unnecessary errors.
+- Providing relevant code and error messages helps make AI-assisted troubleshooting more effective.
+- AI suggestions should be reviewed and tested instead of being accepted automatically.
+- Different approaches may solve the same problem, so it is important to consider how each approach fits the existing application.
+- Reusing existing business logic helps maintain consistent behaviour across different views.
+- Testing successful operations, invalid operations and failure scenarios helps identify problems that normal usage may not reveal.
+- Keyboard accessibility and responsive layouts should be considered during implementation rather than left entirely until the end.
+- TypeScript checks, automated tests, production builds and manual testing provide different forms of verification.
+- Integrating third-party libraries requires understanding their APIs and how they fit into the existing application.
+- Dashboard statistics and charts should be checked against realistic underlying data and remain consistent with the shared application state.
+- Responsive data visualisations need to account for the available content width, especially when a desktop-style sidebar reduces the space available on tablet screens.
+- Date handling requires consistency between database values, application logic and user interface display.
+- AI assistance is most useful when combined with independent thinking, practical testing and a clear understanding of the implemented code.
+- A keyboard command palette improves application accessibility by allowing users to find and execute commands without relying entirely on mouse navigation. Its implementation should also account for unavailable actions, failed operations and changing search results.

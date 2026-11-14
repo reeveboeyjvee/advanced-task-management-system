@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, type ReactNode, useMemo } from 'react';
 
 // Available notification types.
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
@@ -27,14 +27,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     const [toast, setToast] = useState<ToastMessage | null>(null);
 
     // Display a notification with an optional action button.
-    function showToast(message: string, type: ToastType = 'success', action?: ToastAction) {
+    const showToast = useCallback((message: string, type: ToastType = 'success', action?: ToastAction) => {
         setToast({ id: Date.now(), message, type, action });
-    }
+    }, []);
 
     // Remove the current notification.
-    function hideToast() {
+    const hideToast = useCallback(() => {
         setToast(null);
-    }
+    }, []);
+
+    const contextValue = useMemo(() => ({
+        showToast,
+        hideToast
+    }), [showToast, hideToast]);
 
     // Automatically dismiss the notification after 5 seconds.
     useEffect(() => {
@@ -48,7 +53,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     }, [toast]);
 
     return (
-        <ToastContext.Provider value={{ showToast, hideToast }}>
+        <ToastContext.Provider value={contextValue}>
             {children}
             {toast && (
                 <div className="toast-container">

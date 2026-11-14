@@ -470,7 +470,6 @@ All views must use the same underlying task data and business rules. Changes mad
 3. Visualize task distribution by status and priority.
 4. Display meaningful project progress indicators.
 5. Handle empty datasets and loading or error states.
-
 **Completion criteria:** Dashboard summaries accurately reflect the underlying task data.
 
 **Implementation and Verification:**
@@ -515,6 +514,54 @@ All views must use the same underlying task data and business rules. Changes mad
 5. Allow users to reschedule tasks through appropriate interactions.
 6. Update relevant views after changes.
 **Completion criteria:** Users can understand task schedules, identify conflicts, and make changes without creating inconsistent data.
+
+**Implementation and Verification:**
+- Reviewed the Timeline or Gantt View requirements in the internship assignment booklet.
+- Reviewed the existing task management architecture, shared application state and task dependency implementation before making changes.
+- Integrated `@jaeungkim/gantt-chart` to provide the Timeline or Gantt View.
+- Implemented task duration bars using task start dates and due dates.
+- Displayed task schedules according to their respective start and end dates.
+- Implemented Finish-to-Start dependency arrows to visualise relationships between dependent tasks.
+- Added a dependency legend to explain the dependency connectors.
+- Implemented scheduling conflict detection based on task dependencies.
+- Added validation to prevent tasks from being rescheduled in a way that violates dependency requirements.
+- Implemented circular dependency prevention to avoid invalid dependency relationships.
+- Implemented overlapping schedule detection for tasks assigned to the same user.
+- Added an assigned-user workload summary to identify overlapping task schedules.
+- Implemented visual conflict indicators using red striped task bars to highlight dependency scheduling conflicts.
+- Added conflict warning summaries to communicate detected scheduling issues.
+- Implemented a Move Start interaction to assist with resolving scheduling conflicts.
+- Implemented Today and Fit controls for timeline navigation.
+- Added Day, Week, Month, Quarter and Year timeline scale options.
+- Implemented timeline navigation through scrolling and zooming.
+- Enabled task rescheduling through drag-and-drop interactions.
+- Enabled task duration adjustments through resizing task bars.
+- Implemented keyboard-based rescheduling using the left and right arrow keys, including Shift + left/right arrow keys to adjust due dates.
+- Connected timeline task updates to the existing shared application state through StateContext.
+- Integrated task date updates with the existing `useTasks.editTask` functionality to maintain Supabase persistence.
+- Implemented date validation and error handling to prevent invalid scheduling updates.
+- Added error rollback to restore the previous task dates when an update fails.
+- Ensured dependency relationships remain consistent when tasks are rescheduled.
+- Verified that task updates made in Timeline View were reflected in List View, Board View, Calendar View and Dashboard.
+- Verified that task schedule changes persisted after refreshing the application.
+- Implemented appropriate loading, error and empty states.
+- Applied consistent styling for task bars, dependency connectors, conflict warnings and workload summaries.
+- Added light and dark theme styling using the existing application theme variables.
+- Implemented responsive layouts with appropriate wrapping and stacking for narrower screens.
+- Added focus states to improve keyboard accessibility.
+- Verified task duration calculations and dependency visualisation.
+- Tested overlapping schedules and dependency scheduling conflict detection.
+- Tested timeline navigation, task dragging, task resizing and keyboard-based rescheduling.
+- Verified that invalid dependency updates and circular dependencies were rejected.
+- Tested date persistence, error handling and rollback behaviour.
+- Verified that updates remained synchronized across the relevant application views.
+- Verified TypeScript compilation and the production build using `npm run build`.
+- Reviewed the production build output and confirmed that the application built successfully despite a JavaScript bundle-size warning.
+- Completed all parts of the Timeline or Gantt View implementation and integration verification checklist.
+
+**Status: Completed**
+
+**Outcome**: The Timeline or Gantt View is implemented and manually verified. It displays task durations, start and end dates, and Finish-to-Start dependency relationships. It identifies overlapping schedules and dependency scheduling conflicts through visual indicators and workload summaries. Users can navigate the timeline using Today, Fit and different time-scale controls, and reschedule tasks through dragging, resizing and keyboard interactions. Scheduling changes are validated, persisted through the existing application state and synchronized with List View, Board View, Calendar View and Dashboard. Light and dark themes, responsive layouts, error handling, dependency validation and persistence after refreshing were also checked. TypeScript compilation and the production build completed successfully. The production build reported a JavaScript bundle-size warning, but no build failure occurred.
 
 ## 8. Search, Filters, and Advanced Task Operations
 ### Step 16: Implement Global Search and Saved Views
@@ -561,7 +608,33 @@ All views must use the same underlying task data and business rules. Changes mad
 **Completion criteria:** The interface is consistent, responsive, accessible, and provides clear feedback during user interactions.
 
 ## 10. Advanced Requirements
-### Step 20: Implement Import and Export
+### Step 20: Implement Keyboard Command Palette
+1. Define the supported keyboard shortcut for opening the command palette.
+2. Provide searchable commands for navigation and task operations.
+3. Support keyboard-based selection and execution.
+4. Validate commands before performing operations.
+5. Handle unavailable actions and provide clear feedback.
+**Completion criteria:** Users can find and execute supported commands through the keyboard without relying entirely on mouse navigation.
+
+**Implementation and Verification:**
+1. Implemented `CommandPalette.tsx` with `Ctrl + K` to open and `Escape` to close the command palette.
+2. Integrated the global command palette overlay into `App.tsx`.
+3. Defined searchable navigation commands for Dashboard, List, Board, Calendar, Timeline, Projects, and Team.
+4. Implemented task operation commands for Create, Edit, Duplicate, Archive, Restore Archived, and Delete.
+5. Implemented command searching, matching results, and empty search result handling.
+6. Implemented keyboard navigation using `Arrow Up`, `Arrow Down`, and `Enter` to select and execute commands.
+7. Integrated task operations with `StateContext` and existing task management functions.
+8. Added command validation and handling for unavailable actions.
+9. Integrated appropriate success and error feedback through `ToastContext` and existing task operation functions.
+10. Tested command palette opening and closing, searching, empty results, keyboard navigation, navigation commands, and all supported task operations.
+11. Verified that unavailable actions and failed operations display appropriate feedback without breaking the command palette.
+12. Verified code quality and production readiness using ESLint, formatting checks, and a successful production build.
+
+**Status:** Completed
+
+**Outcome:** Successfully implemented and verified a keyboard-accessible command palette that allows users to search for navigation and task operation commands, select and execute supported actions using the keyboard, and receive appropriate feedback when actions are unavailable or operations fail. The command palette integrates with the existing application functionality without relying entirely on mouse navigation.
+
+### Step 21: Implement Import and Export
 1. Export relevant project and task data in JSON or CSV format.
 2. Define supported import formats and required fields.
 3. Validate imported data before modifying existing records.
@@ -570,21 +643,13 @@ All views must use the same underlying task data and business rules. Changes mad
 6. Ensure failed imports do not corrupt existing data.
 **Completion criteria:** Valid data can be exported and imported, while invalid data is rejected safely.
 
-### Step 21: Implement Audit History and Notifications
+### Step 22: Implement Audit History and Notifications
 1. Record important changes with the relevant user, action, timestamp, and affected record.
 2. Provide a way to inspect task activity and audit history.
 3. Implement in-app notifications for deadlines, assignments, and relevant task changes.
 4. Define notification triggers and prevent unnecessary duplicate notifications.
 5. Provide suitable notification states and user feedback.
 **Completion criteria:** Important changes can be traced, and relevant notifications are generated and displayed correctly.
-
-### Step 22: Implement Keyboard Command Palette
-1. Define the supported keyboard shortcut for opening the command palette.
-2. Provide searchable commands for navigation and task operations.
-3. Support keyboard-based selection and execution.
-4. Validate commands before performing operations.
-5. Handle unavailable actions and provide clear feedback.
-**Completion criteria:** Users can find and execute supported commands through the keyboard without relying entirely on mouse navigation.
 
 ## 11. Testing and Quality Assurance
 

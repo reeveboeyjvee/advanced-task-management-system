@@ -8,6 +8,7 @@ import { useToast } from '../state/ToastContext';
 import { canAddChecklistItem, validateChecklistTitle } from '../logic/checklistRules';
 import { getTaskDependencies } from '../api/taskDependencyApi';
 import { orderTasksByDependencies } from '../logic/dependencyRules';
+import { useCallback } from 'react';
 
 export function useTasks() {
     // Get the function used to reload shared task and project data after database changes
@@ -17,7 +18,7 @@ export function useTasks() {
     const { showToast } = useToast();
 
     // Create a task and return its saved record for callers that need its generated ID.
-    async function addTaskWithResult(task: CreateTaskInput): Promise<Task | null> {
+    const addTaskWithResult = useCallback(async (task: CreateTaskInput): Promise<Task | null> => {
         // Validate checklist items before sending them to Supabase.
         if (task.parent_task_id) {
             const parentTask = tasks.find((item) => item.id === task.parent_task_id);
@@ -53,21 +54,20 @@ export function useTasks() {
             showToast(`Failed to create "${task.title}".`, 'error');
             return null;
         }
-    }
+    }, [tasks, dispatch, showToast]);
 
     // Preserve the boolean result used by checklist creation and other callers.
-    async function addTask(task: CreateTaskInput): Promise<boolean> {
+    const addTask = useCallback(async (task: CreateTaskInput): Promise<boolean> => {
         return (await addTaskWithResult(task)) !== null;
-    }
+    }, [addTaskWithResult]);
 
     // Update an existing task by using its ID and the fields that need to change
-    async function editTask(taskId: string, updates: UpdateTaskInput,
+    const editTask = useCallback(async (taskId: string, updates: UpdateTaskInput,
         options: {
             refresh?: boolean;
             showToast?: boolean;
             completedDependencyTaskIds?: ReadonlySet<string>;
-        } = {}
-    ): Promise<boolean> {
+        } = {}): Promise<boolean> => {
         const currentTask = tasks.find((task) => task.id === taskId);
         const taskTitle = updates.title ?? currentTask?.title ?? 'Task';
 
@@ -129,10 +129,10 @@ export function useTasks() {
             }
             return false;
         }
-    }
+    }, [tasks, dispatch, refreshData, showToast]);
 
     // Restore a soft-deleted task when the user clicks Undo.
-    async function undoDeleteTask(taskId: string): Promise<void> {
+    const undoDeleteTask = useCallback(async (taskId: string): Promise<void> => {
         try {
             // Restore the original task record in Supabase.
             const restoredTask = await restoreTask(taskId);
@@ -148,10 +148,10 @@ export function useTasks() {
                 'error'
             );
         }
-    }
+    }, [tasks, dispatch, refreshData, showToast]);
 
     // Duplicate an existing task with a new database record.
-    async function duplicateTask(task: Task): Promise<boolean> {
+    const duplicateTask = useCallback(async (task: Task): Promise<boolean> => {
         try {
             // Create a separate task using the original task's details.
             const duplicatedTask = await duplicateTaskApi(task);
@@ -164,34 +164,10 @@ export function useTasks() {
             showToast(`Failed to duplicate "${task.title}".`, 'error');
             return false;
         }
-    }
-
-    // Archive a task and provide an option to undo the action.
-    async function archiveTask(taskId: string): Promise<boolean> {
-        try {
-            const archivedTask = await archiveTaskApi(taskId);
-            dispatch({ type: 'UPDATE_TASK', payload: archivedTask });
-
-            showToast(`"${archivedTask.title}" archived.`, 'success', {
-                label: 'Undo',
-                onClick: () => {
-                    restoreArchivedTask(taskId);
-                }
-            });
-
-            return true;
-        } catch (error) {
-            console.error('Unable to archive task:', error);
-            showToast(
-                `Failed to archive "${tasks.find((task) => task.id === taskId)?.title ?? 'task'}".`,
-                'error'
-            );
-            return false;
-        }
-    }
+    }, [dispatch, showToast]);
 
     // Restore a previously archived task.
-    async function restoreArchivedTask(taskId: string): Promise<boolean> {
+    const restoreArchivedTask = useCallback(async (taskId: string): Promise<boolean> => {
         try {
             // Reset archived_at in Supabase.
             const restoredTask = await restoreArchivedTaskApi(taskId);
@@ -207,13 +183,34 @@ export function useTasks() {
             );
             return false;
         }
-    }
+    }, [tasks, dispatch, showToast]);
+
+    const archiveTask = useCallback(async (taskId: string): Promise<boolean> => {
+        try {
+            const archivedTask = await archiveTaskApi(taskId);
+            dispatch({ type: 'UPDATE_TASK', payload: archivedTask });
+
+            showToast(`"${archivedTask.title}" archived.`, 'success', {
+                label: 'Undo',
+                onClick: () => {restoreArchivedTask(taskId)}
+            });
+
+            return true;
+        } catch (error) {
+            console.error('Unable to archive task:', error);
+            showToast(
+                `Failed to archive "${tasks.find((task) => task.id === taskId)?.title ?? 'task'}".`,
+                'error'
+            );
+            return false;
+        }
+    }, [tasks, dispatch, showToast, restoreArchivedTask]);
 
     // Update multiple selected tasks using the existing editTask function.
-    async function bulkEditTasks(
+    const bulkEditTasks = useCallback(async(
         taskIds: string[],
         updates: UpdateTaskInput
-    ): Promise<{ updatedCount: number; failedCount: number }> {
+    ): Promise<{ updatedCount: number; failedCount: number }> => {
         let updatedCount = 0;
         let failedCount = 0;
         let taskIdsInDependencyOrder = taskIds;
@@ -259,11 +256,11 @@ export function useTasks() {
             showToast(`${updatedCount} tasks updated. ${failedCount} tasks failed.`, 'error');
         }
 
-        return { updatedCount, failedCount };
-    }
+        return { updatedCount, failedCount }
+    }, [editTask, showToast]);
 
     // Soft-delete a task and provide an Undo option.
-    async function removeTask(taskId: string): Promise<boolean> {
+    const removeTask = useCallback(async (taskId: string): Promise<boolean> => {
         try {
             // Record the deletion timestamp in Supabase.
             const deletedTask = await deleteTask(taskId);
@@ -274,9 +271,7 @@ export function useTasks() {
             // Allow the user to restore the task from the notification.
             showToast(`"${deletedTask.title}" deleted.`, 'success', {
                 label: 'Undo',
-                onClick: () => {
-                    undoDeleteTask(taskId);
-                }
+                onClick: () => {undoDeleteTask(taskId)}
             });
 
             return true;
@@ -288,7 +283,7 @@ export function useTasks() {
             );
             return false;
         }
-    }
+    }, [tasks, dispatch, showToast, undoDeleteTask]);
 
     // Make these task operations available to components that use this custom hook
     return { addTask, addTaskWithResult, editTask, bulkEditTasks, removeTask, duplicateTask,

@@ -18,17 +18,8 @@ interface DeleteConfirmMenuProps {
 
 // Small fixed-position confirmation popup. It renders in a portal so the
 // horizontally scrolling table cannot clip it.
-export default function DeleteConfirmMenu({
-    id,
-    label,
-    position,
-    menuRef,
-    dependents,
-    dependentsTitle,
-    dependentsNote,
-    confirmLabel,
-    onConfirm,
-    onCancel,
+export default function DeleteConfirmMenu({ id, label, position, menuRef, dependents, dependentsTitle,
+    dependentsNote, confirmLabel, onConfirm, onCancel
 }: DeleteConfirmMenuProps) {
     return createPortal(
         <div
@@ -58,5 +49,5 @@ export default function DeleteConfirmMenu({
             </button>
         </div>,
         document.body,
-    );
+    )
 }

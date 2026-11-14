@@ -6,6 +6,7 @@ import { AuthProvider } from './state/AuthContext';
 import { useAuth } from './hooks/useAuth';
 import { ToastProvider } from './state/ToastContext';
 import { StateProvider } from './state/StateContext';
+import CommandPalette from './components/overlays/CommandPalette';
 
 // Import Pages
 import LoginPage from './pages/LoginPage';
@@ -26,13 +27,13 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     const { user, isLoading } = useAuth();
 
     // Wait until Supabase finishes checking the existing session.
-    if (isLoading) return <p>Loading...</p>;
+    if (isLoading) return <p>Loading...</p>
 
     // Redirect unauthenticated users to the Login page.
-    if (!user) return <Navigate to="/login" replace />;
+    if (!user) return <Navigate to="/login" replace />
 
     // Allow authenticated users to access the requested page.
-    return <div>{children}</div>;
+    return <div>{children}</div>
 }
 
 // Temporary Dashboard page component.
@@ -61,6 +62,7 @@ function MainApp() {
                     <Route path="/team" element={<Team />} />
                     <Route path="*" element={<NotFound />} />
                 </Routes>
+                <CommandPalette />
             </AppLayout>
         </ProtectedRoute>
     )
