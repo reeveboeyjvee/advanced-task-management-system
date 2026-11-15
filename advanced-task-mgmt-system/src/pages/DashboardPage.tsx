@@ -105,8 +105,10 @@ export default function DashboardPage() {
     if (isLoading) {
         return (
             <div className="dashboard-page">
-                <h1 className="dashboard-page-title">Dashboard</h1>
-                <p>Loading dashboard data...</p>
+                <div className="dashboard-heading">
+                    <h1 className="dashboard-page-title">Dashboard</h1>
+                    <p>Loading dashboard data...</p>
+                </div>
             </div>
         )
     }
@@ -116,8 +118,10 @@ export default function DashboardPage() {
     if (error) {
         return (
             <div className="dashboard-page">
-                <h1 className="dashboard-page-title">Dashboard</h1>
-                <p role="alert">{error}</p>
+                <div className="dashboard-heading">
+                    <h1 className="dashboard-page-title">Dashboard</h1>
+                    <p role="alert">{error}</p>
+                </div>
                 <button type="button" onClick={refreshData}>Try Again</button>
             </div>
         )
@@ -131,16 +135,20 @@ export default function DashboardPage() {
     if (projectId && !projectExists) {
         return (
             <div className="dashboard-page">
-                <h1 className="dashboard-page-title">Dashboard</h1>
-                <p role="status">This project is unavailable or no longer exists.</p>
+                <div className="dashboard-heading">
+                    <h1 className="dashboard-page-title">Dashboard</h1>
+                    <p role="status">This project is unavailable or no longer exists.</p>
+                </div>
             </div>
         )
     }
 
     return (
         <div className="dashboard-page">
-            <h1 className="dashboard-page-title">Dashboard</h1>
-            <p>Your workload at a glance.</p>
+            <div className="dashboard-heading">
+                <h1 className="dashboard-page-title">Dashboard</h1>
+                <p>Your workload at a glance.</p>
+            </div>
 
             {/* Main dashboard statistics */}
             <section className="dashboard-stats">

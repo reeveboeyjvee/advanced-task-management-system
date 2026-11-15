@@ -692,12 +692,8 @@ App
 ├─ Global overlays (available on every page)
 │   ├─ CommandPalette          Ctrl+K popup: search commands and navigate
 │   │   └─ CommandItem
-│   ├─ NotificationPanel       list of in-app notifications
-│   │   └─ NotificationItem
-│   └─ ImportExportDialog      export project data, import JSON/CSV
-│       ├─ ExportButton
-│       ├─ ImportFileInput
-│       └─ ImportErrorList     shows invalid rows without saving anything
+│   └─ NotificationPanel       list of in-app notifications
+│       └─ NotificationItem
 │
 ├─ Pages (one per route)
 │   ├─ DashboardPage
@@ -737,7 +733,11 @@ App
 │   │   ├─ ProjectProgress
 │   │   ├─ ArchiveProjectButton
 │   │   └─ AuditHistoryPanel   project-wide change history
-│   └─ NotFoundPage
+│   ├─ NotFoundPage
+│   └─ ImportExportPage        export project data, import JSON/CSV
+│       ├─ ExportButton
+│       ├─ ImportFileInput
+│       └─ ImportErrorList     shows invalid rows without saving anything
 │
 ├─ Task components (used by many pages)
 │   ├─ TaskCard                compact task summary (appear twice as they are the same shared component)
@@ -847,6 +847,7 @@ src/
 │   ├── taskDependencyApi.ts
 │   ├── projectApi.ts
 │   ├── sectionApi.ts
+│   ├── importExportApi.ts
 │   ├── notificationApi.ts
 │   ├── commentApi.ts
 │   ├── checklistApi.ts
@@ -867,8 +868,7 @@ src/
 │   │
 │   ├── overlays/
 │   │   ├── CommandPalette.tsx
-│   │   ├── NotificationPanel.tsx
-│   │   └── ImportExportDialog.tsx
+│   │   └── NotificationPanel.tsx
 │   │
 │   ├── tasks/
 │   │   ├── TaskCard.tsx

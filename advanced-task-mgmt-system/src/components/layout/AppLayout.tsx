@@ -26,17 +26,15 @@ function AppLayout({ projects, isLoading, children }: LayoutProps) {
     return (
         <div className="app-layout">
             <Sidebar projects={projects} isLoading={isLoading} />
-
             <div className="app-content">
                 <TopBar onCreateTask={handleCreateTask} />
                 <PageArea>{children}</PageArea>
             </div>
-
             {isTaskDialogOpen && (
                 <TaskDialog task={null} initialProjectId={null} onClose={handleCloseTaskDialog} />
             )}
         </div>
-    );
+    )
 }
 
-export default AppLayout;
+export default AppLayout

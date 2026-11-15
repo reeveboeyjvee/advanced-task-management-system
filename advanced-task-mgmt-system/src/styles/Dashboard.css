@@ -24,6 +24,28 @@
 
 /* .dashboard-page-title is styled by the shared .page-area h1 rule. */
 
+/* ---------- Dashboard heading ---------- */
+.dashboard-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.dashboard-heading h1 {
+    margin: 0 0 12px;
+}
+
+.dashboard-heading p {
+    color: var(--text-secondary);
+    font-size: 16px;
+    margin: 0;
+}
+
+.dashboard-heading .dashboard-page-title {
+    margin-bottom: 0;
+    line-height: 1.1;
+}
+
 /* ---------- Main statistic cards ---------- */
 .dashboard-stats {
     display: grid;

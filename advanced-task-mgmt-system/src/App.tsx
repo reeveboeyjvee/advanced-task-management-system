@@ -20,6 +20,7 @@ import DashboardPage from './pages/DashboardPage';
 import BoardPage from './pages/BoardPage';
 import CalendarPage from './pages/CalendarPage';
 import TimelinePage from './pages/TimelinePage';
+import ImportExportPage from './pages/ImportExportPage';
 
 // Protect application pages from users who are not logged in.
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -53,6 +54,7 @@ function MainApp() {
         <ProtectedRoute>
             <AppLayout projects={projects} isLoading={isLoading}>
                 <Routes>
+                    <Route path="/import-export" element={<ImportExportPage />} />
                     <Route path="/" element={<DashboardPage />} />
                     <Route path="/tasks" element={<ListPage />} />
                     <Route path="/board" element={<BoardPage />} />

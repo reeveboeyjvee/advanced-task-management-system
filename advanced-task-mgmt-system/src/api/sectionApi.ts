@@ -2,8 +2,7 @@ import { supabase } from './supabase';
 import type { Section } from '../types/section';
 
 // Fields required when creating a section
-export type CreateSectionInput = Pick<Section, 'project_id' | 'name'> &
-    Partial<Pick<Section, 'position'>>;
+export type CreateSectionInput = Pick<Section, 'project_id' | 'name'> & Partial<Pick<Section, 'position'>>;
 
 // Fields that can be updated after a section is created
 export type UpdateSectionInput = Partial<Pick<Section, 'name' | 'position'>>;
@@ -29,10 +28,7 @@ export async function createSection(section: CreateSectionInput): Promise<Sectio
 }
 
 // Update a section using its ID
-export async function updateSection(
-    sectionId: string,
-    updates: UpdateSectionInput,
-): Promise<Section> {
+export async function updateSection(sectionId: string, updates: UpdateSectionInput): Promise<Section> {
     const { data, error } = await supabase
         .from('sections')
         .update(updates)

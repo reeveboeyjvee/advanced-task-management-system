@@ -23,7 +23,7 @@
     margin-right: auto;
 }
 
-/* Search input styling */
+/* Search input */
 .global-search input {
     width: 100%;
     height: 40px;
@@ -40,19 +40,19 @@
         box-shadow 0.2s ease;
 }
 
-/* Search input placeholder styling */
 .global-search input::placeholder {
     color: var(--text-secondary);
 }
 
-/* Highlights the search input when focused */
 .global-search input:focus {
     border-color: var(--sidebar-active-text);
     box-shadow: 0 0 0 2px var(--sidebar-active-bg);
 }
 
-/* Task creation button */
-.topbar-create-task {
+/* TopBar action buttons */
+.topbar-create-task,
+.topbar-import-export {
+    min-height: 40px;
     padding: 12px 18px;
     border: 1px solid transparent;
     border-radius: 10px;
@@ -62,10 +62,12 @@
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
-    transition: opacity 0.2s;
+    box-sizing: border-box;
+    transition: opacity 0.2s ease;
 }
 
-.topbar-create-task:hover {
+.topbar-create-task:hover,
+.topbar-import-export:hover {
     opacity: 0.85;
 }
 
@@ -89,12 +91,10 @@
         border-color 0.2s ease;
 }
 
-/* Notification bell icon size */
 .bell-icon {
     font-size: 19px;
 }
 
-/* Notification count badge */
 .notification-count {
     position: absolute;
     top: 2px;
@@ -132,13 +132,12 @@
         border-color 0.2s ease;
 }
 
-/* User profile menu container */
+/* User profile menu */
 .user-menu {
     position: relative;
     flex-shrink: 0;
 }
 
-/* User profile button */
 .profile-button {
     display: flex;
     align-items: center;
@@ -156,7 +155,6 @@
         border-color 0.2s ease;
 }
 
-/* User profile avatar icon size */
 .profile-avatar {
     font-size: 19px;
 }
@@ -184,7 +182,6 @@
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
 
-/* User dropdown menu items */
 .dropdown-item {
     display: block;
     width: 100%;
@@ -201,13 +198,14 @@
         color 0.2s ease;
 }
 
-/* Highlights dropdown items when hovered */
 .dropdown-item:hover {
     background-color: var(--hover-bg);
     color: var(--sidebar-active-text);
 }
 
-/* Keyboard accessibility for TopBar controls */
+/* Keyboard accessibility */
+.topbar-create-task:focus-visible,
+.topbar-import-export:focus-visible,
 .notification-bell:focus-visible,
 .theme-toggle button:focus-visible,
 .profile-button:focus-visible,
@@ -216,7 +214,7 @@
     outline-offset: 2px;
 }
 
-/* Responsive layout for tablet screens */
+/* Tablet layout */
 @media (max-width: 768px) {
     .topbar {
         padding: 0 16px;
@@ -230,51 +228,7 @@
     }
 }
 
-/* Responsive layout for mobile screens */
-@media (max-width: 480px) {
-    .topbar {
-        padding: 0 10px;
-        gap: 6px;
-    }
-
-    .global-search input {
-        padding: 0 8px;
-        font-size: 12px;
-    }
-
-    .notification-bell,
-    .theme-toggle button,
-    .profile-button {
-        width: 40px;
-        height: 40px;
-    }
-}
-
-@media (max-width: 640px) {
-    .topbar {
-        min-height: 60px;
-        padding: 0 12px;
-    }
-
-    .global-search {
-        flex: 1 1 auto;
-        min-width: 0;
-        max-width: none;
-    }
-}
-
-@media (max-width: 360px) {
-    .topbar {
-        gap: 4px;
-        padding: 0 8px;
-    }
-
-    .global-search input {
-        padding: 0 8px;
-        font-size: 12px;
-    }
-}
-
+/* Mobile layout */
 @media (max-width: 640px) {
     .topbar {
         flex-wrap: wrap;
@@ -291,16 +245,21 @@
     }
 
     .topbar-create-task {
-        min-height: 40px;
         margin-right: auto;
-        padding: 9px 12px;
     }
 }
 
+/* Small mobile layout */
 @media (max-width: 380px) {
     .topbar {
         gap: 5px;
         padding-inline: 8px;
+    }
+
+    .topbar-create-task,
+    .topbar-import-export {
+        padding: 9px;
+        font-size: 13px;
     }
 
     .notification-bell,
@@ -308,10 +267,5 @@
     .profile-button {
         width: 36px;
         height: 36px;
-    }
-
-    .topbar-create-task {
-        padding-inline: 9px;
-        font-size: 13px;
     }
 }

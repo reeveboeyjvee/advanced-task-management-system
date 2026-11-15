@@ -1,0 +1,139 @@
+.import-export-page {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    color: var(--text-primary);
+}
+
+/* ---------- Import and Export page heading ---------- */
+.import-export-header {
+    margin: 0 0 28px;
+    padding: 0;
+}
+
+.import-export-header h1 {
+    margin: 0 0 8px;
+    text-align: left;
+}
+
+.import-export-header p {
+    margin: 0;
+    text-align: left;
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
+.import-export-content {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+}
+
+.import-export-card {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    min-width: 0;
+    padding: 24px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background-color: var(--surface-bg);
+}
+
+.import-export-card-header {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.import-export-card-header h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.import-export-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.import-export-card button {
+    min-height: 40px;
+    padding: 10px 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background-color: var(--primary-button-bg);
+    color: var(--primary-button-text);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.import-export-card button:disabled,
+.import-export-file input:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.import-export-file {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.import-export-file label {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.import-export-file input {
+    width: 100%;
+    padding: 12px;
+    border: 1px dashed var(--border-color);
+    border-radius: 8px;
+    background-color: var(--app-bg);
+    color: var(--text-primary);
+    font-size: 13px;
+    box-sizing: border-box;
+}
+
+.import-export-note {
+    margin: -10px 0 0;
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.import-export-card button:focus-visible,
+.import-export-file input:focus-visible {
+    outline: 2px solid var(--sidebar-active-text);
+    outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+    .import-export-page {
+        padding: 24px 16px;
+    }
+
+    .import-export-content {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 480px) {
+    .import-export-page {
+        padding: 20px 12px;
+    }
+
+    .import-export-card {
+        padding: 18px;
+    }
+
+    .import-export-header h1 {
+        font-size: 23px;
+    }
+}

@@ -13,6 +13,7 @@ export default function BoardPage() {
                 the board layout and page layout remain separate responsibilities.
             */}
             <h1>Board</h1>
+            <p>Move work across statuses.</p>
             <KanbanBoard />
         </div>
     )

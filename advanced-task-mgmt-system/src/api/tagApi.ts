@@ -71,7 +71,7 @@ export async function getTaskTagIds(taskId: string): Promise<string[]> {
 
 // Retrieve tag assignments for multiple tasks.
 export async function getTaskTagAssignments(
-    taskIds: string[],
+    taskIds: string[]
 ): Promise<{ task_id: string; tag_id: string }[]> {
     // Return an empty list if there are no tasks.
     if (taskIds.length === 0) return [];

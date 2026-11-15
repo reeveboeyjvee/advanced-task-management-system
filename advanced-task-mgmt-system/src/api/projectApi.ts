@@ -7,10 +7,7 @@ import type { AuditChange } from '../types/audit';
 // Pick selects only the specified fields from your existing `Project` interface.
 // When creating a project, the database generates its ID automatically, where users aren't required to provide
 // it.
-export type CreateProjectInput = Pick<
-    Project,
-    'name' | 'description' | 'color' | 'start_date' | 'end_date'
->;
+export type CreateProjectInput = Pick<Project, 'name' | 'description' | 'color' | 'start_date' | 'end_date'>;
 
 // Fields that can be changed when updating a project.
 // Partial makes the selected fields optional.
