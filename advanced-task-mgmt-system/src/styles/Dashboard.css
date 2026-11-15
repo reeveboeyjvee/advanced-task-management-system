@@ -469,3 +469,24 @@
         transition: none;
     }
 }
+
+/* ---------- Chart tooltip (theme-aware) ---------- */
+.recharts-default-tooltip.dashboard-chart-tooltip {
+    background-color: var(--surface-bg) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 8px !important;
+    padding: 10px 12px !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* Tooltip heading */
+.dashboard-chart-tooltip .recharts-tooltip-label {
+    color: var(--text-primary) !important;
+}
+
+/* Tooltip content */
+.dashboard-chart-tooltip .recharts-tooltip-item,
+.dashboard-chart-tooltip .recharts-tooltip-item-name,
+.dashboard-chart-tooltip .recharts-tooltip-item-value {
+    color: var(--text-primary) !important;
+}

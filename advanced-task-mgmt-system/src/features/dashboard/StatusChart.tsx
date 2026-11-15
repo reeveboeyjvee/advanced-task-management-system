@@ -78,7 +78,7 @@ export default function StatusChart({ statusCounts, totalTasks }: StatusChartPro
                                 tick={{ fontSize: 14 }}
                             />
                             <YAxis allowDecimals={false} />
-                            <Tooltip />
+                            <Tooltip wrapperClassName="dashboard-chart-tooltip" />
                             <Bar
                                 dataKey="count"
                                 shape={(props) => {
@@ -141,7 +141,7 @@ export default function StatusChart({ statusCounts, totalTasks }: StatusChartPro
                                     >
                                         {totalTasks}
                                     </text>
-                                    <Tooltip />
+                                    <Tooltip wrapperClassName="dashboard-chart-tooltip" />
                                 </PieChart>
                             </ResponsiveContainer>
                         </div>

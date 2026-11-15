@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import TaskDialog from '../tasks/TaskDialog';
 import { useAppState } from '../../state/StateContext';
@@ -182,6 +182,9 @@ export default function CommandPalette() {
     // Store the currently highlighted task index.
     const [selectedTaskIndex, setSelectedTaskIndex] = useState(0);
 
+    // Reference the command or task list for automatic scrolling.
+    const commandListRef = useRef<HTMLDivElement>(null);
+
     // Store the task waiting for deletion confirmation.
     const [taskPendingDelete, setTaskPendingDelete] = useState<Task | null>(null);
 
@@ -299,6 +302,21 @@ export default function CommandPalette() {
     // displayed selection without requiring another state update or effect.
     const currentSelectedIndex = Math.min(selectedIndex, Math.max(0, filteredCommands.length - 1));
     const currentSelectedTaskIndex = Math.min(selectedTaskIndex, Math.max(0, selectableTasks.length - 1));
+
+    // Keep the highlighted command or task visible during keyboard navigation.
+    useEffect(() => {
+        if (!isOpen || taskPendingDelete) return;
+
+        const selectedItem = commandListRef.current?.querySelector('.command-item.selected');
+
+        if (selectedItem && typeof selectedItem.scrollIntoView === 'function') {
+            selectedItem.scrollIntoView({
+                block: 'nearest',
+                behavior: 'auto'
+            });
+        }
+    }, [isOpen, taskSelectionAction, taskPendingDelete, currentSelectedIndex, currentSelectedTaskIndex,
+        filteredCommands, selectableTasks]);
 
     // Execute the selected operation using the existing task functions.
     const executeTaskAction = useCallback(async (task: Task) => {
@@ -562,7 +580,7 @@ export default function CommandPalette() {
                                         </button>
                                     </div>
                                 ) : (
-                                    <div className="command-list">
+                                    <div className="command-list" ref={commandListRef}>
                                         {deleteDependents.length > 0 && (
                                             <div
                                                 className="delete-dependency-warning"
@@ -634,17 +652,18 @@ export default function CommandPalette() {
                                         Back to Commands
                                     </button>
                                 </div>
-                                <div className="command-list">
+                                <div className="command-list" ref={commandListRef}>
                                     {selectableTasks.length > 0 ? (
                                         selectableTasks.map((task, index) => (
                                             <button
                                                 type="button"
                                                 key={task.id}
                                                 className={`command-item ${
-                                                    selectedTaskIndex === index ? 'selected' : ''
+                                                    currentSelectedTaskIndex === index ? 'selected' : ''
                                                 }`}
-                                                aria-pressed={selectedTaskIndex === index}
+                                                aria-pressed={currentSelectedTaskIndex === index}
                                                 disabled={isExecuting}
+                                                onMouseEnter={() => setSelectedTaskIndex(index)}
                                                 onClick={() => {
                                                     setSelectedTaskIndex(index);
                                                     executeTaskAction(task);
@@ -685,16 +704,17 @@ export default function CommandPalette() {
                                         autoFocus
                                     />
                                 </div>
-                                <div className="command-list">
+                                <div className="command-list" ref={commandListRef}>
                                     {filteredCommands.length > 0 ? (
                                         filteredCommands.map((command, index) => (
                                             <button
                                                 type="button"
                                                 key={command.id}
                                                 className={`command-item ${
-                                                    selectedIndex === index ? 'selected' : ''
+                                                    currentSelectedIndex === index ? 'selected' : ''
                                                 }`}
-                                                aria-pressed={selectedIndex === index}
+                                                aria-pressed={currentSelectedIndex === index}
+                                                onMouseEnter={() => setSelectedIndex(index)}
                                                 onClick={() => setSelectedIndex(index)}
                                                 style={{
                                                     width: '100%',

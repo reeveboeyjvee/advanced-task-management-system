@@ -76,7 +76,7 @@ export default function PriorityChart({ priorityCounts, totalTasks }: PriorityCh
                                 tick={{ fontSize: 14 }}
                             />
                             <YAxis allowDecimals={false} />
-                            <Tooltip />
+                            <Tooltip wrapperClassName="dashboard-chart-tooltip" />
                             <Bar
                                 dataKey="count"
                                 shape={(props) => {
@@ -138,7 +138,7 @@ export default function PriorityChart({ priorityCounts, totalTasks }: PriorityCh
                                     >
                                         {totalTasks}
                                     </text>
-                                    <Tooltip />
+                                    <Tooltip wrapperClassName="dashboard-chart-tooltip" />
                                 </PieChart>
                             </ResponsiveContainer>
                         </div>

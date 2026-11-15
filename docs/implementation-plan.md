@@ -643,13 +643,20 @@ All views must use the same underlying task data and business rules. Changes mad
 6. Ensure failed imports do not corrupt existing data.
 **Completion criteria:** Valid data can be exported and imported, while invalid data is rejected safely.
 
-### Step 22: Implement Audit History and Notifications
+### Step 22: Implement Audit History
 1. Record important changes with the relevant user, action, timestamp, and affected record.
 2. Provide a way to inspect task activity and audit history.
-3. Implement in-app notifications for deadlines, assignments, and relevant task changes.
-4. Define notification triggers and prevent unnecessary duplicate notifications.
-5. Provide suitable notification states and user feedback.
-**Completion criteria:** Important changes can be traced, and relevant notifications are generated and displayed correctly.
+3. Allow users to identify who changed what and when.
+4. Ensure audit records are stored and retrieved correctly.
+**Completion criteria:** Important changes can be traced, and users can inspect who performed each action, what was changed, and when it happened.
+
+### Step 23: Implement Notifications
+1. Implement in-app notifications for deadlines, assignments, and relevant task changes.
+2. Define notification triggers for the supported events.
+3. Prevent unnecessary duplicate notifications.
+4. Provide suitable notification states and user feedback.
+5. Allow users to view and manage their notifications.
+**Completion criteria:** Relevant notifications are generated, displayed, and managed correctly without unnecessary duplicates.
 
 ## 11. Testing and Quality Assurance
 
@@ -683,7 +690,7 @@ The initial testing and code-quality environment has been established.
 
 **Outcome:** The initial testing and code-quality foundation is configured and verified. Further automated tests will be added progressively during feature development.
 
-### Step 23: Implement Automated Tests
+### Step 24: Implement Automated Tests
 Write tests throughout development instead of postponing all testing until the end.
 1. Use unit tests for task validation, date calculations, completion percentages, and dependency rules.
 2. Use component tests for forms, task lists, dialogs, filters, and other important interactions.
@@ -697,7 +704,7 @@ Write tests throughout development instead of postponing all testing until the e
 **Completion criteria:** Core functionality and important edge cases pass automated tests, TypeScript checks, and production builds.
 
 ## 12. Final Verification and Documentation
-### Step 24: Prepare the Application for Evaluation
+### Step 25: Prepare the Application for Evaluation
 1. Review all functional and technical requirements against the implemented features.
 2. Verify database initialization, migrations, sample data, and environment configuration.
 3. Confirm that sensitive credentials are not exposed.
