@@ -11,7 +11,7 @@ export type CreateTaskInput = Pick<Task, 'title' | 'priority' | 'status'> &
     Partial<
         Pick<
             Task,
-            | 'project_id'
+            'project_id'
             | 'section_id'
             | 'parent_task_id'
             | 'assignee_id'
@@ -305,7 +305,7 @@ export async function updateTask(taskId: string, updates: UpdateTaskInput): Prom
 
         updatedTask = data as Task;
     }
-
+    
     // Record the update only when something actually changed.
     if (changes) {
         await addAuditLog({

@@ -13,6 +13,7 @@
     border-bottom: 1px solid var(--border-color);
     box-sizing: border-box;
     z-index: 100;
+    position: relative;
 }
 
 /* Search bar stays on the left */
@@ -69,6 +70,12 @@
 .topbar-create-task:hover,
 .topbar-import-export:hover {
     opacity: 0.85;
+}
+
+/* Notification bell container */
+.notification-bell-container {
+    position: relative;
+    flex-shrink: 0;
 }
 
 /* Notification bell button */

@@ -857,18 +857,25 @@ src/
 │
 ├── components/
 │   ├── layout/
-│   │   ├── Sidebar.tsx
-│   │   ├── ProjectSwitcher.tsx
-│   │   ├── NavLinks.tsx
-│   │   ├── TopBar.tsx
-│   │   ├── GlobalSearch.tsx
-│   │   ├── NotificationBell.tsx
-│   │   ├── ThemeToggle.tsx
-│   │   └── UserMenu.tsx
+│   │   ├── page-area/
+|   |   |   └── PageArea.tsx
+|   |   ├── sidebar/
+|   |   |   ├── Sidebar.tsx
+│   │   |   ├── ProjectSwitcher.tsx
+│   │   |   └── NavLinks.tsx
+|   |   ├── topbar/
+│   │   |   ├── TopBar.tsx
+│   │   |   ├── GlobalSearch.tsx
+│   │   |   ├── NotificationBell.tsx
+│   │   |   ├── ThemeToggle.tsx
+│   │   |   └── UserMenu.tsx
+|   |   ├── AppLayout.tsx
+|   |   └── ProjectSwitcher.tsx
 │   │
 │   ├── overlays/
 │   │   ├── CommandPalette.tsx
-│   │   └── NotificationPanel.tsx
+│   │   ├── NotificationPanel.tsx
+│   │   └── NotificationItem.tsx
 │   │
 │   ├── tasks/
 │   │   ├── TaskCard.tsx
@@ -1014,13 +1021,18 @@ src/
 ├── styles/
 │   ├── App.css
 │   ├── auth.css
-│   ├── toast.css
+│   ├── Board.css
+│   ├── CalendarView.css
+│   ├── CommandPalette.css
+│   ├── Dashboard.css
+│   ├── GlobalSearch.css
+│   ├── ImportExportPage.css
+│   ├── NotificationPanel.css
 │   ├── PageArea.css
 │   ├── Sidebar.css
 │   ├── Theme.css
-│   ├── GlobalSearch.css
-│   ├── CalendarView.css
-│   ├── Board.css
+│   ├── Timeline.css
+│   ├── toast.css
 │   └── TopBar.css
 |
 ├── utils/

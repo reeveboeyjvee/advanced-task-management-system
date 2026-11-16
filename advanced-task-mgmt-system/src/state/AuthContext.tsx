@@ -32,7 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         // Check whether the user already has an active session when the app starts.
         async function loadSession() {
-            const { data, error } = await supabase.auth.getSession(); // retrieves the existing session
+            const { data, error } = await supabase.auth.getSession(); // Retrieves the existing session.
             if (error) {
                 console.error('Unable to retrieve session:', error.message);
             }
@@ -45,9 +45,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         // Listen for login, logout and other authentication changes.
         const {
-            data: { subscription },
+            data: { subscription }
         } =
-            // listens for login and logout events
+            // Listens for login and logout events.
             supabase.auth.onAuthStateChange((_event, newSession) => {
                 // Keep React state synchronized with Supabase authentication.
                 setSession(newSession);
@@ -78,5 +78,5 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         <AuthContext.Provider value={{ user, session, isLoading, login, logout }}>
             {children}
         </AuthContext.Provider>
-    );
+    )
 }
