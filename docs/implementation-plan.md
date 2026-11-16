@@ -641,7 +641,29 @@ All views must use the same underlying task data and business rules. Changes mad
 4. Detect invalid relationships, duplicate records, and unsupported values.
 5. Provide useful import error messages.
 6. Ensure failed imports do not corrupt existing data.
-**Completion criteria:** Valid data can be exported and imported, while invalid data is rejected safely.
+**Completion criteria:** Valid data can be exported and imported, while invalid data is rejected safely without corruping existing records.
+
+**Implementation and Verification:**
+1. Implemented a dedicated Import/Export page with JSON and CSV export controls and file-import areas.
+2. Integrated the Import/Export page into the application through TopBar navigation and a protected route.
+3. Implemented JSON export for project data and related records, including sections, tasks, tags, tag assignments and dependencies.
+4. Implemented CSV export for project task data, including readable references to related records.
+5. Defined and implemented JSON import validation for the file structure, required fields and supported values.
+6. Implemented CSV import validation for headers, rows, required fields and supported values.
+7. Implemented relationship and duplicate validation for project, section, assignee, tag and dependency references, including checks for invalid or duplicate records.
+8. Implemented atomic database import operations using Supabase PostgreSQL functions. JSON imports preserve related records and their relationships, while CSV imports add tasks and their tag assignments and dependencies to existing project data.
+9. Implemented import success and error feedback, loading states and application state refresh after successful imports.
+10. Tested successful JSON and CSV imports using sample data and verified that imported records were saved correctly.
+11. Tested invalid JSON and CSV files and verified that unsupported values and invalid records were rejected with appropriate error messages.
+12. Tested duplicate imports and verified that existing records were not duplicated or partially modified.
+13. Tested database transaction rollback by triggering an import failure and verifying that no partially imported records remained.
+14. Verified that successful imports refreshed the shared application state and displayed the imported record counts.
+15. Tested JSON and CSV exports and confirmed that the downloaded files were generated and could be opened.
+16. Verified code quality and production readiness through TypeScript checks, formatting checks and a successful production build.
+
+**Status:** Completed
+
+**Outcome:** Successfully implemented and verified the Import and Export feature, supporting JSON and CSV formats. The feature validates imported data and its relationships before modifying the database, rejects invalid or duplicate records, and uses atomic database operations to prevent partial imports when an operation fails. Successful imports provide clear feedback and refresh the application's shared state. Both export formats were also tested successfully.
 
 ### Step 22: Implement Audit History
 1. Record important changes with the relevant user, action, timestamp, and affected record.

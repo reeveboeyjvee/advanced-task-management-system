@@ -102,6 +102,12 @@ being considered part of the implementation.
   Documentation                       Preparing technical documentation
                                       and recording development
                                       decisions.
+
+  Import and Export                   Implementing JSON and CSV export, 
+                                      file validation, relationship and   
+                                      duplicate checks, atomic database 
+                                      imports, error handling and application 
+                                      state refresh.           
   -----------------------------------------------------------------------
 
 ## 4. Problems, Questions Asked and AI Assistance
@@ -721,12 +727,65 @@ All planned Command Palette testing items passed. ESLint completed without error
 - Keyboard accessibility requires more than adding shortcuts. Users should also be able to search, select and execute commands without depending entirely on mouse navigation.
 - Running ESLint, formatting checks and a production build helps verify code quality and identify issues before considering an implementation complete.
 
+**### 4.16 Import and Export: Data Validation and Database Import**
+**AI Tool:** ChatGPT
+
+**Important questions:**
+- How should project data and related records be structured for JSON and CSV export?
+- Which fields and relationships should be validated before importing data?
+- How can invalid or duplicate records be detected before database changes are made?
+- How can JSON and CSV imports preserve relationships between projects, sections, tasks, tags, assignees and dependencies?
+- How can a database import be performed atomically so that a failed operation does not leave partially imported records?
+- How should imported data be reflected in the application's shared state after a successful import?
+- How should import success, validation errors and database failures be communicated to users?
+
+**Problems encountered:**
+- JSON and CSV imports required different validation and data-mapping approaches.
+- CSV records needed to reference existing projects, sections and tags because the CSV import process imports tasks into existing project data.
+- Related records such as task tags and dependencies needed to be mapped correctly during import.
+- Duplicate records and invalid relationship references needed to be rejected before database changes were made.
+- Database imports needed to avoid partial changes when an insertion failed.
+- The CSV validation process initially rejected a sample because its Priority value was not supported by the defined values.
+- Successful imports needed to refresh the shared application state so that newly imported records appeared in the application.
+
+**Solutions attempted:**
+- Reviewed the existing database structure and relevant TypeScript types before implementing the import and export operations.
+- Implemented JSON and CSV export functions for the supported project and task data.
+- Added JSON validation for the file structure, required fields and supported values.
+- Added CSV validation for headers, row values, required fields and supported values.
+- Implemented relationship validation and duplicate detection for imported records.
+- Added validation for project, section, assignee, tag and dependency references.
+- Implemented PostgreSQL database functions for JSON and CSV imports.
+- Used an atomic database operation for JSON imports to ensure that failed imports were rolled back.
+- Implemented the CSV import operation to insert tasks and their related tag assignments and dependencies into existing project data.
+- Reviewed the CSV sample data and corrected the unsupported Priority value so that it matched the accepted values.
+- Tested successful JSON and CSV imports using sample data.
+- Tested invalid files and duplicate imports to verify that they were rejected without inserting unintended records.
+- Triggered a database constraint failure during JSON import and checked that the transaction rollback prevented partial insertion.
+- Updated the Import/Export page to display success and error messages, loading states and imported record counts.
+- Connected successful imports to the shared application state refresh function.
+- Tested both export buttons and checked that the downloaded JSON and CSV files could be opened.
+
+**Outcome:**
+The Import and Export feature was successfully implemented and verified. JSON and CSV files can be exported, while imported files are validated for their structure, supported values, relationships and duplicate records. Successful imports save the supported records and refresh the application state. Invalid imports and failed database operations are rejected without leaving partially imported records.
+
+**Lessons learned:**
+- Importing data requires more than checking whether a file can be parsed. Its structure, field values and relationships must also be validated.
+- Different file formats may require different validation and data-mapping approaches.
+- Related records must be inserted in an appropriate order so that database relationships remain valid.
+- Database transactions help protect data integrity by rolling back changes when an import operation fails.
+- Duplicate detection is important when importing data that may already exist in the database.
+- Client-side validation and database-level constraints serve different purposes and should work together.
+- Successful database operations should be followed by a shared-state refresh so that the interface reflects the latest saved data.
+- Import feedback should explain whether an operation succeeded or failed and provide useful information about the records involved.
+- Testing both successful and failed imports is necessary to verify data integrity rather than only checking whether records can be inserted.
+
 ## 5. Verification and Testing
 AI assistance was not treated as a replacement for independent testing.
 
 The implementation was reviewed and verified through the following
 activities:
--  Reviewing suggested code and understanding its purpose before integration.
+- Reviewing suggested code and understanding its purpose before integration.
 - Running TypeScript checks using `npx tsc -b`.
 - Running the production build using `npm run build`.
 - Running formatting checks using `npm run format:check`.
@@ -758,6 +817,13 @@ activities:
 - Testing failed task operations while offline and verifying that appropriate error feedback was displayed.
 - Verifying that the Command Palette remained functional after unavailable actions and failed operations.
 - Running `npm run lint`, formatting checks and `npm run build` to verify the implementation.
+- Testing JSON and CSV exports and checking that the downloaded files could be opened.
+- Testing successful JSON and CSV imports using sample data.
+- Testing invalid JSON and CSV files and unsupported field values.
+- Testing invalid relationships and duplicate records.
+- Testing database transaction rollback after an import failure.
+- Verifying that failed imports did not leave partially inserted records.
+- Verifying that successful imports displayed the correct feedback and refreshed the shared application state.
 
 Testing results were reviewed before functionality was considered complete. Manual tests and automated tests were treated as separate verification activities.
 
@@ -802,3 +868,7 @@ with AI assistance.
 - Date handling requires consistency between database values, application logic and user interface display.
 - AI assistance is most useful when combined with independent thinking, practical testing and a clear understanding of the implemented code.
 - A keyboard command palette improves application accessibility by allowing users to find and execute commands without relying entirely on mouse navigation. Its implementation should also account for unavailable actions, failed operations and changing search results.
+- Importing external data requires validation of file structure, field values, relationships and duplicate records before database changes are made.
+- Database transactions help maintain data integrity by preventing partially completed imports.
+- Different import formats may require separate validation and data-mapping logic.
+- Successful imports should refresh shared application state, while failed imports should leave existing data unchanged.

@@ -223,21 +223,88 @@ export async function updateTask(taskId: string, updates: UpdateTaskInput): Prom
             }
         }
     }
+    
+    // Determine whether the project or section assignment has changed.
+    const projectChanged =
+        updates.project_id !== undefined &&
+        updates.project_id !== previousTask.project_id;
 
-    // Identify the changed fields.
-    const changes = getTaskChanges(previousTask, updates);
+    const sectionChanged =
+        updates.section_id !== undefined &&
+        updates.section_id !== previousTask.section_id;
 
-    const { data, error } = await supabase
-        .from('tasks')
-        .update(updates)
-        .eq('id', taskId)
-        .is('deleted_at', null)
-        .select('*')
-        .single();
+    const assignmentChanged = projectChanged || sectionChanged;
 
-    if (error) throw error;
+    // Keep the existing section only when the project has not changed.
+    const nextProjectId = updates.project_id ?? previousTask.project_id;
+    const nextSectionId =
+        updates.section_id !== undefined
+            ? updates.section_id
+            : projectChanged
+                ? null
+                : previousTask.section_id;
 
-    const updatedTask = data as Task;
+    // Include any automatically cleared section in the audit changes.
+    const effectiveUpdates: UpdateTaskInput = assignmentChanged
+        ? {
+            ...updates,
+            project_id: nextProjectId,
+            section_id: nextSectionId
+        }
+        : updates;
+
+    const changes = getTaskChanges(previousTask, effectiveUpdates);
+
+    // Update the task and all its descendants when assignments change.
+    if (assignmentChanged) {
+        const { error: assignmentError } = await supabase.rpc(
+            'update_task_project_assignment',
+            {
+                p_task_id: taskId,
+                p_project_id: nextProjectId,
+                p_section_id: nextSectionId
+            }
+        );
+
+        if (assignmentError) throw assignmentError;
+    }
+
+    // Update the remaining task fields separately from project assignments.
+    const {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        project_id: _projectId,
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        section_id: _sectionId,
+        ...remainingUpdates
+    } = effectiveUpdates;
+
+    let updatedTask: Task;
+
+    if (Object.keys(remainingUpdates).length > 0) {
+        const { data, error } = await supabase
+            .from('tasks')
+            .update(remainingUpdates)
+            .eq('id', taskId)
+            .is('deleted_at', null)
+            .select('*')
+            .single();
+
+        if (error) throw error;
+
+        updatedTask = data as Task;
+    } else {
+        // Retrieve the task after the assignment function has updated it.
+        const { data, error } = await supabase
+            .from('tasks')
+            .select('*')
+            .eq('id', taskId)
+            .is('deleted_at', null)
+            .single();
+
+        if (error) throw error;
+
+        updatedTask = data as Task;
+    }
 
     // Record the update only when something actually changed.
     if (changes) {

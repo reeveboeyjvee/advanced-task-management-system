@@ -137,6 +137,8 @@ export function StateProvider({ children }: { children: ReactNode }) {
                         ? error.message
                         : 'Unable to load tasks, projects and sections.'
                 );
+
+                throw error;
             }
         } finally {
             // Only the latest request should control the loading state.
@@ -180,7 +182,9 @@ export function StateProvider({ children }: { children: ReactNode }) {
         if (authLoading) return;
 
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        refreshData();
+        refreshData().catch(() => {
+            // The refreshData function already stores the error in shared state.
+        });
 
         return () => {
             // eslint-disable-next-line react-hooks/exhaustive-deps

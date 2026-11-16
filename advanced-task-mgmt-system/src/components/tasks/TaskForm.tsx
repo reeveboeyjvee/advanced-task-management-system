@@ -74,7 +74,7 @@ function isTaskFormValues(value: unknown): value is TaskFormValues {
 
 function getTaskFormValues(task?: Task | null, initialProjectId?: string | null): TaskFormValues {
     return {
-        projectId: task?.project_id ?? initialProjectId ?? '',
+        projectId: task ? task.project_id ?? '' : initialProjectId ?? '',
         sectionId: task?.section_id ?? '',
         assigneeId: task?.assignee_id ?? '',
         title: task?.title ?? '',

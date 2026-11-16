@@ -6,7 +6,7 @@
     box-sizing: border-box;
     color: var(--text-primary);
 }
-
+    
 /* ---------- Import and Export page heading ---------- */
 .import-export-header {
     margin: 0 0 28px;
@@ -136,4 +136,17 @@
     .import-export-header h1 {
         font-size: 23px;
     }
+}
+
+.import-export-message {
+    margin-top: 12px;
+    font-size: 0.875rem;
+}
+
+.import-export-message.success {
+    color: var(--success-color, #16a34a);
+}
+
+.import-export-message.error {
+    color: var(--error-color, #dc2626);
 }

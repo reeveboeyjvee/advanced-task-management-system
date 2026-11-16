@@ -4,6 +4,7 @@ import type { Section } from '../types/section';
 import type { Task, TaskDependency } from '../types/task';
 import type { Tag } from '../types/tag';
 import { getUsers } from './userApi';
+import type { UserProfile } from '../types/user';
 
 // Represents a task-to-tag relationship stored in the task_tags junction table.
 // A junction table connects two tables in a many-to-many relationship.
@@ -12,6 +13,37 @@ import { getUsers } from './userApi';
 export interface TaskTagAssignment {
     task_id: string;
     tag_id: string;
+}
+
+// Represents the result returned by the database import function.
+export interface ImportProjectDataResult {
+    success: boolean;
+    projects: number;
+    sections: number;
+    tags: number;
+    tasks: number;
+    taskTags: number;
+    taskDependencies: number;
+}
+
+// Validate and import JSON project data into Supabase.
+export async function importProjectData(jsonContent: string): Promise<ImportProjectDataResult> {
+    // Validate the JSON structure and individual record fields first.
+    const exportData = validateProjectDataJson(jsonContent);
+
+    // Check relationships and duplicate records before database insertion.
+    await validateProjectDataRelationships(exportData);
+
+    // Call the PostgreSQL function to insert all records atomically.
+    const { data, error } = await supabase.rpc('import_project_data', { p_export_data: exportData });
+
+    // Stop if the database rejects the import.
+    if (error) {
+        throw error;
+    }
+
+    // Return the record counts reported by the database function.
+    return data as ImportProjectDataResult;
 }
 
 // Defines the structure of the JSON export file.
@@ -617,6 +649,401 @@ export function validateProjectDataCsv(csvContent: string): Record<string, strin
     return validatedRows;
 }
 
+// Validate relationships and duplicate records in imported CSV task rows.
+export async function validateProjectDataCsvRelationships(rows: Record<string, string>[]): Promise<void> {
+    const errors: string[] = [];
+
+    // Retrieve registered users to validate task assignee emails.
+    const users: UserProfile[] = await getUsers();
+
+    const userEmails = new Set(
+        users.map((user) => user.email.trim().toLowerCase())
+    );
+
+    // Store task IDs and lookup information for related records.
+    const taskIds = new Set<string>();
+    const tasksById = new Map<string, Record<string, string>>();
+
+    const projectNames = new Map<string, string>();
+    const sectionNames = new Map<string, string>();
+    const sectionProjects = new Map<string, string>();
+
+    const sectionNameKeys = new Map<string, string>();
+    const tagNames = new Map<string, string>();
+
+    // Store task dependencies for duplicate and cycle detection.
+    const dependencyPairs = new Set<string>();
+    const dependencyGraph = new Map<string, string[]>();
+
+    // Read references formatted as "Name (ID)".
+    // The ID is extracted from the final pair of parentheses.
+    function parseReferences(value: string, path: string): { name: string; id: string }[] {
+        if (!value.trim()) return [];
+
+        return value.split('; ').flatMap((reference) => {
+            const separatorIndex = reference.lastIndexOf(' (');
+
+            if (separatorIndex < 0 || !reference.endsWith(')')) {
+                errors.push(`${path} contains an invalid reference: ${reference}.`);
+                return [];
+            }
+
+            const name = reference.slice(0, separatorIndex).trim();
+            const id = reference.slice(separatorIndex + 2, -1).trim();
+
+            if (!name || !id) {
+                errors.push(`${path} contains an incomplete reference: ${reference}.`);
+                return [];
+            }
+
+            return [{ name, id }];
+        });
+    }
+
+    // First collect task IDs so relationships can reference tasks
+    // regardless of their position in the CSV file.
+    rows.forEach((row, index) => {
+        const path = `Row ${index + 2}`;
+        const taskId = row['Task ID'];
+
+        if (taskIds.has(taskId)) {
+            errors.push(`${path} has a duplicate task ID: ${taskId}.`);
+        }
+
+        taskIds.add(taskId);
+        tasksById.set(taskId, row);
+    });
+
+    // Validate project, section, parent task and assignee references.
+    rows.forEach((row, index) => {
+        const path = `Row ${index + 2}`;
+
+        const projectId = row['Project ID'].trim();
+        const projectName = row['Project'].trim();
+        const sectionId = row['Section ID'].trim();
+        const sectionName = row['Section'].trim();
+        const parentTaskId = row['Parent Task ID'].trim();
+        const assigneeEmail = row['Assignee Email'].trim().toLowerCase();
+
+        // Project name and ID must either both be present or both be empty.
+        if (Boolean(projectId) !== Boolean(projectName)) {
+            errors.push(`${path} must contain both Project and Project ID, or leave both empty.`);
+        }
+
+        if (projectId) {
+            const existingName = projectNames.get(projectId);
+
+            if (existingName && existingName !== projectName) {
+                errors.push(`${path} uses a project ID with conflicting project names.`);
+            }
+
+            projectNames.set(projectId, projectName);
+        }
+
+        // Section name and ID must either both be present or both be empty.
+        if (Boolean(sectionId) !== Boolean(sectionName)) {
+            errors.push(`${path} must contain both Section and Section ID, or leave both empty.`);
+        }
+
+        if (sectionId) {
+            if (!projectId) {
+                errors.push(`${path} references a section without a project.`);
+            }
+
+            const existingName = sectionNames.get(sectionId);
+            const existingProject = sectionProjects.get(sectionId);
+
+            if (existingName && existingName !== sectionName) {
+                errors.push(`${path} uses a section ID with conflicting section names.`);
+            }
+
+            if (existingProject !== undefined && existingProject !== projectId) {
+                errors.push(`${path} associates a section with different projects.`);
+            }
+
+            sectionNames.set(sectionId, sectionName);
+            sectionProjects.set(sectionId, projectId);
+
+            // Section names must be unique within the same project.
+            // Repeated rows using the same section ID are valid.
+            const sectionNameKey = JSON.stringify([projectId, sectionName.trim().toLowerCase()]);
+            const existingSectionId = sectionNameKeys.get(sectionNameKey);
+
+            if (existingSectionId && existingSectionId !== sectionId) {
+                errors.push(`${path} duplicates a section name within the same project.`);
+            }
+
+            sectionNameKeys.set(sectionNameKey, sectionId);
+        }
+
+        // A parent task must exist and share the same project and section.
+        if (parentTaskId) {
+            if (parentTaskId === row['Task ID']) {
+                errors.push(`${path} cannot reference itself as its parent task.`);
+            } else {
+                const parentTask = tasksById.get(parentTaskId);
+
+                if (!parentTask) {
+                    errors.push(`${path} references a parent task that does not exist: ${parentTaskId}.`);
+                } else {
+                    if (parentTask['Project ID'] !== row['Project ID']) {
+                        errors.push(`${path} references a parent task from a different project.`);
+                    }
+
+                    if (parentTask['Section ID'] !== row['Section ID']) {
+                        errors.push(`${path} references a parent task from a different section.`);
+                    }
+                }
+            }
+        }
+
+        // Check that the assigned user exists.
+        if (assigneeEmail && !userEmails.has(assigneeEmail)) {
+            errors.push(`${path} references an assignee email that does not exist: ${assigneeEmail}.`);
+        }
+
+        const assigneeName = row['Assignee'].trim();
+
+        // Assignee name and email must either both be present or both be empty.
+        if (Boolean(assigneeName) !== Boolean(assigneeEmail)) {
+            errors.push(`${path} must contain both Assignee and Assignee Email, or leave both empty.`);
+        }
+
+        // The task due date cannot be earlier than its start date.
+        const startDate = row['Start Date'];
+        const dueDate = row['Due Date'];
+
+        if (startDate && dueDate && Date.parse(dueDate) < Date.parse(startDate)) {
+            errors.push(`${path} has a due date earlier than its start date.`);
+        }
+    });
+
+    // Detect circular parent-task relationships using depth-first search.
+    const visitedParentTasks = new Set<string>();
+    const visitingParentTasks = new Set<string>();
+
+    function checkParentTaskCycle(taskId: string): boolean {
+        if (visitingParentTasks.has(taskId)) return true;
+        if (visitedParentTasks.has(taskId)) return false;
+
+        visitingParentTasks.add(taskId);
+
+        const task = tasksById.get(taskId);
+        const parentTaskId = task?.['Parent Task ID'];
+
+        if (parentTaskId && tasksById.has(parentTaskId)) {
+            if (checkParentTaskCycle(parentTaskId)) {
+                return true;
+            }
+        }
+
+        visitingParentTasks.delete(taskId);
+        visitedParentTasks.add(taskId);
+
+        return false;
+    }
+
+    for (const taskId of taskIds) {
+        if (checkParentTaskCycle(taskId)) {
+            errors.push('Circular checklist parent relationships were detected.');
+            break;
+        }
+    }
+
+    // Validate tag references and duplicate assignments.
+    rows.forEach((row, index) => {
+        const path = `Row ${index + 2}`;
+        const assignedTags = parseReferences(row['Tags'], `${path}.Tags`);
+        const assignedTagIds = new Set<string>();
+
+        for (const tag of assignedTags) {
+            if (assignedTagIds.has(tag.id)) {
+                errors.push(`${path} contains a duplicate tag assignment: ${tag.id}.`);
+            }
+
+            assignedTagIds.add(tag.id);
+
+            const existingName = tagNames.get(tag.id);
+
+            if (existingName && existingName !== tag.name) {
+                errors.push(`${path} uses a tag ID with conflicting tag names: ${tag.id}.`);
+            }
+
+            tagNames.set(tag.id, tag.name);
+        }
+    });
+
+    // Validate task dependency references and build the dependency graph.
+    rows.forEach((row, index) => {
+        const path = `Row ${index + 2}`;
+        const dependencies = parseReferences(row['Depends On'], `${path}.Depends On`);
+        const taskDependencyIds = new Set<string>();
+
+        for (const dependency of dependencies) {
+            if (taskDependencyIds.has(dependency.id)) {
+                errors.push(`${path} contains a duplicate task dependency: ${dependency.id}.`);
+            }
+
+            taskDependencyIds.add(dependency.id);
+
+            if (!taskIds.has(dependency.id)) {
+                errors.push(`${path} references a task that does not exist: ${dependency.id}.`);
+                continue;
+            }
+
+            if (dependency.id === row['Task ID']) {
+                errors.push(`${path} cannot depend on itself.`);
+            }
+
+            const relatedTask = tasksById.get(dependency.id);
+
+            if (relatedTask && relatedTask['Task Title'] !== dependency.name) {
+                errors.push(`${path} contains an incorrect task title for dependency ${dependency.id}.`);
+            }
+
+            const pair = JSON.stringify([row['Task ID'], dependency.id]);
+
+            if (dependencyPairs.has(pair)) {
+                errors.push(`${path} contains a duplicate dependency.`);
+            }
+
+            dependencyPairs.add(pair);
+
+            const relatedTasks = dependencyGraph.get(row['Task ID']) ?? [];
+            relatedTasks.push(dependency.id);
+            dependencyGraph.set(row['Task ID'], relatedTasks);
+        }
+    });
+
+    // Detect circular task dependencies using depth-first search.
+    const visitedTasks = new Set<string>();
+    const visitingTasks = new Set<string>();
+
+    function checkDependencyCycle(taskId: string): boolean {
+        if (visitingTasks.has(taskId)) return true;
+        if (visitedTasks.has(taskId)) return false;
+
+        visitingTasks.add(taskId);
+
+        const relatedTasks = dependencyGraph.get(taskId) ?? [];
+
+        for (const relatedTaskId of relatedTasks) {
+            if (checkDependencyCycle(relatedTaskId)) {
+                return true;
+            }
+        }
+
+        visitingTasks.delete(taskId);
+        visitedTasks.add(taskId);
+
+        return false;
+    }
+
+    for (const taskId of taskIds) {
+        if (checkDependencyCycle(taskId)) {
+            errors.push('Circular task dependencies were detected.');
+            break;
+        }
+    }
+
+    // Reject the CSV import when any relationship or duplicate is invalid.
+    if (errors.length > 0) {
+        throw new Error(
+            `CSV relationship validation failed:\n${errors.map((error) => `- ${error}`).join('\n')}`
+        );
+    }
+}
+
+
+export interface ImportCsvTasksResult {
+    success: boolean;
+    tasks: number;
+    taskTags: number;
+    taskDependencies: number;
+}
+
+// Convert CSV task references such as "Task title (UUID)" into IDs.
+function getCsvReferenceIds(value: string): string[] {
+    if (!value.trim()) return [];
+
+    return value.split('; ').map((reference) => {
+        const separatorIndex = reference.lastIndexOf(' (');
+
+        return reference.slice(separatorIndex + 2, -1).trim();
+    });
+}
+
+// Import validated CSV task data into Supabase.
+export async function importProjectDataCsv(csvContent: string): Promise<ImportCsvTasksResult> {
+    // Validate the CSV structure and field values.
+    const rows = validateProjectDataCsv(csvContent);
+
+    // Validate relationships and duplicate records.
+    await validateProjectDataCsvRelationships(rows);
+
+    // Retrieve users to resolve assignee emails into database IDs.
+    const users = await getUsers();
+
+    const usersByEmail = new Map(
+        users.map((user) => [user.email.trim().toLowerCase(), user.id])
+    );
+
+    // Convert CSV rows into task records.
+    const tasks = rows.map((row) => ({
+        id: row['Task ID'],
+        project_id: row['Project ID'] || null,
+        section_id: row['Section ID'] || null,
+        parent_task_id: row['Parent Task ID'] || null,
+        assignee_id: row['Assignee Email']
+            ? usersByEmail.get(row['Assignee Email'].trim().toLowerCase()) ?? null
+            : null,
+        title: row['Task Title'],
+        description: row['Description'] || null,
+        priority: row['Priority'],
+        status: row['Status'],
+        start_date: row['Start Date'] || null,
+        due_date: row['Due Date'] || null,
+        recurrence: row['Recurrence'] || null,
+        created_at: row['Created At'],
+        updated_at: row['Updated At'],
+        archived_at: row['Archived At'] || null,
+        deleted_at: row['Deleted At'] || null
+    }));
+
+    // Convert CSV tag references into task-tag assignments.
+    const taskTags = rows.flatMap((row) =>
+        getCsvReferenceIds(row['Tags']).map((tagId) => ({
+            task_id: row['Task ID'],
+            tag_id: tagId
+        }))
+    );
+
+    // Convert CSV dependency references into task dependency records.
+    const taskDependencies = rows.flatMap((row) =>
+        getCsvReferenceIds(row['Depends On']).map((taskId) => ({
+            task_id: row['Task ID'],
+            depends_on_task_id: taskId
+        }))
+    );
+
+    // Group the records into the structure expected by the SQL function.
+    const importData = {
+        tasks,
+        task_tags: taskTags,
+        task_dependencies: taskDependencies
+    };
+
+    // Call the PostgreSQL function to import all records atomically.
+    const { data, error } = await supabase.rpc('import_csv_tasks', { p_import_data: importData });
+
+    // Stop if the database rejects the import.
+    if (error) {
+        throw error;
+    }
+
+    return data as ImportCsvTasksResult;
+}
+
 // Check whether a value is a plain object.
 //
 // TypeScript's unknown type requires a value to be checked before
@@ -917,4 +1344,252 @@ export function validateProjectDataJson(jsonContent: string): ProjectDataExport 
     // Unlike a normal type assertion, the checks above actually examine
     // the imported values before returning them.
     return parsedData as unknown as ProjectDataExport;
+}
+
+// Validate relationships and duplicate records in an imported JSON file.
+export async function validateProjectDataRelationships(exportData: ProjectDataExport): Promise<void> {
+    const errors: string[] = [];
+
+    const { projects, sections, tasks, tags, taskTags, taskDependencies } = exportData.data;
+
+    // Retrieve registered users to validate task assignees.
+    const users: UserProfile[] = await getUsers();
+
+    // Create lookup sets for checking record IDs.
+    const projectIds = new Set<string>();
+    const sectionIds = new Set<string>();
+    const taskIds = new Set<string>();
+    const tagIds = new Set<string>();
+    const dependencyIds = new Set<string>();
+    const userIds = new Set(users.map((user) => user.id));
+
+    // Create lookup maps for related records.
+    const projectsById = new Map(projects.map((project) => [project.id, project]));
+    const sectionsById = new Map(sections.map((section) => [section.id, section]));
+    const tasksById = new Map(tasks.map((task) => [task.id, task]));
+
+    // Check project IDs for duplicates.
+    projects.forEach((project, index) => {
+        const path = `Project ${index + 1}`;
+
+        if (projectIds.has(project.id)) {
+            errors.push(`${path} has a duplicate project ID: ${project.id}.`);
+        }
+
+        projectIds.add(project.id);
+    });
+
+    // Check section IDs, project references and names within each project.
+    const sectionNames = new Set<string>();
+
+    sections.forEach((section, index) => {
+        const path = `Section ${index + 1}`;
+        const sectionNameKey = `${section.project_id}:${section.name.trim().toLowerCase()}`;
+
+        if (sectionIds.has(section.id)) {
+            errors.push(`${path} has a duplicate section ID: ${section.id}.`);
+        }
+
+        if (!projectsById.has(section.project_id)) {
+            errors.push(`${path} references a project that does not exist: ${section.project_id}.`);
+        }
+
+        if (sectionNames.has(sectionNameKey)) {
+            errors.push(`${path} duplicates a section name within the same project.`);
+        }
+
+        sectionIds.add(section.id);
+        sectionNames.add(sectionNameKey);
+    });
+
+    // Check task IDs and their related records.
+    tasks.forEach((task, index) => {
+        const path = `Task ${index + 1}`;
+
+        if (taskIds.has(task.id)) {
+            errors.push(`${path} has a duplicate task ID: ${task.id}.`);
+        }
+
+        taskIds.add(task.id);
+
+        if (task.project_id && !projectIds.has(task.project_id)) {
+            errors.push(`${path} references a project that does not exist: ${task.project_id}.`);
+        }
+
+        if (task.section_id) {
+            const section = sectionsById.get(task.section_id);
+
+            if (!section) {
+                errors.push(`${path} references a section that does not exist: ${task.section_id}.`);
+            } else if (section.project_id !== task.project_id) {
+                errors.push(`${path} references a section belonging to a different project.`);
+            }
+        }
+
+        if (task.parent_task_id) {
+            if (task.parent_task_id === task.id) {
+                errors.push(`${path} cannot reference itself as its parent task.`);
+            } else {
+                const parentTask = tasksById.get(task.parent_task_id);
+
+                if (!parentTask) {
+                    errors.push(`${path} references a parent task that does not exist: ${task.parent_task_id}.`);
+                } else {
+                    // Ensure the checklist item and its parent belong to the same project.
+                    if (task.project_id !== parentTask.project_id) {
+                        errors.push(`${path} must belong to the same project as its parent task.`);
+                    }
+
+                    // Ensure the checklist item and its parent belong to the same section.
+                    if (task.section_id !== parentTask.section_id) {
+                        errors.push(`${path} must belong to the same section as its parent task.`);
+                    }
+                }
+            }
+        }
+
+        if (task.recurrence_source_id && !tasksById.has(task.recurrence_source_id)) {
+            errors.push(`${path} references a recurring source task that does not exist.`);
+        }
+
+        if (task.assignee_id && !userIds.has(task.assignee_id)) {
+            errors.push(`${path} references an assignee that does not exist: ${task.assignee_id}.`);
+        }
+    });
+
+    // Detect circular parent-task relationships using depth-first search.
+    const visitedParentTasks = new Set<string>();
+    const visitingParentTasks = new Set<string>();
+
+    function checkParentTaskCycle(taskId: string): boolean {
+        if (visitingParentTasks.has(taskId)) return true;
+        if (visitedParentTasks.has(taskId)) return false;
+
+        visitingParentTasks.add(taskId);
+
+        const task = tasksById.get(taskId);
+
+        if (task?.parent_task_id && tasksById.has(task.parent_task_id)) {
+            if (checkParentTaskCycle(task.parent_task_id)) {
+                return true;
+            }
+        }
+
+        visitingParentTasks.delete(taskId);
+        visitedParentTasks.add(taskId);
+
+        return false;
+    }
+
+    for (const taskId of taskIds) {
+        if (checkParentTaskCycle(taskId)) {
+            errors.push('Circular checklist parent relationships were detected.');
+            break;
+        }
+    }
+
+    // Check tag IDs for duplicates.
+    tags.forEach((tag, index) => {
+        const path = `Tag ${index + 1}`;
+
+        if (tagIds.has(tag.id)) {
+            errors.push(`${path} has a duplicate tag ID: ${tag.id}.`);
+        }
+
+        tagIds.add(tag.id);
+    });
+
+    // Check task-tag references and duplicate assignments.
+    const taskTagPairs = new Set<string>();
+
+    taskTags.forEach((assignment, index) => {
+        const path = `Task-tag assignment ${index + 1}`;
+        const pair = JSON.stringify([assignment.task_id, assignment.tag_id]);
+
+        if (!taskIds.has(assignment.task_id)) {
+            errors.push(`${path} references a task that does not exist.`);
+        }
+
+        if (!tagIds.has(assignment.tag_id)) {
+            errors.push(`${path} references a tag that does not exist.`);
+        }
+
+        if (taskTagPairs.has(pair)) {
+            errors.push(`${path} is a duplicate task-tag assignment.`);
+        }
+
+        taskTagPairs.add(pair);
+    });
+
+    // Check dependency references, IDs and duplicate relationships.
+    const dependencyPairs = new Set<string>();
+    const dependencyGraph = new Map<string, string[]>();
+
+    taskDependencies.forEach((dependency, index) => {
+        const path = `Task dependency ${index + 1}`;
+        const pair = JSON.stringify([dependency.task_id, dependency.depends_on_task_id]);
+
+        if (dependencyIds.has(dependency.id)) {
+            errors.push(`${path} has a duplicate dependency ID: ${dependency.id}.`);
+        }
+
+        if (!taskIds.has(dependency.task_id)) {
+            errors.push(`${path} references a task that does not exist: ${dependency.task_id}.`);
+        }
+
+        if (!taskIds.has(dependency.depends_on_task_id)) {
+            errors.push(`${path} references a dependent task that does not exist: ${dependency.depends_on_task_id}.`);
+        }
+
+        if (dependency.task_id === dependency.depends_on_task_id) {
+            errors.push(`${path} cannot reference the same task as both tasks.`);
+        }
+
+        if (dependencyPairs.has(pair)) {
+            errors.push(`${path} is duplicated.`);
+        }
+
+        dependencyIds.add(dependency.id);
+        dependencyPairs.add(pair);
+
+        const relatedTasks = dependencyGraph.get(dependency.task_id) ?? [];
+        relatedTasks.push(dependency.depends_on_task_id);
+        dependencyGraph.set(dependency.task_id, relatedTasks);
+    });
+
+    // Detect circular task dependencies using depth-first search.
+    const visitedTasks = new Set<string>();
+    const visitingTasks = new Set<string>();
+
+    function checkDependencyCycle(taskId: string): boolean {
+        if (visitingTasks.has(taskId)) return true;
+        if (visitedTasks.has(taskId)) return false;
+
+        visitingTasks.add(taskId);
+
+        const relatedTasks = dependencyGraph.get(taskId) ?? [];
+
+        for (const relatedTaskId of relatedTasks) {
+            if (checkDependencyCycle(relatedTaskId)) {
+                return true;
+            }
+        }
+
+        visitingTasks.delete(taskId);
+        visitedTasks.add(taskId);
+
+        return false;
+    }
+
+    for (const taskId of taskIds) {
+        if (checkDependencyCycle(taskId)) {
+            errors.push('Circular task dependencies were detected.');
+            break;
+        }
+    }
+
+    // Reject the import when any relationship or duplicate is invalid.
+    if (errors.length > 0) {
+        throw new Error(`Relationship validation failed:\n${errors.map((error) => `- ${error}`).join('\n')}`);
+    }
 }
