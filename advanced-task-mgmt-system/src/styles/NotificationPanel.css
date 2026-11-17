@@ -1,7 +1,6 @@
 /* ========================================
    NOTIFICATION DROPDOWN
 ======================================== */
-
 .notification-dropdown {
     position: fixed;
     z-index: 99999;
@@ -163,7 +162,6 @@
 /* ========================================
    NOTIFICATION CONTENT
 ======================================== */
-
 .notification-content {
     display: flex;
     flex: 1 1 auto;
@@ -351,4 +349,14 @@
     .notification-item {
         padding: 9px 12px;
     }
+}
+
+/* Highlight upcoming-deadline notifications in amber. */
+.notification-item.notification-due_soon {
+    border-left: 3px solid #f59e0b;
+}
+
+/* Highlight overdue notifications in red. */
+.notification-item.notification-overdue {
+    border-left: 3px solid #ef4444;
 }

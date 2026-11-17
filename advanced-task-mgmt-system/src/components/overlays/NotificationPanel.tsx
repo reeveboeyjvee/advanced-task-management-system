@@ -12,24 +12,30 @@ interface NotificationPanelProps {
     onMarkAsRead: (notificationId: string) => Promise<void>;
     onMarkAllAsRead: () => Promise<void>;
     onDismiss: (notificationId: string) => void;
+    onClearAll: () => void;
 }
 
 // Display the notification dropdown and its management controls.
-export default function NotificationPanel({ notifications, unreadCount, isLoading, error, onMarkAsRead,
-    onMarkAllAsRead, onDismiss
+export default function NotificationPanel({
+    notifications,
+    unreadCount,
+    isLoading,
+    error,
+    onMarkAsRead,
+    onMarkAllAsRead,
+    onDismiss,
+    onClearAll
 }: NotificationPanelProps) {
-
     // Control whether all notifications or only unread notifications are displayed.
     const [showUnread, setShowUnread] = useState<boolean>(false);
 
     // Filter the notifications when the user selects Show unread.
     const filteredNotifications = showUnread
-        ? notifications.filter(notification => !notification.is_read)
+        ? notifications.filter((notification) => !notification.is_read)
         : notifications;
 
     return (
         <div className="notification-panel">
-
             {/* Display the panel title and unread notification count. */}
             <div className="notification-panel-header">
                 <h3>Notifications</h3>
@@ -52,11 +58,7 @@ export default function NotificationPanel({ notifications, unreadCount, isLoadin
                 >
                     Mark all as read
                 </button>
-                <button
-                    type="button"
-                    disabled
-                    title="Clear all is not available yet"
-                >
+                <button type="button" onClick={onClearAll} disabled={notifications.length === 0}>
                     Clear all
                 </button>
             </div>
@@ -65,9 +67,7 @@ export default function NotificationPanel({ notifications, unreadCount, isLoadin
             {isLoading && <p className="notification-status">Loading notifications...</p>}
 
             {/* Display an error if retrieving or updating notifications fails. */}
-            {!isLoading && error && (
-                <p className="notification-error">{error}</p>
-            )}
+            {!isLoading && error && <p className="notification-error">{error}</p>}
 
             {/* Display a message when there are no notifications to show. */}
             {!isLoading && !error && filteredNotifications.length === 0 && (
@@ -79,7 +79,7 @@ export default function NotificationPanel({ notifications, unreadCount, isLoadin
             {/* Display the filtered notification items. */}
             {!isLoading && !error && filteredNotifications.length > 0 && (
                 <div className="notification-list">
-                    {filteredNotifications.map(notification => (
+                    {filteredNotifications.map((notification) => (
                         <NotificationItem
                             key={notification.id}
                             notification={notification}
@@ -90,5 +90,5 @@ export default function NotificationPanel({ notifications, unreadCount, isLoadin
                 </div>
             )}
         </div>
-    )
+    );
 }

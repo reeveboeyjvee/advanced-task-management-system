@@ -875,6 +875,7 @@ src/
 │   ├── overlays/
 │   │   ├── CommandPalette.tsx
 │   │   ├── NotificationPanel.tsx
+│   │   ├── NotificationPanel.test.tsx
 │   │   └── NotificationItem.tsx
 │   │
 │   ├── tasks/

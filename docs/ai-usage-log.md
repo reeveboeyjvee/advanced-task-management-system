@@ -107,7 +107,14 @@ being considered part of the implementation.
                                       file validation, relationship and   
                                       duplicate checks, atomic database 
                                       imports, error handling and application 
-                                      state refresh.           
+                                      state refresh.    
+
+  Notifications                       Implementing in-app notifications for task 
+                                      assignments, task changes and deadlines, 
+                                      configuring database triggers, duplicate 
+                                      prevention, unread counts, notification 
+                                      management, deadline processing, automated 
+                                      tests and user feedback.
   -----------------------------------------------------------------------
 
 ## 4. Problems, Questions Asked and AI Assistance
@@ -727,7 +734,7 @@ All planned Command Palette testing items passed. ESLint completed without error
 - Keyboard accessibility requires more than adding shortcuts. Users should also be able to search, select and execute commands without depending entirely on mouse navigation.
 - Running ESLint, formatting checks and a production build helps verify code quality and identify issues before considering an implementation complete.
 
-**### 4.16 Import and Export: Data Validation and Database Import**
+### 4.16 Import and Export: Data Validation and Database Import
 **AI Tool:** ChatGPT
 
 **Important questions:**
@@ -780,6 +787,81 @@ The Import and Export feature was successfully implemented and verified. JSON an
 - Import feedback should explain whether an operation succeeded or failed and provide useful information about the records involved.
 - Testing both successful and failed imports is necessary to verify data integrity rather than only checking whether records can be inserted.
 
+### 4.17 Notifications: In-App Notification System and Deadline Processing
+**AI Tool:** ChatGPT
+
+**Important questions:**
+- How can in-app notifications be implemented for task assignments, reassignment, status changes and due-date changes?
+- How should notification triggers be defined so that relevant task events automatically generate notifications?
+- How can the system identify the intended recipient and the user who performed the action?
+- How can users be prevented from receiving notifications about their own actions?
+- How can unnecessary duplicate notifications be prevented?
+- How can deadline reminders and overdue notifications be generated automatically?
+- How can notification ownership and access be protected using Supabase Row Level Security (RLS)?
+- How should users view, mark as read, dismiss and clear their notifications?
+- How can unread notification counts remain accurate after notification management actions?
+- How can loading, empty and error states be handled in the notification interface?
+- How can notification components be tested using Vitest and React Testing Library?
+
+**Problems encountered:**
+- The notification system needed to identify the correct recipient for different task events.
+- Notifications needed to distinguish between the user performing an action and the user receiving the notification.
+- Duplicate notifications needed to be prevented without unnecessarily modifying the existing database structure.
+- The original notification creation approach needed to be secured so that users could not arbitrarily create notifications for other users.
+- Deadline reminders and overdue notifications required automated processing rather than relying on users opening the application.
+- Dismissing an unread notification needed to update the unread count correctly.
+- The notification interface needed to remain synchronized with the notification data after individual and bulk management actions.
+- The project environment did not have Docker or Podman installed, preventing local Supabase Edge Function execution.
+- The notification system needed appropriate access restrictions to prevent users from viewing or modifying another user's notifications.
+
+**Solutions attempted:**
+- Reviewed the existing Supabase database structure, task API operations and application state before implementing the notification system.
+- Created notification types and database support for storing user-specific notifications.
+- Implemented notification API functions for retrieving, updating, marking as read and dismissing notifications.
+- Created a notification state hook to manage notification data and unread counts.
+- Integrated the notification bell and notification panel into the application's TopBar.
+- Implemented database triggers for relevant task events, including assignments, reassignment, status changes and due-date changes.
+- Used database request context to identify the authenticated user performing an action and implemented checks to avoid notifying users about their own actions.
+- Disabled the previous Edge Function notification creation endpoint and used database-controlled notification creation instead.
+- Implemented duplicate prevention using a 30-second duplicate-check window for relevant task event notifications.
+- Created a PostgreSQL function named `process_task_deadline_notifications()` to generate upcoming deadline reminders and overdue notifications.
+- Configured the function to process 7-day, 3-day and 1-day deadline reminders, as well as overdue tasks.
+- Added duplicate prevention to deadline processing and excluded completed, unassigned, archived and deleted tasks.
+- Used an advisory transaction lock to prevent overlapping deadline-processing executions.
+- Configured a Supabase Cron job to execute deadline processing every 15 minutes.
+- Implemented individual and bulk notification management, including marking notifications as read, dismissing individual notifications and clearing all notifications.
+- Reviewed and corrected the unread count behaviour when individual notifications were dismissed.
+- Implemented notification filtering, dropdown dismissal, empty states, loading states, error feedback and light and dark theme styling.
+- Reviewed the Supabase RLS policies to verify that authenticated users could only view and update notifications belonging to their own user accounts.
+- Created component tests for `NotificationPanel.tsx` using Vitest and React Testing Library.
+- Added 10 automated tests covering notification rendering, unread filtering, empty and loading states, error feedback and notification management callbacks.
+- Tested notification generation, persistence, unread counts, individual and bulk management, deadline reminders, overdue notifications and duplicate prevention.
+- Formatted the notification-related files using Prettier.
+- Ran the automated tests, ESLint checks and production build to verify the implementation.
+
+**Outcome:**
+The Notifications feature was successfully implemented and verified. The application supports in-app notifications for task assignments, reassignment, status changes and due-date changes. Automated deadline processing generates upcoming deadline reminders and overdue notifications, with duplicate prevention to avoid unnecessary notifications.
+
+Users can view and manage their notifications through the notification panel, including marking individual or all notifications as read, dismissing individual notifications and clearing notifications. The unread count updates correctly, and the interface supports unread filtering, loading, empty and error states, dropdown dismissal and light and dark themes.
+
+The implementation passed all 10 automated component tests. ESLint completed with no errors or warnings, the notification-related files passed Prettier formatting checks, and the production build completed successfully. The production build displayed a JavaScript bundle-size warning, but this did not prevent the build from succeeding.
+
+Supabase RLS policies were inspected and confirmed to restrict notification access and updates to the authenticated user's own notifications. Full cross-account runtime testing was not performed.
+
+**Lessons learned:**
+- Notification systems need clearly defined events, recipients and notification types to ensure that relevant users receive the correct information.
+- Database triggers can help generate notifications automatically when important task changes occur.
+- The authenticated actor and notification recipient should be handled separately to avoid notifying users about their own actions.
+- Duplicate prevention is important because repeated events or automated processing can otherwise generate unnecessary notifications.
+- Deadline notifications require reliable scheduled processing to ensure that reminders and overdue notifications are generated even when users are not actively using the application.
+- Database transaction locks can help prevent overlapping scheduled operations.
+- Row Level Security is important for protecting user-specific notification data.
+- Notification management operations must update both the stored notification records and the displayed unread count consistently.
+- Automated component tests and manual testing serve different purposes and should be used together.
+- Testing deadline boundaries, duplicate prevention, persistence and notification management helps verify more than just whether notifications can be displayed.
+- Loading, empty and error states are important because the notification interface must handle different application and network conditions.
+- Running TypeScript checks, linting, formatting checks and production builds helps identify problems before considering a feature complete.
+
 ## 5. Verification and Testing
 AI assistance was not treated as a replacement for independent testing.
 
@@ -824,6 +906,26 @@ activities:
 - Testing database transaction rollback after an import failure.
 - Verifying that failed imports did not leave partially inserted records.
 - Verifying that successful imports displayed the correct feedback and refreshed the shared application state.
+- Testing task assignment and reassignment notifications to verify that they reached the intended users.
+- Testing task status and due-date changes to verify that relevant notifications were generated.
+- Testing duplicate prevention for repeated task events.
+- Testing notification persistence after refreshing the application.
+- Testing 7-day, 3-day and 1-day deadline reminders.
+- Testing overdue notification generation and duplicate prevention.
+- Testing that completed, unassigned, archived and deleted tasks were excluded from deadline notifications.
+- Verifying that the Supabase Cron job executed deadline processing successfully.
+- Testing individual and bulk mark-as-read operations.
+- Testing notification dismissal and clearing operations.
+- Verifying that the unread count updated correctly after notification management actions.
+- Testing the unread notification filter.
+- Testing notification dropdown dismissal when clicking outside the panel.
+- Testing notification empty, loading and error states.
+- Testing notification display in light and dark themes.
+- Reviewing Supabase RLS policies to verify user-specific notification access restrictions.
+- Creating and running 10 automated NotificationPanel component tests using Vitest and React Testing Library.
+- Running Prettier checks on the eight notification-related files.
+- Running `npm run lint` and verifying that ESLint completed without errors or warnings.
+- Running `npm run build` and verifying that the production build completed successfully.
 
 Testing results were reviewed before functionality was considered complete. Manual tests and automated tests were treated as separate verification activities.
 
@@ -872,3 +974,12 @@ with AI assistance.
 - Database transactions help maintain data integrity by preventing partially completed imports.
 - Different import formats may require separate validation and data-mapping logic.
 - Successful imports should refresh shared application state, while failed imports should leave existing data unchanged.
+- Notification systems should define supported events, recipients and notification types clearly to ensure that relevant users receive appropriate notifications.
+- Database triggers can automate notification generation when important application events occur.
+- Duplicate prevention helps maintain a useful notification experience without repeatedly informing users about the same event.
+- Scheduled database processing can generate deadline reminders and overdue notifications without requiring users to open the application.
+- Row Level Security helps protect user-specific information by restricting database access according to the authenticated user.
+- Unread notification counts must remain synchronized with individual and bulk notification management operations.
+- Automated component tests help verify notification interface behaviour, while manual testing is still necessary for database integration and actual application workflows.
+- Testing deadline reminders, overdue notifications, persistence, duplicate prevention and notification management helps verify the complete notification workflow.
+- Loading, empty and error states improve the reliability and usability of application interfaces.

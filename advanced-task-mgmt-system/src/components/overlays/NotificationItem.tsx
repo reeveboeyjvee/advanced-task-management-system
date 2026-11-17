@@ -8,14 +8,18 @@ interface NotificationItemProps {
 }
 
 // Display one notification with its read status and management actions.
-export default function NotificationItem({ notification, onMarkAsRead, onDismiss }: NotificationItemProps) {
-
+export default function NotificationItem({
+    notification,
+    onMarkAsRead,
+    onDismiss
+}: NotificationItemProps) {
     // Convert the notification date into a readable format.
     const formattedDate = new Date(notification.created_at).toLocaleString();
 
     return (
-        <div className={`notification-item ${notification.is_read ? 'read' : 'unread'}`}>
-
+        <div
+            className={`notification-item ${notification.is_read ? 'read' : 'unread'} notification-${notification.type}`}
+        >
             {/* Show a bullet only when the notification is unread. */}
             <span className="notification-indicator">
                 {!notification.is_read && <span className="unread-dot"></span>}
@@ -32,7 +36,9 @@ export default function NotificationItem({ notification, onMarkAsRead, onDismiss
                 }}
             >
                 <span className="notification-title">{notification.title}</span>
-                {notification.message && <span className="notification-message">{notification.message}</span>}
+                {notification.message && (
+                    <span className="notification-message">{notification.message}</span>
+                )}
                 <span className="notification-date">{formattedDate}</span>
             </button>
 
@@ -46,5 +52,5 @@ export default function NotificationItem({ notification, onMarkAsRead, onDismiss
                 ×
             </button>
         </div>
-    )
+    );
 }

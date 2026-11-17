@@ -5,7 +5,6 @@ import NotificationPanel from '../../overlays/NotificationPanel';
 
 // Display the notification bell and its dropdown panel.
 export default function NotificationBell() {
-
     const [isOpen, setIsOpen] = useState<boolean>(false);
     const [actionMessage, setActionMessage] = useState<string | null>(null);
     const [dropdownStyle, setDropdownStyle] = useState<CSSProperties | null>(null);
@@ -14,7 +13,16 @@ export default function NotificationBell() {
     const bellRef = useRef<HTMLButtonElement>(null);
     const dropdownRef = useRef<HTMLDivElement>(null);
 
-    const { notifications, unreadCount, isLoading, error, markAsRead, markAllAsRead } = useNotifications();
+    const {
+        notifications,
+        unreadCount,
+        isLoading,
+        error,
+        markAsRead,
+        markAllAsRead,
+        dismissNotification,
+        clearAllNotifications,
+    } = useNotifications();
 
     // Position the dropdown within the visible screen.
     useEffect(() => {
@@ -33,12 +41,15 @@ export default function NotificationBell() {
 
             const margin = 8;
             const dropdownWidth = Math.min(380, screenWidth - margin * 2);
-            const dropdownHeight = Math.min(dropdown.getBoundingClientRect().height, screenHeight - margin * 2);
+            const dropdownHeight = Math.min(
+                dropdown.getBoundingClientRect().height,
+                screenHeight - margin * 2,
+            );
 
             // Keep the dropdown within the screen horizontally.
             const left = Math.max(
                 margin,
-                Math.min(bellRect.right - dropdownWidth, screenWidth - dropdownWidth - margin)
+                Math.min(bellRect.right - dropdownWidth, screenWidth - dropdownWidth - margin),
             );
 
             // Show below the bell when space is available.
@@ -50,17 +61,14 @@ export default function NotificationBell() {
             }
 
             // Keep the dropdown visible even when neither side has enough space.
-            top = Math.max(
-                margin,
-                Math.min(top, screenHeight - dropdownHeight - margin)
-            );
+            top = Math.max(margin, Math.min(top, screenHeight - dropdownHeight - margin));
 
             setDropdownStyle({
                 position: 'fixed',
                 top,
                 left,
                 width: dropdownWidth,
-                maxHeight: screenHeight - margin * 2
+                maxHeight: screenHeight - margin * 2,
             });
         }
 
@@ -81,7 +89,7 @@ export default function NotificationBell() {
             window.removeEventListener('orientationchange', updateDropdownPosition);
             window.removeEventListener('scroll', updateDropdownPosition, true);
             observer.disconnect();
-        }
+        };
     }, [isOpen]);
 
     // Close the dropdown when the user clicks outside it.
@@ -91,7 +99,10 @@ export default function NotificationBell() {
         function handleOutsideClick(event: PointerEvent) {
             const target = event.target as Node;
 
-            if (notificationRef.current?.contains(target) || dropdownRef.current?.contains(target)) {
+            if (
+                notificationRef.current?.contains(target) ||
+                dropdownRef.current?.contains(target)
+            ) {
                 return;
             }
 
@@ -102,18 +113,18 @@ export default function NotificationBell() {
 
         return () => {
             document.removeEventListener('pointerdown', handleOutsideClick);
-        }
+        };
     }, [isOpen]);
 
     // Toggle the notification dropdown.
     function toggleNotifications() {
-        setIsOpen(current => !current);
+        setIsOpen((current) => !current);
         setActionMessage(null);
     }
 
     // Handle dismissal until secure backend deletion is available.
-    function handleDismiss() {
-        setActionMessage('Notification dismissal is not available yet.');
+    function handleDismiss(notificationId: string) {
+        dismissNotification(notificationId);
     }
 
     return (
@@ -129,32 +140,36 @@ export default function NotificationBell() {
             >
                 <span className="bell-icon">🔔</span>
                 {unreadCount > 0 && (
-                    <span className="notification-count">{unreadCount > 99 ? '99+' : unreadCount}</span>
+                    <span className="notification-count">
+                        {unreadCount > 99 ? '99+' : unreadCount}
+                    </span>
                 )}
             </button>
-            {isOpen && createPortal(
-                <div
-                    className="notification-dropdown"
-                    ref={dropdownRef}
-                    style={dropdownStyle ?? { visibility: 'hidden' }}
-                >
-                    <NotificationPanel
-                        notifications={notifications}
-                        unreadCount={unreadCount}
-                        isLoading={isLoading}
-                        error={error}
-                        onMarkAsRead={markAsRead}
-                        onMarkAllAsRead={markAllAsRead}
-                        onDismiss={handleDismiss}
-                    />
-                    {actionMessage && (
-                        <p className="notification-action-message" role="status">
-                            {actionMessage}
-                        </p>
-                    )}
-                </div>,
-                document.body
-            )}
+            {isOpen &&
+                createPortal(
+                    <div
+                        className="notification-dropdown"
+                        ref={dropdownRef}
+                        style={dropdownStyle ?? { visibility: 'hidden' }}
+                    >
+                        <NotificationPanel
+                            notifications={notifications}
+                            unreadCount={unreadCount}
+                            isLoading={isLoading}
+                            error={error}
+                            onMarkAsRead={markAsRead}
+                            onMarkAllAsRead={markAllAsRead}
+                            onDismiss={handleDismiss}
+                            onClearAll={clearAllNotifications}
+                        />
+                        {actionMessage && (
+                            <p className="notification-action-message" role="status">
+                                {actionMessage}
+                            </p>
+                        )}
+                    </div>,
+                    document.body,
+                )}
         </div>
-    )
+    );
 }

@@ -733,12 +733,37 @@ All views must use the same underlying task data and business rules. Changes mad
 **Outcome:** Successfully implemented and verified the Import and Export feature, supporting JSON and CSV formats. The feature validates imported data and its relationships before modifying the database, rejects invalid or duplicate records, and uses atomic database operations to prevent partial imports when an operation fails. Successful imports provide clear feedback and refresh the application's shared state. Both export formats were also tested successfully.
 
 ### Step 22: Implement Notifications
-1. Implement in-app notifications for deadlines, assignments, and relevant task changes.
+1. Implement in-app notifications for deadlines, assignments and relevant task changes.
 2. Define notification triggers for the supported events.
 3. Prevent unnecessary duplicate notifications.
 4. Provide suitable notification states and user feedback.
 5. Allow users to view and manage their notifications.
+
 **Completion criteria:** Relevant notifications are generated, displayed, and managed correctly without unnecessary duplicates.
+
+**Implementation and Verification:**
+1. Implemented a dedicated in-app notification system with a notification bell, unread badge and notification dropdown panel.
+2. Integrated the notification interface into the application's TopBar and connected it to the notification state hook.
+3. Implemented notification generation for task assignments, reassignment, status changes and due-date changes using Supabase database triggers.
+4. Implemented notification recipient and actor identification to ensure that notifications reach the intended users without notifying users about their own actions.
+5. Implemented duplicate prevention for task event notifications using a 30-second duplicate-check window.
+6. Implemented a PostgreSQL function named `process_task_deadline_notifications()` to generate 7-day, 3-day and 1-day deadline reminders, as well as overdue notifications.
+7. Configured Supabase Cron to execute deadline notification processing automatically every 15 minutes, with duplicate prevention and an advisory transaction lock.
+8. Implemented deadline notification eligibility checks to exclude completed, unassigned, archived and deleted tasks.
+9. Implemented notification retrieval and management operations, including marking individual notifications as read, marking all notifications as read, dismissing individual notifications and clearing all notifications.
+10. Implemented unread notification count management and verified that the count updates correctly after individual and bulk notification actions.
+11. Implemented notification filtering to allow users to display unread notifications separately from all notifications.
+12. Implemented suitable notification interface states and feedback, including loading, empty and error states, dropdown dismissal when clicking outside, and light and dark theme support.
+13. Reviewed Supabase Row Level Security (RLS) policies to verify that authenticated users can only view and update their own notifications.
+14. Tested assignment, reassignment and relevant task changes to verify that notifications were generated for the intended users.
+15. Tested notification persistence after refreshing the application, duplicate prevention, deadline reminders, overdue notifications and exclusion of ineligible tasks.
+16. Tested individual and bulk notification management, unread counts, unread filtering, dropdown dismissal, empty states and light and dark themes.
+17. Created and executed 10 automated `NotificationPanel` component tests using Vitest and React Testing Library, covering notification rendering, filtering, empty, loading and error states, and management callbacks.
+18. Verified code quality through Prettier formatting checks on the eight notification-related files, ESLint checks with no errors or warnings, and a successful production build.
+
+**Status:** Completed
+
+**Outcome:** Successfully implemented and verified the Notifications feature. The system generates in-app notifications for task assignments, reassignment, status changes and due-date changes. Automated deadline processing generates upcoming deadline reminders and overdue notifications, with duplicate prevention to avoid unnecessary notifications. Users can view and manage their notifications through the notification panel, including marking individual or all notifications as read, dismissing individual notifications and clearing all notifications. The interface also supports unread filtering, accurate unread counts, loading, empty and error states, dropdown dismissal and light and dark themes. Supabase RLS policies were inspected to verify user-specific notification access restrictions. All 10 automated component tests passed, ESLint completed without errors or warnings, notification-related formatting checks passed, and the production build completed successfully. The production build displayed a bundle-size warning, but this did not prevent a successful build.
 
 ### Step 23: Implement Audit History
 1. Record important changes with the relevant user, action, timestamp, and affected record.
