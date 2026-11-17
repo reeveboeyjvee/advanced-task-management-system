@@ -772,8 +772,18 @@ All views must use the same underlying task data and business rules. Changes mad
 4. Ensure audit records are stored and retrieved correctly.
 **Completion criteria:** Important changes can be traced, and users can inspect who performed each action, what was changed, and when it happened.
 
-## 11. Testing and Quality Assurance
-### 11.1 Testing and Code-Quality Foundation — Completed
+## 11. Additional Feature
+### Step 24: Implement Teams Management
+1. Create and manage teams within the application.
+2. Allow users to create new teams and view existing teams.
+3. Allow existing users to be added to and removed from teams.
+4. Display team information and its associated members.
+5. Ensure team and membership data are stored and retrieved correctly.
+6. Handle team creation, membership changes, and deletion appropriately.
+**Completion criteria:** Users can create and manage teams, add or remove existing users as team members, and view team information and membership details. Team data is stored and retrieved correctly.
+
+## 12. Testing and Quality Assurance
+### 12.1 Testing and Code-Quality Foundation — Completed
 The initial testing and code-quality environment has been established.
 
 **Code Quality**
@@ -803,7 +813,7 @@ The initial testing and code-quality environment has been established.
 
 **Outcome:** The initial testing and code-quality foundation is configured and verified. Further automated tests will be added progressively during feature development.
 
-### Step 24: Implement Automated Tests
+### Step 25: Implement Automated Tests
 Write tests throughout development instead of postponing all testing until the end.
 1. Use unit tests for task validation, date calculations, completion percentages, and dependency rules.
 2. Use component tests for forms, task lists, dialogs, filters, and other important interactions.
@@ -816,8 +826,8 @@ Write tests throughout development instead of postponing all testing until the e
 9. Run TypeScript checks, linting, automated tests, and production builds regularly.
 **Completion criteria:** Core functionality and important edge cases pass automated tests, TypeScript checks, and production builds.
 
-## 12. Final Verification and Documentation
-### Step 25: Prepare the Application for Evaluation
+## 13. Final Verification and Documentation
+### Step 26: Prepare the Application for Evaluation
 1. Review all functional and technical requirements against the implemented features.
 2. Verify database initialization, migrations, sample data, and environment configuration.
 3. Confirm that sensitive credentials are not exposed.
@@ -828,7 +838,7 @@ Write tests throughout development instead of postponing all testing until the e
 8. Document important architecture decisions and explain the purpose of selected libraries.
 **Completion criteria:** The application can be set up and evaluated using the documented instructions, and the implemented features have been verified.
 
-## 13. Independent, AI-Assisted Development Workflow
+## 14. Independent, AI-Assisted Development Workflow
 For each implementation task, follow this workflow:
 1. Review the requirement and identify the expected behavior.
 2. Break the task into smaller implementation steps.
@@ -844,7 +854,7 @@ New technologies, including Supabase and database relationships, should be learn
 
 The objective is to build a reliable application while developing the ability to understand, implement, debug, and maintain the code independently.
 
-## 14. Implementation Priority
+## 15. Implementation Priority
 Development should follow this order:<br>
 **First:** Project setup, initial database design, Supabase integration, and core task operations.<br>
 **Second:** Task validation, projects, sections, tags, assignments, subtasks, comments, and deadline handling.<br>
