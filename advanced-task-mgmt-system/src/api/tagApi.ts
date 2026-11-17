@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import type { Tag } from '../types/tag';
+import { addAuditLog } from './auditApi';
 
 // Fields required when creating a tag.
 // The database generates the ID automatically.
@@ -19,21 +20,73 @@ export async function createTag(tag: CreateTagInput): Promise<Tag> {
 
     if (error) throw error; // Stop and pass the database error to the caller.
 
-    return data as Tag; // Return the saved tag with the Tag type.
+    const createdTag = data as Tag;
+
+    // Record the successful tag creation.
+    await addAuditLog({
+        entity: 'tag',
+        entityId: createdTag.id,
+        action: 'created',
+        changes: {
+            name: {
+                old: null,
+                new: createdTag.name
+            }
+        }
+    });
+
+    return createdTag;
 }
 
 // Update an existing tag and return the updated record.
 export async function updateTag(tagId: string, updates: UpdateTagInput): Promise<Tag> {
+    // Retrieve the existing tag before updating.
+    const { data: previousData, error: previousError } = await supabase
+        .from('tags')
+        .select('*')
+        .eq('id', tagId)
+        .single();
+
+    if (previousError) throw previousError;
+
+    const previousTag = previousData as Tag;
+
+    // Compare the previous and updated values.
+    const changes: Record<string, { old: unknown; new: unknown }> = {};
+
+    for (const [key, newValue] of Object.entries(updates)) {
+        const oldValue = previousTag[key as keyof Tag];
+
+        if (oldValue !== newValue) {
+            changes[key] = {
+                old: oldValue,
+                new: newValue
+            };
+        }
+    }
+
     const { data, error } = await supabase
         .from('tags')
-        .update(updates) // Apply the provided changes to the tag.
-        .eq('id', tagId) // Only update the tag matching this ID.
-        .select('*') // Return the updated tag.
-        .single(); // Expect exactly one returned record.
+        .update(updates)
+        .eq('id', tagId)
+        .select('*')
+        .single();
 
-    if (error) throw error; // Stop and pass the database error to the caller.
+    if (error) throw error;
 
-    return data as Tag; // Return the updated tag with the Tag type.
+    const updatedTag = data as Tag;
+
+    // Record the successful tag update.
+    if (Object.keys(changes).length > 0) {
+        await addAuditLog({
+            entity: 'tag',
+            entityId: tagId,
+            action: 'updated',
+            changes
+        });
+    }
+
+    return updatedTag;
 }
 
 // Get all tags, sorted alphabetically by name.
@@ -50,22 +103,52 @@ export async function getTags(): Promise<Tag[]> {
 
 // Delete a tag using its ID.
 export async function deleteTag(tagId: string): Promise<void> {
+    // Retrieve the tag before deleting it.
+    const { data: previousData, error: previousError } = await supabase
+        .from('tags')
+        .select('*')
+        .eq('id', tagId)
+        .single();
+
+    if (previousError) throw previousError;
+
+    const previousTag = previousData as Tag;
+
+    // Delete the tag from Supabase.
     const { error } = await supabase
         .from('tags')
-        .delete() // Delete the matching tag from the database.
-        .eq('id', tagId); // Only delete the tag matching this ID.
-
-    if (error) throw error; // Stop and pass the database error to the caller.
-}
-
-// Retrieve the tag IDs assigned to a specific task.
-// The task_tags table connects tasks and tags through their IDs.
-export async function getTaskTagIds(taskId: string): Promise<string[]> {
-    const { data, error } = await supabase.from('task_tags').select('tag_id').eq('task_id', taskId);
+        .delete()
+        .eq('id', tagId);
 
     if (error) throw error;
 
-    // Return only the tag IDs instead of the complete database records.
+    // Record the successful tag deletion.
+    await addAuditLog({
+        entity: 'tag',
+        entityId: tagId,
+        action: 'deleted',
+        changes: {
+            name: {
+                old: previousTag.name,
+                new: null
+            },
+            color: {
+                old: previousTag.color,
+                new: null
+            }
+        }
+    });
+}
+
+// Retrieve the tag IDs assigned to a specific task.
+export async function getTaskTagIds(taskId: string): Promise<string[]> {
+    const { data, error } = await supabase
+        .from('task_tags')
+        .select('tag_id')
+        .eq('task_id', taskId);
+
+    if (error) throw error;
+
     return data.map((item) => item.tag_id);
 }
 
@@ -73,7 +156,6 @@ export async function getTaskTagIds(taskId: string): Promise<string[]> {
 export async function getTaskTagAssignments(
     taskIds: string[]
 ): Promise<{ task_id: string; tag_id: string }[]> {
-    // Return an empty list if there are no tasks.
     if (taskIds.length === 0) return [];
 
     const { data, error } = await supabase

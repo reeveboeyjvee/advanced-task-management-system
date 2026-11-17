@@ -43,7 +43,7 @@ export default function ProjectPage() {
     // Handle creating or updating a project.
     async function handleFormSubmit(
         projectData: CreateProjectInput,
-        sectionNames: string[],
+        sectionNames: string[]
     ): Promise<string[] | null | false> {
         // Check whether any existing sections will be permanently deleted.
         const existingSectionsBeforeSave = editingProject
@@ -102,15 +102,13 @@ export default function ProjectPage() {
 
         setActivityRefresh((current) => ({
             projectId: savedProject.id,
-            key: current.key + 1,
+            key: current.key + 1
         }));
 
         // Keep the saved project selected if section creation needs to be retried.
         if (!editingProject) setEditingProject(savedProject);
 
-        const existingSections = sections.filter(
-            (section) => section.project_id === savedProject.id,
-        );
+        const existingSections = sections.filter((section) => section.project_id === savedProject.id);
 
         const unmatchedSections = [...existingSections];
         const sectionAssignments: { name: string; sectionId: string | null }[] = [];
@@ -132,9 +130,7 @@ export default function ProjectPage() {
         const failedSectionNames: string[] = [];
 
         // Match renamed sections with their previous IDs.
-        const newAssignments = sectionAssignments.filter(
-            (assignment) => assignment.sectionId === null,
-        );
+        const newAssignments = sectionAssignments.filter((assignment) => assignment.sectionId === null);
 
         const renameCount = Math.min(unmatchedSections.length, newAssignments.length);
 
@@ -153,18 +149,18 @@ export default function ProjectPage() {
                     assignment.sectionId,
                     {
                         name: assignment.name,
-                        position,
+                        position
                     },
-                    { notify: false },
+                    { notify: false }
                 );
             } else {
                 success = await addSection(
                     {
                         project_id: savedProject.id,
                         name: assignment.name,
-                        position,
+                        position
                     },
-                    { notify: false },
+                    { notify: false }
                 );
             }
 
@@ -192,12 +188,12 @@ export default function ProjectPage() {
                 isCreatingProject
                     ? `"${savedProject.name}" created successfully.`
                     : `"${savedProject.name}" changes saved successfully.`,
-                'success',
+                'success'
             );
         } else {
             showToast(
                 `"${savedProject.name}" saved, but some section changes failed. Please review the form.`,
-                'warning',
+                'warning'
             );
         }
 

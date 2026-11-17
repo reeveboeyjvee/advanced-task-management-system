@@ -4,6 +4,7 @@ import { getProjectDataExport, getProjectDataCsv, importProjectData,
 } from '../api/importExportApi';
 import '../styles/ImportExportPage.css';
 import { useAppState } from '../state/StateContext';
+import { addAuditLog } from '../api/auditApi';
 
 type FeedbackType = 'success' | 'error';
 
@@ -59,6 +60,28 @@ export default function ImportExportPage() {
             // Release the temporary URL.
             URL.revokeObjectURL(downloadUrl);
 
+            // Record the successful JSON export.
+            try {
+                await addAuditLog({
+                    entity: 'export',
+                    entityId: crypto.randomUUID(),
+                    action: 'created',
+                    changes: {
+                        format: {
+                            old: null,
+                            new: 'JSON'
+                        },
+                        fileName: {
+                            old: null,
+                            new: link.download
+                        }
+                    }
+                });
+            } catch (auditError) {
+                // Do not treat a successful download as a failed export.
+                console.error('JSON export audit logging failed:', auditError);
+            }
+
             setExportMessage('JSON export downloaded successfully.');
         } catch (error) {
             setExportMessageType('error');
@@ -102,6 +125,28 @@ export default function ImportExportPage() {
 
             // Release the temporary URL.
             URL.revokeObjectURL(downloadUrl);
+
+            // Record the successful CSV export.
+            try {
+                await addAuditLog({
+                    entity: 'export',
+                    entityId: crypto.randomUUID(),
+                    action: 'created',
+                    changes: {
+                        format: {
+                            old: null,
+                            new: 'CSV'
+                        },
+                        fileName: {
+                            old: null,
+                            new: link.download
+                        }
+                    }
+                });
+            } catch (auditError) {
+                // Do not treat a successful download as a failed export.
+                console.error('CSV export audit logging failed:', auditError);
+            }
 
             setExportMessage('CSV export downloaded successfully.');
         } catch (error) {

@@ -75,7 +75,11 @@ export async function getRecurringOccurrence(sourceTaskId: string): Promise<Task
 }
 
 // Insert a new task and return the created database record.
-export async function createTask(task: CreateTaskInput): Promise<Task> {
+export async function createTask(
+    task: CreateTaskInput,
+    auditAction: 'created' | 'duplicated' = 'created',
+    auditChanges?: Record<string, AuditChange>
+): Promise<Task> {
     // Validate checklist items before inserting them into Supabase.
     if (task.parent_task_id) {
         // Retrieve active tasks so the parent hierarchy can be checked.
@@ -111,7 +115,23 @@ export async function createTask(task: CreateTaskInput): Promise<Task> {
     const { data, error } = await supabase.from('tasks').insert(task).select('*').single();
 
     if (error) throw error;
-    return data as Task;
+
+    const createdTask = data as Task;
+
+    // Record the successful task creation or duplication.
+    await addAuditLog({
+        entity: 'task',
+        entityId: createdTask.id,
+        action: auditAction,
+        changes: auditChanges ?? {
+            title: {
+                old: null,
+                new: createdTask.title
+            }
+        }
+    });
+
+    return createdTask;
 }
 
 // Collect a task's descendants and calculate their deepest level.
@@ -362,11 +382,17 @@ export async function deleteTask(taskId: string): Promise<Task> {
         throw new Error('Unable to delete the selected task.');
     }
 
-    // Record the deletion against the selected parent task.
+    // Record the deletion and preserve the task title in its history.
     await addAuditLog({
         entity: 'task',
         entityId: taskId,
-        action: 'deleted'
+        action: 'deleted',
+        changes: {
+            title: {
+                old: selectedTask.title,
+                new: null
+            }
+        }
     });
 
     return deletedTask;
@@ -420,11 +446,17 @@ export async function restoreTask(taskId: string): Promise<Task> {
         throw new Error('Unable to restore the selected task.');
     }
 
-    // Record the restoration against the selected parent task.
+    // Record the restoration and preserve the task title.
     await addAuditLog({
         entity: 'task',
         entityId: taskId,
-        action: 'restored'
+        action: 'restored',
+        changes: {
+            title: {
+                old: null,
+                new: restoredTask.title
+            }
+        }
     });
 
     return restoredTask;
@@ -446,7 +478,13 @@ export async function duplicateTask(task: Task): Promise<Task> {
         recurrence: task.recurrence
     };
 
-    return createTask(duplicate);
+    // Create the duplicate and record both task titles.
+    return createTask(duplicate, 'duplicated', {
+        title: {
+            old: task.title,
+            new: duplicate.title
+        }
+    });
 }
 
 // Archive a task and record the activity.
@@ -464,10 +502,17 @@ export async function archiveTask(taskId: string): Promise<Task> {
 
     const archivedTask = data as Task;
 
+    // Record the archived task's title in its activity history.
     await addAuditLog({
         entity: 'task',
         entityId: taskId,
-        action: 'archived'
+        action: 'archived',
+        changes: {
+            title: {
+                old: null,
+                new: archivedTask.title
+            }
+        }
     });
 
     return archivedTask;
@@ -488,10 +533,17 @@ export async function restoreArchivedTask(taskId: string): Promise<Task> {
 
     const restoredTask = data as Task;
 
+    // Record the restoration and preserve the archived task's title.
     await addAuditLog({
         entity: 'task',
         entityId: taskId,
-        action: 'restored'
+        action: 'restored',
+        changes: {
+            title: {
+                old: null,
+                new: restoredTask.title
+            }
+        }
     });
 
     return restoredTask;

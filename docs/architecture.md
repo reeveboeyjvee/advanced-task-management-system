@@ -800,7 +800,6 @@ d. Date Handling
   - Useful to handle task due dates, identifying overdue tasks and displaying dates consistently throughout the app.
   - Supports TypeScript and allows individual functions to be imported as needed by reducing the need to implement common date operations from scratch.
 
-
 e. State Management 
 - **Library:** React Hooks (Context + useReducer)
 - **Reasons:**
@@ -842,6 +841,7 @@ src/
 ├── api/
 │   ├── supabase.ts
 │   ├── userApi.ts
+│   ├── teamApi.ts
 │   ├── authApi.ts
 │   ├── taskApi.ts
 │   ├── taskDependencyApi.ts
@@ -853,6 +853,7 @@ src/
 │   ├── checklistApi.ts
 │   ├── tagApi.ts
 │   ├── savedViewApi.ts
+│   ├── auditApi.test.ts
 │   └── auditApi.ts
 │
 ├── components/
@@ -889,6 +890,7 @@ src/
 │   │   ├── CommentList.tsx
 │   │   ├── CommentForm.tsx
 │   │   ├── TaskActionsMenu.tsx
+│   │   ├── AuditHistoryPanel.tsx
 │   │   ├── StatusBadge.tsx
 │   │   ├── PriorityBadge.tsx
 │   │   ├── DueDateLabel.tsx
@@ -1021,6 +1023,7 @@ src/
 │
 ├── styles/
 │   ├── App.css
+│   ├── AuditHistory.css
 │   ├── auth.css
 │   ├── Board.css
 │   ├── CalendarView.css

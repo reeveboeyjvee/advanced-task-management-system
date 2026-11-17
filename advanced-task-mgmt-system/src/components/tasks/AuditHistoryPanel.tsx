@@ -1,0 +1,115 @@
+import { useEffect, useState } from 'react';
+import { getAuditLogs } from '../../api/auditApi';
+import { getUsers } from '../../api/userApi';
+import type { Audit } from '../../types/audit';
+import type { UserProfile } from '../../types/user';
+
+interface AuditHistoryPanelProps {
+    entity: Audit['entity'];
+    entityId: string;
+    refreshKey?: number;
+}
+
+export default function AuditHistoryPanel({ entity, entityId, refreshKey = 0 }: AuditHistoryPanelProps) {
+    const [logs, setLogs] = useState<Audit[]>([]);
+    const [users, setUsers] = useState<UserProfile[]>([]);
+    const [isExpanded, setIsExpanded] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    // Load activity only when requested, not for every project as the page opens.
+    useEffect(() => {
+        if (!isExpanded) return;
+
+        let isActive = true;
+
+        async function loadHistory() {
+            try {
+                setIsLoading(true);
+                setError(null);
+
+                const [auditData, userData] = await Promise.all([
+                    getAuditLogs(entity, entityId),
+                    getUsers()
+                ]);
+
+                if (isActive) {
+                    setLogs(auditData);
+                    setUsers(userData);
+                }
+            } catch (error) {
+                if (isActive) {
+                    setError(error instanceof Error ? error.message : 'Unable to load activity history.');
+                }
+            } finally {
+                if (isActive) {
+                    setIsLoading(false);
+                }
+            }
+        }
+
+        loadHistory();
+
+        return () => {
+            isActive = false;
+        };
+    }, [entity, entityId, refreshKey, isExpanded]);
+
+    return (
+        <section>
+            <button
+                type="button"
+                aria-expanded={isExpanded}
+                onClick={() => setIsExpanded((expanded) => !expanded)}
+            >
+                {isExpanded ? 'Hide Activity History' : 'Show Activity History'}
+            </button>
+            {isExpanded && (
+                <div>
+                    <h3>Activity History</h3>
+                    {isLoading ? (
+                        <p>Loading activity history...</p>
+                    ) : error ? (
+                        <p role="alert">{error}</p>
+                    ) : logs.length === 0 ? (
+                        <p>No activity recorded yet.</p>
+                    ) : (
+                        logs.map((log) => {
+                            const user = users.find((item) => item.id === log.user_id);
+
+                            return (
+                                <article key={log.id}>
+                                    <p>
+                                        <strong>{user?.name ?? 'Unknown user'}</strong> {log.action}{' '}
+                                        {log.entity}
+                                        {(log.action === 'deleted' || log.action === 'archived' || log.action === 'restored') && log.changes?.title && (
+                                            <>: {String(
+                                                log.action === 'deleted'
+                                                    ? log.changes.title.old ?? 'Untitled task'
+                                                    : log.changes.title.new ?? 'Untitled task'
+                                            )}</>
+                                        )}
+                                    </p>
+
+                                    <small>{new Date(log.changed_at).toLocaleString()}</small>
+
+                                    {log.changes && !(log.action === 'deleted' || log.action === 'archived' || log.action === 'restored') && (
+                                        <ul>
+                                            {Object.entries(log.changes).map(([field, change]) => (
+                                                <li key={field}>
+                                                    {field}: {String(change.old ?? 'None')}
+                                                    {' → '}
+                                                    {String(change.new ?? 'None')}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </article>
+                            )
+                        })
+                    )}
+                </div>
+            )}
+        </section>
+    )
+}

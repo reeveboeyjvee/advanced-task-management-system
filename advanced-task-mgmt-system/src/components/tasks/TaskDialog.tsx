@@ -8,7 +8,7 @@ import TaskForm, { type TaskFormSubmitData } from './TaskForm';
 import { clearFormDraft, getFormDraftKey } from '../../utils/formDraft';
 import CommentForm from './CommentForm';
 import CommentList from './CommentList';
-import AuditHistoryPanel from '../../features/projects/AuditHistoryPanel';
+import AuditHistoryPanel from './AuditHistoryPanel';
 import { canAddChecklistItem, getChecklistItems, getChecklistProgress,
     validateChecklistTitle
 } from '../../logic/checklistRules';
@@ -65,12 +65,12 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
     // Exclude the current task and dependencies that have already been added.
     const availableDependencyTasks = task
         ? tasks.filter(
-              (candidate) =>
-                  candidate.id !== task.id &&
-                  !taskDependencies.some(
-                      (dependency) => dependency.depends_on_task_id === candidate.id
-                  )
-          )
+            (candidate) =>
+                candidate.id !== task.id &&
+                !taskDependencies.some(
+                (dependency) => dependency.depends_on_task_id === candidate.id
+            )
+        )
         : [];
 
     // Open the dialog when this component appears and close it when it is removed.

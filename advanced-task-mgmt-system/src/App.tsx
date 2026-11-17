@@ -21,6 +21,7 @@ import BoardPage from './pages/BoardPage';
 import CalendarPage from './pages/CalendarPage';
 import TimelinePage from './pages/TimelinePage';
 import ImportExportPage from './pages/ImportExportPage';
+import AuditHistoryPage from './pages/AuditHistoryPage';
 
 // Protect application pages from users who are not logged in.
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -62,6 +63,7 @@ function MainApp() {
                     <Route path="/timeline" element={<TimelinePage />} />
                     <Route path="/projects" element={<ProjectPage />} />
                     <Route path="/team" element={<Team />} />
+                    <Route path="/history" element={<AuditHistoryPage />} />
                     <Route path="*" element={<NotFound />} />
                 </Routes>
                 <CommandPalette />

@@ -44,7 +44,13 @@ export async function createProject(project: CreateProjectInput): Promise<Projec
     await addAuditLog({
         entity: 'project',
         entityId: createdProject.id,
-        action: 'created'
+        action: 'created',
+        changes: {
+            name: {
+                old: null,
+                new: createdProject.name
+            }
+        }
     });
 
     return createdProject;

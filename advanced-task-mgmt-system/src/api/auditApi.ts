@@ -13,7 +13,7 @@ export async function getAllAuditLogs(): Promise<Audit[]> {
     return (data ?? []) as Audit[];
 }
 
-// Retrieve activity history for a specific task or project.
+// Retrieve activity history for a specific entity.
 export async function getAuditLogs(entity: Audit['entity'], entityId: string): Promise<Audit[]> {
     const { data, error } = await supabase
         .from('audit_logs')
@@ -46,7 +46,7 @@ export async function addAuditLog(input: CreateAuditInput): Promise<Audit> {
             entity: input.entity,
             entity_id: input.entityId,
             action: input.action,
-            changes: input.changes ?? null,
+            changes: input.changes ?? null
         })
         .select()
         .single();

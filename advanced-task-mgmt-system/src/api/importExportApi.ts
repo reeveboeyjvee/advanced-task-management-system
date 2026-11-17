@@ -10,6 +10,7 @@ import { validateProjectDataJson, validateProjectDataRelationships, validateProj
 } from '../logic/importValidation';
 import type { ProjectDataExport, TaskTagAssignment } from '../logic/importValidation';
 import { convertProjectDataToCsv } from '../utils/exportData';
+import { addAuditLog } from './auditApi';
 
 // Represents the result returned by the database import function.
 export interface ImportProjectDataResult {
@@ -36,8 +37,38 @@ export async function importProjectData(jsonContent: string): Promise<ImportProj
     // Stop if the database rejects the import.
     if (error) throw error;
 
-    // Return the record counts reported by the database function.
-    return data as ImportProjectDataResult;
+    const result = data as ImportProjectDataResult;
+
+    // Record the successful JSON import.
+    await addAuditLog({
+        entity: 'import',
+        entityId: crypto.randomUUID(),
+        action: 'created',
+        changes: {
+            format: {
+                old: null,
+                new: 'JSON'
+            },
+            projects: {
+                old: null,
+                new: result.projects
+            },
+            sections: {
+                old: null,
+                new: result.sections
+            },
+            tags: {
+                old: null,
+                new: result.tags
+            },
+            tasks: {
+                old: null,
+                new: result.tasks
+            }
+        }
+    });
+
+    return result;
 }
 
 // Retrieve all project data and its related records for export.
@@ -219,5 +250,32 @@ export async function importProjectDataCsv(csvContent: string): Promise<ImportCs
     // Stop if the database rejects the import.
     if (error) throw error;
 
-    return data as ImportCsvTasksResult;
+    const result = data as ImportCsvTasksResult;
+
+    // Record the successful CSV import.
+    await addAuditLog({
+        entity: 'import',
+        entityId: crypto.randomUUID(),
+        action: 'created',
+        changes: {
+            format: {
+                old: null,
+                new: 'CSV'
+            },
+            tasks: {
+                old: null,
+                new: result.tasks
+            },
+            taskTags: {
+                old: null,
+                new: result.taskTags
+            },
+            taskDependencies: {
+                old: null,
+                new: result.taskDependencies
+            }
+        }
+    });
+
+    return result;
 }
