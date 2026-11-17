@@ -16,8 +16,7 @@ export default function ProjectPage() {
     // Store the selected project view in the URL so reloads and shared links keep it.
     const [searchParams, setSearchParams] = useSearchParams();
     const navigate = useNavigate();
-    const { tasks, projects, archivedProjects, sections, isLoading, error, refreshData } =
-        useAppState();
+    const { tasks, projects, archivedProjects, sections, isLoading, error, refreshData } = useAppState();
     const { addProject, editProject, removeProject, restoreExistingProject } = useProjects();
     const { addSection, editSection, removeSection } = useSections();
     const { showToast } = useToast();

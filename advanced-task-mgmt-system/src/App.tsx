@@ -22,6 +22,7 @@ import CalendarPage from './pages/CalendarPage';
 import TimelinePage from './pages/TimelinePage';
 import ImportExportPage from './pages/ImportExportPage';
 import AuditHistoryPage from './pages/AuditHistoryPage';
+import TeamsPage from './pages/TeamsPage';
 
 // Protect application pages from users who are not logged in.
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -39,10 +40,6 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 }
 
 // Temporary Dashboard page component.
-function Team() {
-    return <h1>Team</h1>
-}
-
 function NotFound() {
     return <h1>404 - Page Not Found</h1>
 }
@@ -62,7 +59,7 @@ function MainApp() {
                     <Route path="/calendar" element={<CalendarPage />} />
                     <Route path="/timeline" element={<TimelinePage />} />
                     <Route path="/projects" element={<ProjectPage />} />
-                    <Route path="/team" element={<Team />} />
+                    <Route path="/team" element={<TeamsPage />} />
                     <Route path="/history" element={<AuditHistoryPage />} />
                     <Route path="*" element={<NotFound />} />
                 </Routes>

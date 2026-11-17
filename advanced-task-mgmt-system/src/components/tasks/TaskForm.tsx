@@ -17,6 +17,9 @@ import { getUsers } from '../../api/userApi';
 import type { UserProfile } from '../../types/user';
 import TagSelect from './TagSelect';
 import { getTaskTagIds } from '../../api/tagApi';
+import { getTeams } from '../../api/teamApi';
+import { getTeamMembers } from '../../api/teamMemberApi';
+import type { Team } from '../../types/team';
 
 export type TaskFormSubmitData = CreateTaskInput & { tagIds: string[] };
 
@@ -120,6 +123,16 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
     // Store the registered user profiles available for task assignment.
     const [users, setUsers] = useState<UserProfile[]>([]);
 
+    // Keep the complete registered-user list for the All Users filter.
+    const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
+
+    // Store the active teams available for filtering task assignees.
+    const [teams, setTeams] = useState<Team[]>([]);
+
+    // Track the selected team in the assignee filter.
+    // An empty string means all registered users.
+    const [selectedTeamId, setSelectedTeamId] = useState<string>('');
+
     // Track whether user profiles are still being retrieved.
     const [isLoadingUsers, setIsLoadingUsers] = useState<boolean>(true);
 
@@ -133,8 +146,11 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
         async function loadUsers() {
             try {
                 const userProfiles = await getUsers(); // Retrieves registered profiles from Supabase.
+                const availableTeams = await getTeams(); // Retrieve active teams for the assignee filter.
                 if (isActive) {
                     setUsers(userProfiles); // Stores the retrieved profiles.
+                    setAllUsers(userProfiles);
+                    setTeams(availableTeams);
                 }
             } catch (error) {
                 if (isActive) {
@@ -156,6 +172,38 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
             isActive = false;
         };
     }, []);
+
+    // Retrieve members when a specific team is selected.
+    useEffect(() => {
+        let isActive = true;
+
+        async function loadTeamMembers() {
+            // Show all registered users when no team is selected.
+            if (!selectedTeamId) {
+                setUsers(allUsers);
+                return;
+            }
+
+            try {
+                const members = await getTeamMembers(selectedTeamId);
+
+                if (isActive) {
+                    setUsers(members);
+                }
+            } catch (error) {
+                if (isActive) {
+                    setUserLoadError('Unable to load team members.');
+                    console.error('Unable to load team members:', error);
+                }
+            }
+        }
+
+        loadTeamMembers();
+
+        return () => {
+            isActive = false;
+        };
+    }, [selectedTeamId, allUsers]);
 
     // Retrieve previously assigned tags when editing an existing task.
     useEffect(() => {
@@ -426,6 +474,21 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
                     <option value="In Progress">In Progress</option>
                     <option value="In Review">In Review</option>
                     <option value="Done">Done</option>
+                </select>
+                <label htmlFor="assignee-team-filter">Filter by Team</label>
+                <select
+                    id="assignee-team-filter"
+                    value={selectedTeamId}
+                    onChange={(e) => setSelectedTeamId(e.target.value)}
+                    disabled={isLoadingUsers || !!userLoadError}
+                >
+                    <option value="">All Users</option>
+
+                    {teams.map((team) => (
+                        <option key={team.id} value={team.id}>
+                            {team.name}
+                        </option>
+                    ))}
                 </select>
                 <label htmlFor="task-assignee">Assignee</label>
                 <select

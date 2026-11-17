@@ -114,7 +114,10 @@ export default function ListPage() {
     const [selectedProjectId, setSelectedProjectId] = useState<string>('all');
     const [selectedStatus, setSelectedStatus] = useState<string>('all');
     const [selectedPriority, setSelectedPriority] = useState<string>('all');
-    const [selectedAssigneeId, setSelectedAssigneeId] = useState<string>('all');
+    // Read the selected assignee from the URL when opening the List page.
+    const [selectedAssigneeId, setSelectedAssigneeId] = useState<string>(
+        () => searchParams.get('assigneeId') ?? 'all'
+    );
     const [selectedDateField, setSelectedDateField] = useState<TaskDateField>('due_date');
     const [selectedDatePreset, setSelectedDatePreset] = useState<TaskDatePreset>('all');
     const [dateFrom, setDateFrom] = useState<string>('');
@@ -473,6 +476,21 @@ export default function ListPage() {
             isActive = false;
         };
     }, [tasks]);
+
+    // Keep the selected assignee in the URL so the filtered view can be refreshed.
+    useEffect(() => {
+        setSearchParams((currentParams) => {
+            const updatedParams = new URLSearchParams(currentParams);
+
+            if (selectedAssigneeId === 'all') {
+                updatedParams.delete('assigneeId');
+            } else {
+                updatedParams.set('assigneeId', selectedAssigneeId);
+            }
+
+            return updatedParams;
+        }, { replace: true });
+    }, [selectedAssigneeId, setSearchParams]);
 
     // -----------------------------------------------------------------------
     // Delete menu positioning

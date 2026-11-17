@@ -1,0 +1,165 @@
+import type { Team } from '../../types/team';
+import type { UserProfile } from '../../types/user';
+import type { Task } from '../../types/task';
+
+// Each team gets a colour from this palette.
+const teamColors = [
+    '#3B82F6',
+    '#8B5CF6',
+    '#10B981',
+    '#F97316',
+    '#EC4899',
+    '#14B8A6',
+    '#6366F1',
+    '#EAB308'
+];
+
+// Use the same avatar colours as the Audit History page.
+const AVATAR_COLORS = [
+    '#3b7a96',
+    '#c2562a',
+    '#8e44ad',
+    '#2e7d5b',
+    '#b8860b',
+    '#5b5fc7'
+];
+
+// Generate a consistent colour based on the user's name.
+function getAvatarColor(name: string): string {
+    let hash = 0;
+
+    for (const character of name) {
+        hash = (hash * 31 + character.charCodeAt(0)) % AVATAR_COLORS.length;
+    }
+
+    return AVATAR_COLORS[hash];
+}
+
+// Generate a consistent colour based on the team's ID.
+function getTeamColor(teamId: string): string {
+    const hash = teamId.split('').reduce((total, character) => total + character.charCodeAt(0), 0);
+    return teamColors[hash % teamColors.length];
+}
+
+interface TeamListProps {
+    teams: Team[];
+    membersByTeam: Record<string, UserProfile[]>;
+    tasks: Task[];
+    onCreateTeam: () => void;
+    onViewTeam: (team: Team) => void;
+    onEditTeam: (team: Team) => void;
+    onDeleteTeam: (team: Team) => void;
+}
+
+export default function TeamList({ teams, membersByTeam, tasks, onCreateTeam, onViewTeam,
+    onEditTeam, onDeleteTeam
+}: TeamListProps) {
+
+    return (
+        <section className="team-selection">
+            {/* Section heading with the Create Team button on the right. */}
+            <div className="team-selection-header">
+                <h2>Teams</h2>
+                <button type="button" onClick={onCreateTeam}>Create Team</button>
+            </div>
+            <div className="team-list">
+                {teams.length === 0 ? (
+                    <p>No teams found.</p>
+                ) : (
+                    teams.map((team) => {
+                        // Get the members belonging to this team.
+                        const members = membersByTeam[team.id] ?? [];
+
+                        // Use the team ID to keep its colour consistent.
+                        const teamColor = getTeamColor(team.id);
+
+                        // Only count active tasks assigned to this team's members.
+                        const memberIds = new Set(members.map((member) => member.id));
+
+                        const teamTasks = tasks.filter(
+                            (task) =>
+                                task.assignee_id !== null &&
+                                memberIds.has(task.assignee_id) &&
+                                task.archived_at === null
+                        );
+
+                        // Open tasks are tasks that have not been completed.
+                        const openTasks = teamTasks.filter((task) => task.status !== 'Done');
+
+                        // Count open tasks whose due dates have passed.
+                        const overdueTasks = openTasks.filter(
+                            (task) =>
+                                task.due_date !== null &&
+                                new Date(task.due_date).getTime() < Date.now()
+                        );
+
+                        return (
+                            <div className="team-card" key={team.id}>
+                                {/* Display the team name and member count. */}
+                                <div className="team-card-header">
+                                    <div className="team-card-title">
+                                        <span
+                                            className="team-card-color"
+                                            style={{ backgroundColor: teamColor }}
+                                        />
+                                        <h3>{team.name}</h3>
+                                    </div>
+
+                                    <span className="team-card-member-count">
+                                        {members.length} {members.length === 1 ? 'member' : 'members'}
+                                    </span>
+                                </div>
+
+                                {/* Display the team's description. */}
+                                <p className="team-card-description">
+                                    {team.description || 'No description provided.'}
+                                </p>
+
+                                {/* Show member initials and names. */}
+                                <div className="team-card-members">
+                                    {members.length > 0 ? (
+                                        members.map((member) => (
+                                            <div className="team-card-member" key={member.id}>
+                                                <div
+                                                    className="team-card-avatar"
+                                                    style={{ backgroundColor: getAvatarColor(member.name) }}
+                                                >
+                                                    {member.name
+                                                        .split(' ')
+                                                        .filter(Boolean)
+                                                        .slice(0, 2)
+                                                        .map((part) => part[0].toUpperCase())
+                                                        .join('')}
+                                                </div>
+                                                <span>{member.name}</span>
+                                            </div>
+                                        ))
+                                    ) : (
+                                        <p>No members yet.</p>
+                                    )}
+                                </div>
+
+                                {/* Summarise the team's current workload. */}
+                                <p className="team-card-workload">
+                                    <span>{openTasks.length} open tasks</span>
+                                    {overdueTasks.length > 0 && (
+                                        <span className="team-card-overdue">
+                                            {overdueTasks.length} overdue
+                                        </span>
+                                    )}
+                                </p>
+
+                                {/* Provide actions for managing this team. */}
+                                <div className="team-card-actions">
+                                    <button type="button" onClick={() => onViewTeam(team)}>View Team</button>
+                                    <button type="button" onClick={() => onEditTeam(team)}>Edit</button>
+                                    <button type="button" onClick={() => onDeleteTeam(team)}>Delete</button>
+                                </div>
+                            </div>
+                        )
+                    })
+                )}
+            </div>
+        </section>
+    )
+}   

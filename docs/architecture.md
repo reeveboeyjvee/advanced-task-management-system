@@ -1042,6 +1042,7 @@ src/
 │   │   └── ConflictWarning.tsx
 │   │
 │   ├── teams/
+│   │   ├── PeopleList.tsx
 │   │   ├── TeamList.tsx
 │   │   ├── TeamForm.tsx
 │   │   └── TeamMembers.tsx
@@ -1063,6 +1064,7 @@ src/
 │   ├── useTags.ts
 │   ├── useNotifications.ts
 │   ├── useGlobalSearch.ts
+│   ├── useTeams.ts
 │   └── useDebounce.ts
 │
 ├── logic/
@@ -1126,6 +1128,7 @@ src/
 │   ├── NotificationPanel.css
 │   ├── PageArea.css
 │   ├── Sidebar.css
+│   ├── Teams.css
 │   ├── Theme.css
 │   ├── Timeline.css
 │   ├── toast.css
