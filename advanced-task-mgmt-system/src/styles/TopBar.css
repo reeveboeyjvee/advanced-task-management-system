@@ -142,34 +142,44 @@
 /* User profile menu */
 .user-menu {
     position: relative;
-    flex-shrink: 0;
+    display: inline-flex;
+    flex: 0 0 auto;
 }
 
-.profile-button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.user-menu .profile-button {
+    display: grid;
     width: 40px;
     height: 40px;
+    padding: 0;
+    place-items: center;
+    overflow: hidden;
     border: 1px solid var(--border-color);
     border-radius: 50%;
     background-color: var(--surface-bg);
-    color: var(--text-primary);
     cursor: pointer;
     box-sizing: border-box;
     transition:
         background-color 0.2s ease,
-        border-color 0.2s ease;
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
 }
 
-.profile-avatar {
-    font-size: 19px;
+.user-menu .profile-avatar {
+    display: grid;
+    width: 100%;
+    height: 100%;
+    place-items: center;
+    border-radius: 50%;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    user-select: none;
 }
 
 /* Hover effects for TopBar controls */
 .notification-bell:hover,
 .theme-toggle button:hover,
-.profile-button:hover {
+.user-menu .profile-button:hover {
     background-color: var(--hover-bg);
     border-color: var(--sidebar-active-text);
 }
@@ -215,7 +225,7 @@
 .topbar-import-export:focus-visible,
 .notification-bell:focus-visible,
 .theme-toggle button:focus-visible,
-.profile-button:focus-visible,
+.user-menu .profile-button:focus-visible,
 .dropdown-item:focus-visible {
     outline: 2px solid var(--sidebar-active-text);
     outline-offset: 2px;
@@ -271,7 +281,7 @@
 
     .notification-bell,
     .theme-toggle button,
-    .profile-button {
+    .user-menu .profile-button {
         width: 36px;
         height: 36px;
     }

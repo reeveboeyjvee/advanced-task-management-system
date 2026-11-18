@@ -1,6 +1,5 @@
 import GlobalSearch from './GlobalSearch';
 import NotificationBell from './NotificationBell';
-import ThemeToggle from './ThemeToggle';
 import UserMenu from './UserMenu';
 import '../../../styles/TopBar.css';
 import { useNavigate } from 'react-router';
@@ -22,7 +21,6 @@ function TopBar({ onCreateTask }: TopBarProps) {
                 Create Task
             </button>
             <NotificationBell />
-            <ThemeToggle />
             <UserMenu />
         </div>
     )

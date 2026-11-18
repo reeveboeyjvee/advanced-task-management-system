@@ -5,11 +5,11 @@ import {
     type TaskPriority,
     type TaskStatus,
 } from '../../types/task';
-import type { UserProfile } from '../../types/user';
+import type { UserListItem } from '../../types/user';
 
 interface BulkActionBarProps {
     selectedCount: number;
-    users: UserProfile[];
+    users: UserListItem[];
     isLoadingUsers: boolean;
     userLoadError: string | null;
     onPriorityChange: (priority: TaskPriority) => void;

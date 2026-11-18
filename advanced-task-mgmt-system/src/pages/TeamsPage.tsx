@@ -9,7 +9,7 @@ import { getTeamMembers, addTeamMembers, removeTeamMember,
 import type { Team } from '../types/team';
 import type { Task } from '../types/task';
 import { type CreateTeamInput, recordTeamCreatedAudit } from '../api/teamApi';
-import type { UserProfile } from '../types/user';
+import type { UserListItem } from '../types/user';
 import PeopleList from '../features/teams/PeopleList';
 import TeamList from '../features/teams/TeamList';
 import TeamForm from '../features/teams/TeamForm';
@@ -28,16 +28,6 @@ const TEAM_COLORS = [
     '#EAB308'
 ];
 
-// Colours used to distinguish each person's avatar.
-const AVATAR_COLORS = [
-    '#3b7a96',
-    '#c2562a',
-    '#8e44ad',
-    '#2e7d5b',
-    '#b8860b',
-    '#5b5fc7'
-];
-
 // Generate a consistent colour based on the team's ID.
 function getTeamColor(teamId: string): string {
     // Split the team ID into individual characters and add their character codes to calculate a hash value.
@@ -48,27 +38,11 @@ function getTeamColor(teamId: string): string {
     return TEAM_COLORS[hash % TEAM_COLORS.length];
 }
 
-// Generate a consistent colour based on the user's name.
-function getAvatarColor(name: string): string {
-    // Start the hash value at 0.
-    let hash = 0;
-
-    // Go through each character in the user's name.
-    for (const character of name) {
-        // Multiply the current hash by 31, add the character code,
-        // and use the remainder to keep the value within the colour array's range.
-        hash = (hash * 31 + character.charCodeAt(0)) % AVATAR_COLORS.length;
-    }
-
-    // Use the calculated hash as the index to select an avatar colour.
-    return AVATAR_COLORS[hash];
-}
-
-const EMPTY_MEMBERS: UserProfile[] = [];
+const EMPTY_MEMBERS: UserListItem[] = [];
 
 interface TeamOverviewProps {
     team: Team;
-    members: UserProfile[];
+    members: UserListItem[];
     tasks: Task[];
 }
 
@@ -76,6 +50,7 @@ interface TeamOverviewProps {
 function TeamOverview({ team, members, tasks }: TeamOverviewProps) {
     // Get the navigate function from React Router to navigate to another page.
     const navigate = useNavigate();
+    const { avatarColors } = useAppState();
 
     // Get the same colour used for this team in TeamList.
     const teamColor = getTeamColor(team.id);
@@ -202,7 +177,19 @@ function TeamOverview({ team, members, tasks }: TeamOverviewProps) {
                                 <div className="team-overview-member-details">
                                     <div
                                         className="team-overview-member-avatar"
-                                        style={{ backgroundColor: getAvatarColor(member.name) }}
+                                        style={{
+                                            backgroundColor: avatarColors[member.id] ?? '#808080',
+                                            color: (() => {
+                                                const hex = (avatarColors[member.id] ?? '#808080').replace('#', '');
+                                                const red = parseInt(hex.substring(0, 2), 16);
+                                                const green = parseInt(hex.substring(2, 4), 16);
+                                                const blue = parseInt(hex.substring(4, 6), 16);
+
+                                                const brightness = (red * 299 + green * 587 + blue * 114) / 1000;
+
+                                                return brightness >= 150 ? '#000000' : '#FFFFFF';
+                                            })()
+                                        }}
                                     >
                                         {member.name
                                             .split(' ')
@@ -255,7 +242,7 @@ export default function TeamsPage() {
     const { showToast } = useToast();
     const { teams, isLoading, error, addTeam, editTeam, removeTeam } = useTeams();
 
-    const [membersByTeam, setMembersByTeam] = useState<Record<string, UserProfile[]>>({});
+    const [membersByTeam, setMembersByTeam] = useState<Record<string, UserListItem[]>>({});
     const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
     const [isFormOpen, setIsFormOpen] = useState<boolean>(false);
     const [editingTeam, setEditingTeam] = useState<Team | null>(null);

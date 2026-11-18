@@ -9,7 +9,7 @@ import { getAllComments } from '../api/commentApi';
 import { getAllAuditLogs } from '../api/auditApi';
 
 import type { Tag } from '../types/tag';
-import type { UserProfile } from '../types/user';
+import type { UserListItem } from '../types/user';
 import type { TaskDependency } from '../types/task';
 import type { Comment } from '../types/comment';
 import type { Audit } from '../types/audit';
@@ -18,7 +18,7 @@ import type { GlobalSearchResult } from '../types/globalSearch';
 // Store all additional records required by Global Search.
 interface GlobalSearchData {
     tags: Tag[];
-    users: UserProfile[];
+    users: UserListItem[];
     dependencies: TaskDependency[];
     comments: Comment[];
     auditLogs: Audit[];

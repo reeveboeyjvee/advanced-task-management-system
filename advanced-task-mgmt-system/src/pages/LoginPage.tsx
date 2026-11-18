@@ -3,9 +3,22 @@ import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../hooks/useAuth';
 import AuthBrand from '../components/ui/AuthBrand';
 import { useToast } from '../state/ToastContext';
+import { supabase } from '../api/supabase';
 import '../styles/auth.css';
 
-function LoginPage() {
+// Map startup page preferences to their application routes.
+const startupViewRoutes: Record<string, string> = {
+    dashboard: '/',
+    list: '/tasks',
+    board: '/board',
+    calendar: '/calendar',
+    timeline: '/timeline',
+    projects: '/projects',
+    team: '/team',
+    'audit-history': '/history',
+};
+
+export default function LoginPage() {
     // Store the email and password entered by the user.
     const [email, setEmail] = useState<string>('');
     const [password, setPassword] = useState<string>('');
@@ -64,8 +77,13 @@ function LoginPage() {
             await login(email.trim(), password);
             showToast('Login successful.', 'success');
 
-            // Redirect the user to the Dashboard after successful login.
-            navigate('/');
+            // Retrieve the authenticated user's saved startup preference.
+            const { data: { user }, error } = await supabase.auth.getUser();
+            if (error) throw error;
+            const startupView = user?.user_metadata?.startup_view;
+
+            // Redirect the user to their preferred startup page.
+            navigate(startupViewRoutes[startupView] ?? '/', { replace: true });
         } catch (error) {
             showToast(
                 error instanceof Error ? error.message : 'Something went wrong. Please try again.',
@@ -149,7 +167,5 @@ function LoginPage() {
                 </div>
             </div>
         </div>
-    );
+    )
 }
-
-export default LoginPage;

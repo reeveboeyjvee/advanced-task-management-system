@@ -1,10 +1,10 @@
 import { supabase } from './supabase';
-import type { UserProfile } from '../types/user';
+import type { UserListItem } from '../types/user';
 import { addAuditLog } from './auditApi';
 import type { AuditChange } from '../types/audit';
 
 // Retrieve all users who belong to a specific team.
-export async function getTeamMembers(teamId: string): Promise<UserProfile[]> {
+export async function getTeamMembers(teamId: string): Promise<UserListItem[]> {
     const { data, error } = await supabase
         .from('team_members')
         .select('users (id, name, email)')
@@ -13,7 +13,7 @@ export async function getTeamMembers(teamId: string): Promise<UserProfile[]> {
     if (error) throw error;
 
     // Return the user profiles instead of the membership records.
-    return data.map((member) => member.users as unknown as UserProfile);
+    return data.map((member) => member.users as unknown as UserListItem);
 }
 
 // Add an existing user to a team.
@@ -44,7 +44,7 @@ export async function addTeamMember(teamId: string, userId: string): Promise<voi
 }
 
 // Add multiple users to a team and record them in one audit entry.
-export async function addTeamMembers(teamId: string, members: UserProfile[], teamName: string,
+export async function addTeamMembers(teamId: string, members: UserListItem[], teamName: string,
     recordAudit: boolean = true
 ): Promise<void> {
     if (members.length === 0) return;
@@ -110,7 +110,7 @@ export async function removeTeamMember(teamId: string, userId: string): Promise<
 }
 
 // Remove multiple users from a team and record them in one audit entry.
-export async function removeTeamMembers(teamId: string, members: UserProfile[],
+export async function removeTeamMembers(teamId: string, members: UserListItem[],
     teamName: string
 ): Promise<void> {
     if (members.length === 0) return;

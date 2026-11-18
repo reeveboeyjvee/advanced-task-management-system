@@ -23,6 +23,7 @@ import TimelinePage from './pages/TimelinePage';
 import ImportExportPage from './pages/ImportExportPage';
 import AuditHistoryPage from './pages/AuditHistoryPage';
 import TeamsPage from './pages/TeamsPage';
+import SettingsPage from './pages/SettingsPage';
 
 // Protect application pages from users who are not logged in.
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -62,6 +63,7 @@ function MainApp() {
                     <Route path="/team" element={<TeamsPage />} />
                     <Route path="/history" element={<AuditHistoryPage />} />
                     <Route path="*" element={<NotFound />} />
+                    <Route path="/settings" element={<SettingsPage />} />
                 </Routes>
                 <CommandPalette />
             </AppLayout>

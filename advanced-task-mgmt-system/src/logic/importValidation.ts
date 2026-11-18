@@ -3,7 +3,7 @@ import type { Project } from '../types/project';
 import type { Section } from '../types/section';
 import type { Task, TaskDependency } from '../types/task';
 import type { Tag } from '../types/tag';
-import type { UserProfile } from '../types/user';
+import type { UserListItem } from '../types/user';
 
 // Represents a task-to-tag relationship stored in the task_tags junction table.
 // Each record connects one task to one tag.
@@ -303,7 +303,7 @@ export async function validateProjectDataCsvRelationships(rows: Record<string, s
     const errors: string[] = [];
 
     // Retrieve registered users to validate task assignee emails.
-    const users: UserProfile[] = await getUsers();
+    const users: UserListItem[] = await getUsers();
 
     const userEmails = new Set(
         users.map((user) => user.email.trim().toLowerCase())
@@ -859,7 +859,7 @@ export async function validateProjectDataRelationships(exportData: ProjectDataEx
     const { projects, sections, tasks, tags, taskTags, taskDependencies } = exportData.data;
 
     // Retrieve registered users to validate task assignees.
-    const users: UserProfile[] = await getUsers();
+    const users: UserListItem[] = await getUsers();
 
     // Create lookup sets for checking record IDs.
     const projectIds = new Set<string>();

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { getComments } from '../../api/commentApi';
 import { getUsers } from '../../api/userApi';
 import type { Comment } from '../../types/comment';
-import type { UserProfile } from '../../types/user';
+import type { UserListItem } from '../../types/user';
 
 interface CommentListProps {
     taskId: string;
@@ -11,7 +11,7 @@ interface CommentListProps {
 
 export default function CommentList({ taskId, refreshKey }: CommentListProps) {
     const [comments, setComments] = useState<Comment[]>([]);
-    const [users, setUsers] = useState<UserProfile[]>([]);
+    const [users, setUsers] = useState<UserListItem[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 

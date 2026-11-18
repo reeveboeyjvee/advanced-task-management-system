@@ -1,5 +1,5 @@
 import type { Task } from '../../types/task';
-import type { UserProfile } from '../../types/user';
+import type { UserListItem } from '../../types/user';
 import { parseUtcDateTime } from '../../utils/dateUtils';
 
 // Store the two tasks involved in an overlapping schedule.
@@ -12,12 +12,12 @@ export interface WorkloadOverlapPair {
 // Store workload overlap information for one assignee.
 // Each entry represents one person and all the overlapping task pairs assigned to them.
 export interface AssigneeWorkloadOverlap {
-    assignee: UserProfile;
+    assignee: UserListItem;
     overlappingPairs: WorkloadOverlapPair[];
 }
 
 // Identify tasks assigned to the same person whose scheduled date ranges overlap.
-export function getTimelineWorkloadOverlaps(tasks: Task[], users: UserProfile[]): AssigneeWorkloadOverlap[] {
+export function getTimelineWorkloadOverlaps(tasks: Task[], users: UserListItem[]): AssigneeWorkloadOverlap[] {
     // Create a lookup map so each assignee's tasks can be grouped using their user ID.
     // A Map stores key-value pairs, where the key is the assignee ID and the value
     // is an array containing that person's scheduled tasks.

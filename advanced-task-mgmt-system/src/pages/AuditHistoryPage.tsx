@@ -2,11 +2,9 @@ import { useEffect, useState } from 'react';
 import { getAllAuditLogs } from '../api/auditApi';
 import { getUsers } from '../api/userApi';
 import type { Audit } from '../types/audit';
-import type { UserProfile } from '../types/user';
+import type { UserListItem } from '../types/user';
+import { useAppState } from '../state/StateContext';
 import '../styles/AuditHistory.css';
-
-// Avatar colours (white initials stay readable on all of them).
-const AVATAR_COLORS = ['#3b7a96', '#c2562a', '#8e44ad', '#2e7d5b', '#b8860b', '#5b5fc7'];
 
 // Get the first letter of up to two words in a name to create initials.
 function getInitials(name: string) {
@@ -25,22 +23,6 @@ function getInitials(name: string) {
 
         // Combine the initials into one string.
         .join('');
-}
-
-// Generate a consistent avatar colour based on the user's name.
-function getAvatarColor(name: string) {
-    // Start the hash value at 0.
-    let hash = 0;
-
-    // Loop through each character in the user's name.
-    for (const char of name) {
-        // Multiply the current hash by 31, add the character's numeric code,
-        // and use the remainder to keep the value within the colour array's range.
-        hash = (hash * 31 + char.charCodeAt(0)) % AVATAR_COLORS.length;
-    }
-
-    // Use the calculated hash as the array index to select an avatar colour.
-    return AVATAR_COLORS[hash];
 }
 
 // Format a date and time into a readable format.
@@ -98,7 +80,7 @@ function formatAuditDate(value: unknown) {
 }
 
 // Convert an audit record into a readable description.
-function describeLog(log: Audit, users: UserProfile[]) {
+function describeLog(log: Audit, users: UserListItem[]) {
 
     // Capitalise the first letter of the entity name.
     // For example, task becomes Task and project becomes Project.
@@ -397,11 +379,13 @@ function describeLog(log: Audit, users: UserProfile[]) {
 }
 
 export default function AuditHistoryPage() {
+    const { avatarColors } = useAppState();
+
     // Store all audit records retrieved from the database.
     const [logs, setLogs] = useState<Audit[]>([]);
 
     // Store user information used to display the names of people in audit records.
-    const [users, setUsers] = useState<UserProfile[]>([]);
+    const [users, setUsers] = useState<UserListItem[]>([]);
 
     // Track whether the audit history data is still being loaded.
     const [isLoading, setIsLoading] = useState(true);
@@ -710,7 +694,19 @@ export default function AuditHistoryPage() {
                                             <div className="audit-history-user">
                                                 <span
                                                     className="audit-history-avatar"
-                                                    style={{ background: getAvatarColor(name) }}
+                                                    style={{
+                                                        backgroundColor: (log.user_id ? avatarColors[log.user_id] : undefined) ?? '#808080',
+                                                        color: (() => {
+                                                            const hex = ((log.user_id ? avatarColors[log.user_id] : undefined) ?? '#808080').replace('#', '');
+                                                            const red = parseInt(hex.substring(0, 2), 16);
+                                                            const green = parseInt(hex.substring(2, 4), 16);
+                                                            const blue = parseInt(hex.substring(4, 6), 16);
+
+                                                            const brightness = (red * 299 + green * 587 + blue * 114) / 1000;
+
+                                                            return brightness >= 150 ? '#000000' : '#FFFFFF';
+                                                        })()
+                                                    }}
                                                     aria-hidden="true"
                                                 >
                                                     {getInitials(name)}

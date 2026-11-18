@@ -11,6 +11,7 @@ interface ThemeContextType {
     theme: Theme;
     toggleTheme: () => void;
     setTheme: (theme: Theme) => void;
+    themeSaveStatus: 'idle' | 'saving' | 'saved' | 'error';
 }
 
 // Create a context to share theme information across the application.
@@ -32,6 +33,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     // Track whether the user's theme is being loaded.
     const [isThemeLoading, setIsThemeLoading] = useState<boolean>(true);
 
+    // Track the theme preference saving status.
+    const [themeSaveStatus, setThemeSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+
     // Load the user's saved theme from Supabase.
     useEffect(() => {
         if (authLoading) return;
@@ -46,6 +50,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
                 savedThemeRef.current = guestTheme;
                 setThemeState(guestTheme);
                 setIsThemeLoading(false);
+                setThemeSaveStatus('idle');
                 return;
             }
 
@@ -101,14 +106,20 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     function updateTheme(newTheme: Theme) {
         const updateVersion = ++themeUpdateVersion.current;
         const userId = user?.id;
+
         themeRef.current = newTheme;
         setThemeState(newTheme);
 
-        if (!userId) return;
+        if (!userId) {
+            setThemeSaveStatus('idle');
+            return;
+        }
+
+        setThemeSaveStatus('saving');
 
         saveQueue.current = saveQueue.current
             .then(async () => {
-                const { data, error } = await supabase
+                const { error } = await supabase
                     .from('users')
                     .update({ theme: newTheme }, { count: 'exact' })
                     .eq('id', userId)
@@ -117,15 +128,20 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
                 if (error) throw error;
 
-                console.log('Theme saved in Supabase:', data.theme);
-
                 savedThemeRef.current = newTheme;
+
+                if (themeUpdateVersion.current === updateVersion) {
+                    setThemeSaveStatus('saved');
+                }
             })
             .catch((error: unknown) => {
                 console.error('Unable to save user theme:', error);
+
                 if (themeUpdateVersion.current === updateVersion) {
                     themeRef.current = savedThemeRef.current;
                     setThemeState(savedThemeRef.current);
+                    setThemeSaveStatus('error');
+
                     showToast(
                         "Theme couldn't be saved.",
                         'error'
@@ -145,7 +161,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
 
     return (
-        <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>
+        <ThemeContext.Provider value={{ theme, toggleTheme, setTheme, themeSaveStatus }}>
             {children}
         </ThemeContext.Provider>
     );

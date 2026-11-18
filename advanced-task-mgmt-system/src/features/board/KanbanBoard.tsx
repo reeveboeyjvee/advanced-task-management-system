@@ -3,7 +3,7 @@ import { DragDropProvider } from '@dnd-kit/react';
 import { TASK_STATUSES } from '../../types/task';
 import type { Task, TaskDependency, TaskStatus } from '../../types/task';
 import type { Tag } from '../../types/tag';
-import type { UserProfile } from '../../types/user';
+import type { UserListItem } from '../../types/user';
 import { useAppState } from '../../state/StateContext';
 import { getTags, getTaskTagAssignments } from '../../api/tagApi';
 import { getUsers } from '../../api/userApi';
@@ -51,7 +51,7 @@ export default function KanbanBoard() {
 
     // Store the additional information required by the Kanban task cards.
     const [tags, setTags] = useState<Tag[]>([]);
-    const [users, setUsers] = useState<UserProfile[]>([]);
+    const [users, setUsers] = useState<UserListItem[]>([]);
     const [taskTagAssignments, setTaskTagAssignments] = useState<TaskTagAssignment[]>([]);
     const [taskDependencies, setTaskDependencies] = useState<TaskDependency[]>([]);
 

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { getAuditLogs } from '../../api/auditApi';
 import { getUsers } from '../../api/userApi';
 import type { Audit } from '../../types/audit';
-import type { UserProfile } from '../../types/user';
+import type { UserListItem } from '../../types/user';
+import { useAppState } from '../../state/StateContext';
 
 interface AuditHistoryPanelProps {
     entity: Audit['entity'];
@@ -12,10 +13,11 @@ interface AuditHistoryPanelProps {
 
 export default function AuditHistoryPanel({ entity, entityId, refreshKey = 0 }: AuditHistoryPanelProps) {
     const [logs, setLogs] = useState<Audit[]>([]);
-    const [users, setUsers] = useState<UserProfile[]>([]);
+    const [users, setUsers] = useState<UserListItem[]>([]);
     const [isExpanded, setIsExpanded] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const { avatarColors } = useAppState();
 
     // Load activity only when requested, not for every project as the page opens.
     useEffect(() => {
@@ -79,17 +81,43 @@ export default function AuditHistoryPanel({ entity, entityId, refreshKey = 0 }: 
 
                             return (
                                 <article key={log.id}>
-                                    <p>
-                                        <strong>{user?.name ?? 'Unknown user'}</strong> {log.action}{' '}
-                                        {log.entity}
-                                        {(log.action === 'deleted' || log.action === 'archived' || log.action === 'restored') && log.changes?.title && (
-                                            <>: {String(
-                                                log.action === 'deleted'
-                                                    ? log.changes.title.old ?? 'Untitled task'
-                                                    : log.changes.title.new ?? 'Untitled task'
-                                            )}</>
-                                        )}
-                                    </p>
+                                    <div className="audit-history-entry-user">
+                                        <div
+                                            className="audit-history-avatar"
+                                            style={{
+                                                backgroundColor: (log.user_id ? avatarColors[log.user_id] : undefined) ?? '#808080',
+                                                color: (() => {
+                                                    const hex = ((log.user_id ? avatarColors[log.user_id] : undefined) ?? '#808080').replace('#', '');
+                                                    const red = parseInt(hex.substring(0, 2), 16);
+                                                    const green = parseInt(hex.substring(2, 4), 16);
+                                                    const blue = parseInt(hex.substring(4, 6), 16);
+
+                                                    const brightness = (red * 299 + green * 587 + blue * 114) / 1000;
+
+                                                    return brightness >= 150 ? '#000000' : '#FFFFFF';
+                                                })()
+                                            }}
+                                        >
+                                            {(user?.name ?? 'Unknown user')
+                                                .split(' ')
+                                                .map((part) => part[0])
+                                                .join('')
+                                                .slice(0, 2)
+                                                .toUpperCase()}
+                                        </div>
+
+                                        <p>
+                                            <strong>{user?.name ?? 'Unknown user'}</strong> {log.action}{' '}
+                                            {log.entity}
+                                            {(log.action === 'deleted' || log.action === 'archived' || log.action === 'restored') && log.changes?.title && (
+                                                <>: {String(
+                                                    log.action === 'deleted'
+                                                        ? log.changes.title.old ?? 'Untitled task'
+                                                        : log.changes.title.new ?? 'Untitled task'
+                                                )}</>
+                                            )}
+                                        </p>
+                                    </div>
 
                                     <small>{new Date(log.changed_at).toLocaleString()}</small>
 

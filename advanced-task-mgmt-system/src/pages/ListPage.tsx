@@ -5,7 +5,7 @@ import { useAppState } from '../state/StateContext';
 import { useTasks } from '../hooks/useTasks';
 import TaskDialog from '../components/tasks/TaskDialog';
 import { getUsers } from '../api/userApi';
-import type { UserProfile } from '../types/user';
+import type { UserListItem } from '../types/user';
 import { filterTasks, type TaskDateField, type TaskDatePreset } from '../logic/taskFilters';
 import { getTags, getTaskTagAssignments } from '../api/tagApi';
 import { getTaskDependencies } from '../api/taskDependencyApi';
@@ -13,7 +13,7 @@ import type { Tag } from '../types/tag';
 import { sortTasks, type TaskSortField, type SortDirection } from '../logic/taskSorting';
 import { groupTasks, type TaskGroupBy } from '../logic/taskGrouping';
 import { getSavedViews, createSavedView, renameSavedView, updateSavedViewConfiguration,
-    deleteSavedView,
+    deleteSavedView
 } from '../api/savedViewApi';
 import type { SavedView, SavedViewConfiguration } from '../types/savedView';
 import SavedViewsMenu from '../features/list/SavedViewsMenu';
@@ -93,7 +93,7 @@ export default function ListPage() {
     const deleteMenuRef = useRef<HTMLDivElement | null>(null);
 
     // ----- Users and tags -----
-    const [users, setUsers] = useState<UserProfile[]>([]);
+    const [users, setUsers] = useState<UserListItem[]>([]);
     const [isLoadingUsers, setIsLoadingUsers] = useState<boolean>(true);
     const [userLoadError, setUserLoadError] = useState<string | null>(null);
 

@@ -1,30 +1,13 @@
-import type { UserProfile } from '../../types/user';
-
-// Colours used to distinguish each person's avatar.
-const AVATAR_COLORS = [
-    '#3b7a96',
-    '#c2562a',
-    '#8e44ad',
-    '#2e7d5b',
-    '#b8860b',
-    '#5b5fc7'
-];
-
-// Generate a consistent colour based on the user's name.
-function getAvatarColor(name: string): string {
-    let hash = 0;
-    for (const character of name) {
-        hash = (hash * 31 + character.charCodeAt(0)) % AVATAR_COLORS.length;
-    }
-    return AVATAR_COLORS[hash];
-}
+import type { UserListItem } from '../../types/user';
+import { useAppState } from '../../state/StateContext';
 
 interface TeamMembersProps {
-    members: UserProfile[];
+    members: UserListItem[];
     onRemoveMember: (userId: string) => void;
 }
 
 export default function TeamMembers({ members, onRemoveMember }: TeamMembersProps) {
+    const { avatarColors } = useAppState();
 
     return (
         <div className="team-members">
@@ -41,7 +24,19 @@ export default function TeamMembers({ members, onRemoveMember }: TeamMembersProp
                                 {/* Display the member's initials as a simple avatar. */}
                                 <div
                                     className="team-member-avatar"
-                                    style={{ backgroundColor: getAvatarColor(member.name) }}
+                                    style={{
+                                        backgroundColor: avatarColors[member.id] ?? '#808080',
+                                        color: (() => {
+                                            const hex = (avatarColors[member.id] ?? '#808080').replace('#', '');
+                                            const red = parseInt(hex.substring(0, 2), 16);
+                                            const green = parseInt(hex.substring(2, 4), 16);
+                                            const blue = parseInt(hex.substring(4, 6), 16);
+
+                                            const brightness = (red * 299 + green * 587 + blue * 114) / 1000;
+
+                                            return brightness >= 150 ? '#000000' : '#FFFFFF';
+                                        })()
+                                    }}
                                 >
                                     {member.name
                                         .split(' ')

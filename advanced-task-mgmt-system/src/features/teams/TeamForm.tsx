@@ -1,12 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { Team } from '../../types/team';
-import type { UserProfile } from '../../types/user';
+import type { UserListItem } from '../../types/user';
 import type { CreateTeamInput } from '../../api/teamApi';
 import { useAppState } from '../../state/StateContext';
 
 interface TeamFormProps {
     team: Team | null;
-    teamMembers: UserProfile[];
+    teamMembers: UserListItem[];
     onSubmit: (team: CreateTeamInput, memberIds: string[]) => Promise<void>;
     onCancel: () => void;
 }

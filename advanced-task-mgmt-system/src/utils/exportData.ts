@@ -1,4 +1,4 @@
-import type { UserProfile } from '../types/user';
+import type { UserListItem } from '../types/user';
 import type { ProjectDataExport } from '../logic/importValidation';
 
 // Convert a value into a valid CSV cell.
@@ -14,7 +14,7 @@ function escapeCsvValue(value: string | null | undefined): string {
 
 // Convert retrieved project data into CSV content.
 // The data and user profiles are supplied by the API layer.
-export function convertProjectDataToCsv(exportData: ProjectDataExport, users: UserProfile[]): string {
+export function convertProjectDataToCsv(exportData: ProjectDataExport, users: UserListItem[]): string {
     const { projects, sections, tasks, tags, taskTags, taskDependencies } = exportData.data;
 
     // Create lookup maps to find related records efficiently.

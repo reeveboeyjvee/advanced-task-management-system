@@ -14,7 +14,7 @@ import type { Section } from '../../types/section';
 import { useAuth } from '../../hooks/useAuth';
 import { clearFormDraft, getFormDraftKey, readFormDraft, saveFormDraft } from '../../utils/formDraft';
 import { getUsers } from '../../api/userApi';
-import type { UserProfile } from '../../types/user';
+import type { UserListItem } from '../../types/user';
 import TagSelect from './TagSelect';
 import { getTaskTagIds } from '../../api/tagApi';
 import { getTeams } from '../../api/teamApi';
@@ -121,10 +121,10 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
         : [];
 
     // Store the registered user profiles available for task assignment.
-    const [users, setUsers] = useState<UserProfile[]>([]);
+    const [users, setUsers] = useState<UserListItem[]>([]);
 
     // Keep the complete registered-user list for the All Users filter.
-    const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
+    const [allUsers, setAllUsers] = useState<UserListItem[]>([]);
 
     // Store the active teams available for filtering task assignees.
     const [teams, setTeams] = useState<Team[]>([]);

@@ -1,6 +1,7 @@
 import type { Team } from '../../types/team';
-import type { UserProfile } from '../../types/user';
+import type { UserListItem } from '../../types/user';
 import type { Task } from '../../types/task';
+import { useAppState } from '../../state/StateContext';
 
 // Each team gets a colour from this palette.
 const teamColors = [
@@ -14,27 +15,6 @@ const teamColors = [
     '#EAB308'
 ];
 
-// Use the same avatar colours as the Audit History page.
-const AVATAR_COLORS = [
-    '#3b7a96',
-    '#c2562a',
-    '#8e44ad',
-    '#2e7d5b',
-    '#b8860b',
-    '#5b5fc7'
-];
-
-// Generate a consistent colour based on the user's name.
-function getAvatarColor(name: string): string {
-    let hash = 0;
-
-    for (const character of name) {
-        hash = (hash * 31 + character.charCodeAt(0)) % AVATAR_COLORS.length;
-    }
-
-    return AVATAR_COLORS[hash];
-}
-
 // Generate a consistent colour based on the team's ID.
 function getTeamColor(teamId: string): string {
     const hash = teamId.split('').reduce((total, character) => total + character.charCodeAt(0), 0);
@@ -43,7 +23,7 @@ function getTeamColor(teamId: string): string {
 
 interface TeamListProps {
     teams: Team[];
-    membersByTeam: Record<string, UserProfile[]>;
+    membersByTeam: Record<string, UserListItem[]>;
     tasks: Task[];
     onCreateTeam: () => void;
     onViewTeam: (team: Team) => void;
@@ -54,6 +34,7 @@ interface TeamListProps {
 export default function TeamList({ teams, membersByTeam, tasks, onCreateTeam, onViewTeam,
     onEditTeam, onDeleteTeam
 }: TeamListProps) {
+    const { avatarColors } = useAppState();
 
     return (
         <section className="team-selection">
@@ -122,7 +103,19 @@ export default function TeamList({ teams, membersByTeam, tasks, onCreateTeam, on
                                             <div className="team-card-member" key={member.id}>
                                                 <div
                                                     className="team-card-avatar"
-                                                    style={{ backgroundColor: getAvatarColor(member.name) }}
+                                                    style={{
+                                                        backgroundColor: avatarColors[member.id] ?? '#808080',
+                                                        color: (() => {
+                                                            const hex = (avatarColors[member.id] ?? '#808080').replace('#', '');
+                                                            const red = parseInt(hex.substring(0, 2), 16);
+                                                            const green = parseInt(hex.substring(2, 4), 16);
+                                                            const blue = parseInt(hex.substring(4, 6), 16);
+
+                                                            const brightness = (red * 299 + green * 587 + blue * 114) / 1000;
+
+                                                            return brightness >= 150 ? '#000000' : '#FFFFFF';
+                                                        })()
+                                                    }}
                                                 >
                                                     {member.name
                                                         .split(' ')

@@ -953,7 +953,6 @@ src/
 │   │   |   ├── TopBar.tsx
 │   │   |   ├── GlobalSearch.tsx
 │   │   |   ├── NotificationBell.tsx
-│   │   |   ├── ThemeToggle.tsx
 │   │   |   └── UserMenu.tsx
 |   |   ├── AppLayout.tsx
 |   |   └── ProjectSwitcher.tsx
@@ -1113,6 +1112,7 @@ src/
 │   ├── TimelinePage.tsx
 │   ├── ProjectPage.tsx
 │   ├── TeamsPage.tsx
+│   ├── SettingsPage.tsx
 │   └── NotFoundPage.tsx
 │
 ├── styles/
@@ -1127,6 +1127,7 @@ src/
 │   ├── ImportExportPage.css
 │   ├── NotificationPanel.css
 │   ├── PageArea.css
+│   ├── SettingsPage.css
 │   ├── Sidebar.css
 │   ├── Teams.css
 │   ├── Theme.css

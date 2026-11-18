@@ -2,15 +2,16 @@ import { formatDateOnly } from '../../utils/dateUtils';
 import type { Task } from '../../types/task';
 import type { Project } from '../../types/project';
 import type { Tag } from '../../types/tag';
-import type { UserProfile } from '../../types/user';
+import type { UserListItem } from '../../types/user';
 import { useDraggable } from '@dnd-kit/react';
+import { useAppState } from '../../state/StateContext';
 
 // Define the information that the Kanban TaskCard receives from its parent component.
 interface TaskCardProps {
     task: Task;
     project: Project | null;
     tags: Tag[];
-    assignee: UserProfile | null;
+    assignee: UserListItem | null;
     completedSubtasks: number;
     totalSubtasks: number;
     waitingOn: string[];
@@ -21,6 +22,8 @@ interface TaskCardProps {
 export default function TaskCard({ task, project, tags, assignee, completedSubtasks, totalSubtasks,
     waitingOn, onClick
 }: TaskCardProps) {
+    const { avatarColors } = useAppState();
+
     // Calculate the percentage of completed subtasks.
     // Math.round() converts the result into a whole-number percentage.
     const progressPercentage = totalSubtasks > 0 ? Math.round((completedSubtasks / totalSubtasks) * 100) : 0;
@@ -35,6 +38,18 @@ export default function TaskCard({ task, project, tags, assignee, completedSubta
               .slice(0, 2)
               .join('')
         : '';
+
+    // Retrieve the assignee's shared avatar colour.
+    const assigneeAvatarColor = assignee ? avatarColors[assignee.id] ?? '#808080' : '#808080';
+
+    // Calculate the avatar text colour for sufficient contrast.
+    const hex = assigneeAvatarColor.replace('#', '');
+    const red = parseInt(hex.substring(0, 2), 16);
+    const green = parseInt(hex.substring(2, 4), 16);
+    const blue = parseInt(hex.substring(4, 6), 16);
+
+    const brightness = (red * 299 + green * 587 + blue * 114) / 1000;
+    const assigneeTextColor = brightness >= 150 ? '#000000' : '#FFFFFF';
 
     // Format the task due date using the application's consistent date display format.
     // The original UTC timestamp remains unchanged for scheduling and dependency calculations.
@@ -115,7 +130,14 @@ export default function TaskCard({ task, project, tags, assignee, completedSubta
                     <span className="kanban-task-due-date">{formattedDueDate}</span>
 
                     {assignee ? (
-                        <span className="kanban-task-assignee" title={assignee.name}>
+                        <span
+                            className="kanban-task-assignee"
+                            title={assignee.name}
+                            style={{
+                                backgroundColor: assigneeAvatarColor,
+                                color: assigneeTextColor
+                            }}
+                        >
                             {assigneeInitials}
                         </span>
                     ) : (

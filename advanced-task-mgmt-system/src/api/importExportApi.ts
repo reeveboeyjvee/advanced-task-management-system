@@ -4,7 +4,7 @@ import type { Section } from '../types/section';
 import type { Task, TaskDependency } from '../types/task';
 import type { Tag } from '../types/tag';
 import { getUsers } from './userApi';
-import type { UserProfile } from '../types/user';
+import type { UserListItem } from '../types/user';
 import { validateProjectDataJson, validateProjectDataRelationships, validateProjectDataCsv,
     validateProjectDataCsvRelationships
 } from '../logic/importValidation';
@@ -199,7 +199,7 @@ export async function importProjectDataCsv(
     await validateProjectDataCsvRelationships(rows);
 
     // Retrieve users to resolve assignee emails into database IDs.
-    const users: UserProfile[] = await getUsers();
+    const users: UserListItem[] = await getUsers();
 
     const usersByEmail = new Map(
         users.map((user) => [user.email.trim().toLowerCase(), user.id])
