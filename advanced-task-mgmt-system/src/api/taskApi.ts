@@ -27,6 +27,15 @@ export type CreateTaskInput = Pick<Task, 'title' | 'priority' | 'status'> &
 // Allow existing task fields to be updated without requiring every field.
 export type UpdateTaskInput = Partial<CreateTaskInput>;
 
+ // Extract the date portion to avoid comparing different timestamp formats.
+function getDateOnly(value: unknown) {
+    if (typeof value !== 'string') {
+        return value;
+    }
+
+    return value.slice(0, 10);
+}
+
 // Identify which task fields have changed.
 function getTaskChanges(previous: Task, updates: UpdateTaskInput): Record<string, AuditChange> | null {
     const changes: Record<string, AuditChange> = {};
@@ -38,7 +47,12 @@ function getTaskChanges(previous: Task, updates: UpdateTaskInput): Record<string
 
         const oldValue = previous[key as keyof Task];
 
-        if (oldValue !== newValue) {
+        // Compare only the date portion for date fields.
+        const hasChanged = key === 'start_date' || key === 'due_date'
+            ? getDateOnly(oldValue) !== getDateOnly(newValue)
+            : oldValue !== newValue;
+
+        if (hasChanged) {
             changes[key] = {
                 old: oldValue,
                 new: newValue

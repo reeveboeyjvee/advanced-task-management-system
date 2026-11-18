@@ -24,7 +24,10 @@ export interface ImportProjectDataResult {
 }
 
 // Import validated JSON project data into Supabase.
-export async function importProjectData(jsonContent: string): Promise<ImportProjectDataResult> {
+export async function importProjectData(
+    jsonContent: string, 
+    fileName:string
+): Promise<ImportProjectDataResult> {
     // Validate the JSON structure and individual record fields first.
     const exportData = validateProjectDataJson(jsonContent);
 
@@ -45,9 +48,9 @@ export async function importProjectData(jsonContent: string): Promise<ImportProj
         entityId: crypto.randomUUID(),
         action: 'created',
         changes: {
-            format: {
+            fileName: {
                 old: null,
-                new: 'JSON'
+                new: fileName
             },
             projects: {
                 old: null,
@@ -185,7 +188,10 @@ function getCsvReferenceIds(value: string): string[] {
 }
 
 // Import validated CSV task data into Supabase.
-export async function importProjectDataCsv(csvContent: string): Promise<ImportCsvTasksResult> {
+export async function importProjectDataCsv(
+    csvContent: string,
+    fileName: string
+): Promise<ImportCsvTasksResult> {
     // Validate the CSV structure and field values.
     const rows = validateProjectDataCsv(csvContent);
 
@@ -258,9 +264,9 @@ export async function importProjectDataCsv(csvContent: string): Promise<ImportCs
         entityId: crypto.randomUUID(),
         action: 'created',
         changes: {
-            format: {
+            fileName: {
                 old: null,
-                new: 'CSV'
+                new: fileName
             },
             tasks: {
                 old: null,

@@ -1,5 +1,7 @@
 import { supabase } from './supabase';
 import type { UserProfile } from '../types/user';
+import { addAuditLog } from './auditApi';
+import type { AuditChange } from '../types/audit';
 
 // Retrieve all users who belong to a specific team.
 export async function getTeamMembers(teamId: string): Promise<UserProfile[]> {
@@ -24,15 +26,125 @@ export async function addTeamMember(teamId: string, userId: string): Promise<voi
         });
 
     if (error) throw error;
+
+    // Record the member added to the team.
+    const changes: Record<string, AuditChange> = {
+        member: {
+            old: null,
+            new: userId
+        }
+    };
+
+    await addAuditLog({
+        entity: 'team',
+        entityId: teamId,
+        action: 'updated',
+        changes
+    });
+}
+
+// Add multiple users to a team and record them in one audit entry.
+export async function addTeamMembers(teamId: string, members: UserProfile[], teamName: string,
+    recordAudit: boolean = true
+): Promise<void> {
+    if (members.length === 0) return;
+
+    const { error } = await supabase
+        .from('team_members')
+        .insert(
+            members.map((member) => ({
+                team_id: teamId,
+                user_id: member.id
+            }))
+        );
+
+    if (error) throw error;
+
+    if (recordAudit) {
+        // Keep your existing addAuditLog() call here.
+        // Record all added member names together.
+        await addAuditLog({
+            entity: 'team',
+            entityId: teamId,
+            action: 'updated',
+            changes: {
+                members_added: {
+                    old: null,
+                    new: {
+                        names: members.map((member) => member.name),
+                        team_name: teamName
+                    }
+                }
+            }
+        });
+    }
 }
 
 // Remove a user from a team.
 export async function removeTeamMember(teamId: string, userId: string): Promise<void> {
-    const { error } = await supabase
+    const { data, error } = await supabase
         .from('team_members')
         .delete()
         .eq('team_id', teamId)
-        .eq('user_id', userId);
+        .eq('user_id', userId)
+        .select('user_id');
 
     if (error) throw error;
+
+    // Record the removal only if a membership was actually deleted.
+    if (data && data.length > 0) {
+        const changes: Record<string, AuditChange> = {
+            member: {
+                old: userId,
+                new: null
+            }
+        };
+
+        await addAuditLog({
+            entity: 'team',
+            entityId: teamId,
+            action: 'updated',
+            changes
+        });
+    }
+}
+
+// Remove multiple users from a team and record them in one audit entry.
+export async function removeTeamMembers(teamId: string, members: UserProfile[],
+    teamName: string
+): Promise<void> {
+    if (members.length === 0) return;
+
+    const { data, error } = await supabase
+        .from('team_members')
+        .delete()
+        .eq('team_id', teamId)
+        .in('user_id', members.map((member) => member.id))
+        .select('user_id');
+
+    if (error) throw error;
+
+    // Record only the members who were actually removed.
+    if (data && data.length > 0) {
+        const removedIds = data.map((member) => member.user_id);
+
+        const removedNames = members
+            .filter((member) => removedIds.includes(member.id))
+            .map((member) => member.name);
+
+        await addAuditLog({
+            entity: 'team',
+            entityId: teamId,
+            action: 'updated',
+            changes: {
+                members_removed: {
+                    old: null,
+                    new: {
+                        names: removedNames,
+                        team_name: teamName
+                    }
+                }
+            }
+        });
+    }
 }

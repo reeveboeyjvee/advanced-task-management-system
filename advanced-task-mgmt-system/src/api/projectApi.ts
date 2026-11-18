@@ -110,10 +110,17 @@ export async function archiveProject(projectId: string): Promise<Project> {
 
     const archivedProject = data as Project;
 
+    // Record the archived project's name in its activity history.
     await addAuditLog({
         entity: 'project',
         entityId: projectId,
-        action: 'archived'
+        action: 'archived',
+        changes: {
+            name: {
+                old: archivedProject.name,
+                new: null
+            }
+        }
     });
 
     return archivedProject;
@@ -133,10 +140,17 @@ export async function restoreProject(projectId: string): Promise<Project> {
 
     const restoredProject = data as Project;
 
+    // Record the restored project's name in its activity history.
     await addAuditLog({
         entity: 'project',
         entityId: projectId,
-        action: 'restored'
+        action: 'restored',
+        changes: {
+            name: {
+                old: null,
+                new: restoredProject.name
+            }
+        }
     });
 
     return restoredProject;

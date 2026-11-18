@@ -772,6 +772,34 @@ All views must use the same underlying task data and business rules. Changes mad
 4. Ensure audit records are stored and retrieved correctly.
 **Completion criteria:** Important changes can be traced, and users can inspect who performed each action, what was changed, and when it happened.
 
+**Implementation and Verification:**
+1. Implemented a dedicated Audit History page to display recorded changes made within the application.
+2. Integrated Audit History into the application's navigation so users can access historical activity.
+3. Implemented audit logging for important operations involving tasks, projects, tags, teams, imports and exports.
+4. Implemented audit records containing the relevant user, action, affected entity, record ID, timestamp and change details.
+5. Implemented readable audit descriptions to make recorded activities easier to understand.
+6. Implemented before-and-after change descriptions for relevant task, project, tag and team updates.
+7. Implemented user identification in audit descriptions to display readable user names instead of UUIDs for task assignee changes.
+8. Implemented team creation and deletion audit descriptions showing the team name and member count, excluding the team creator.
+9. Implemented team update descriptions to display readable Name and Description changes.
+10. Implemented bulk member addition and removal audit descriptions to display multiple member names together in a single audit entry.
+11. Implemented filters for users, actions and entity types, including Tasks, Projects, Tags, Teams, Imports and Exports.
+12. Implemented search functionality to search through audit record information and descriptions.
+13. Implemented a Clear option to reset the selected filters and search text.
+14. Implemented Malaysia-local date and time formatting using a 24-hour clock for audit timestamps.
+15. Implemented pagination to display audit records in manageable groups of 10 records per page.
+16. Implemented pagination controls for navigating between pages and entering a page number directly.
+17. Implemented pagination validation to handle empty, invalid, zero and out-of-range page numbers.
+18. Implemented automatic pagination reset when filters or search text change.
+19. Tested audit history descriptions for task assignee changes, team creation, team updates, bulk member additions, bulk member removals and team deletion.
+20. Tested pagination navigation, direct page-number entry, Enter key handling, empty input, invalid page numbers and page-number limits.
+21. Tested that changing filters or search text returns the results to the first page.
+22. Verified that the relevant audit descriptions display readable names and change information instead of relying on UUIDs.
+
+**Status:** Completed
+
+**Outcome:** Successfully implemented and verified the Audit History feature. Users can inspect recorded application activities and identify who performed an action, what record was affected, what changed and when the activity occurred. The page supports user, action and entity filters, searching, clearing filters and pagination. Audit descriptions were improved to display readable information for task assignee changes and team-related activities, including team creation, updates, bulk membership changes and deletion. Pagination and the relevant audit descriptions were tested successfully.
+
 ## 11. Additional Feature
 ### Step 24: Implement Teams Management
 1. Create and manage teams within the application.
@@ -781,6 +809,36 @@ All views must use the same underlying task data and business rules. Changes mad
 5. Ensure team and membership data are stored and retrieved correctly.
 6. Handle team creation, membership changes, and deletion appropriately.
 **Completion criteria:** Users can create and manage teams, add or remove existing users as team members, and view team information and membership details. Team data is stored and retrieved correctly.
+
+**Implementation and Verification:**
+1. Implemented a dedicated Teams Management page to manage teams and view registered users.
+2. Implemented team creation with team information such as name and description.
+3. Implemented team editing to update existing team information.
+4. Implemented a team listing interface to display existing teams.
+5. Implemented team membership management to add existing application users to teams.
+6. Implemented individual member removal without deleting the user's application account.
+7. Implemented bulk member addition and removal when creating or editing a team.
+8. Implemented team member retrieval to display the members associated with each team.
+9. Implemented team deletion using the application's soft-deletion functionality.
+10. Implemented a confirmation dialog before deleting a team.
+11. Ensured that deleting a team does not delete its members' user accounts or their assigned tasks.
+12. Implemented a Team Overview dialog to display the selected team's name, description and member count.
+13. Implemented overall team workload statistics, including total tasks, completed tasks, incomplete tasks and overdue tasks.
+14. Implemented an overall task completion percentage and progress bar for each team.
+15. Implemented individual member workload information, including assigned tasks, completed tasks, overdue tasks and completion percentages.
+16. Implemented a View Tasks action to navigate to the task list filtered by the selected team member.
+17. Implemented consistent team indicator colours and member avatar colours.
+18. Implemented loading and error feedback for team information and membership operations.
+19. Implemented dialog dismissal through the Escape key for Create/Edit Team, Delete Confirmation and Team Overview dialogs.
+20. Updated dialog behaviour to prevent dialogs from closing when users click outside their content.
+21. Tested the Escape key to verify that all three dialogs close correctly.
+22. Tested clicking outside the Create/Edit Team, Delete Confirmation and Team Overview dialogs to verify that they remain open.
+23. Tested the available Close and Cancel buttons to verify that users can still close the relevant dialogs.
+24. Verified that team-related audit records are generated for team creation, updates, member additions, member removals and deletion.
+
+**Status:** Completed
+
+**Outcome:** Successfully implemented and verified the Teams Management feature. Users can create, view, edit and delete teams, as well as add and remove existing application users as team members. The Team Overview displays team information, membership details and overall workload statistics, together with individual member task progress. Team deletion uses soft deletion and does not delete members' accounts or assigned tasks. Dialog behaviour was tested to ensure that clicking outside does not close dialogs, while the Escape key and relevant Close/Cancel buttons continue to work correctly. Team-related activities are also recorded in Audit History.
 
 ## 12. Testing and Quality Assurance
 ### 12.1 Testing and Code-Quality Foundation — Completed

@@ -199,7 +199,7 @@ export default function ImportExportPage() {
             const jsonContent = await selectedJsonFile.text();
 
             // Validate the JSON data and import it through the database RPC.
-            const result = await importProjectData(jsonContent);
+            const result = await importProjectData(jsonContent, selectedJsonFile.name);
 
             // Refresh shared application data after a successful import.
             await refreshData();
@@ -239,7 +239,7 @@ export default function ImportExportPage() {
             const csvContent = await selectedCsvFile.text();
 
             // Validate the CSV data and import it through the database RPC.
-            const result = await importProjectDataCsv(csvContent);
+            const result = await importProjectDataCsv(csvContent, selectedCsvFile.name);
 
             // Refresh shared application data after a successful import.
             await refreshData();

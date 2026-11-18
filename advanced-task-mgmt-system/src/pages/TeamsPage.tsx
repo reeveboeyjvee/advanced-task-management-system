@@ -3,11 +3,13 @@ import { useNavigate } from 'react-router';
 import { useAppState } from '../state/StateContext';
 import { useToast } from '../state/ToastContext';
 import { useTeams } from '../hooks/useTeams';
-import { getTeamMembers, addTeamMember,removeTeamMember } from '../api/teamMemberApi';
+import { getTeamMembers, addTeamMembers, removeTeamMember,
+    removeTeamMembers
+} from '../api/teamMemberApi';
 import type { Team } from '../types/team';
-import type { UserProfile } from '../types/user';
 import type { Task } from '../types/task';
-import type { CreateTeamInput } from '../api/teamApi';
+import { type CreateTeamInput, recordTeamCreatedAudit } from '../api/teamApi';
+import type { UserProfile } from '../types/user';
 import PeopleList from '../features/teams/PeopleList';
 import TeamList from '../features/teams/TeamList';
 import TeamForm from '../features/teams/TeamForm';
@@ -38,16 +40,27 @@ const AVATAR_COLORS = [
 
 // Generate a consistent colour based on the team's ID.
 function getTeamColor(teamId: string): string {
+    // Split the team ID into individual characters and add their character codes to calculate a hash value.
     const hash = teamId.split('').reduce((total, character) => total + character.charCodeAt(0), 0);
+
+    // Use the remainder to select a colour from TEAM_COLORS.
+    // This ensures the same team ID always produces the same colour.
     return TEAM_COLORS[hash % TEAM_COLORS.length];
 }
 
 // Generate a consistent colour based on the user's name.
 function getAvatarColor(name: string): string {
+    // Start the hash value at 0.
     let hash = 0;
+
+    // Go through each character in the user's name.
     for (const character of name) {
+        // Multiply the current hash by 31, add the character code,
+        // and use the remainder to keep the value within the colour array's range.
         hash = (hash * 31 + character.charCodeAt(0)) % AVATAR_COLORS.length;
     }
+
+    // Use the calculated hash as the index to select an avatar colour.
     return AVATAR_COLORS[hash];
 }
 
@@ -61,6 +74,7 @@ interface TeamOverviewProps {
 
 // Display the workload statistics for the selected team.
 function TeamOverview({ team, members, tasks }: TeamOverviewProps) {
+    // Get the navigate function from React Router to navigate to another page.
     const navigate = useNavigate();
 
     // Get the same colour used for this team in TeamList.
@@ -69,10 +83,16 @@ function TeamOverview({ team, members, tasks }: TeamOverviewProps) {
     // Only count active tasks assigned to members of this team.
     const memberIds = new Set(members.map((member) => member.id));
 
+    // Get all active tasks assigned to members of the selected team.
     const teamTasks = tasks.filter(
         (task) =>
+            // Only include tasks that have an assigned user.
             task.assignee_id !== null &&
+
+            // Check whether the assigned user's ID belongs to a team member.
             memberIds.has(task.assignee_id) &&
+
+            // Exclude archived tasks from the team's workload.
             task.archived_at === null
     );
 
@@ -87,10 +107,14 @@ function TeamOverview({ team, members, tasks }: TeamOverviewProps) {
             task.status !== 'Done'
     );
 
+    // Calculate the number of tasks that are not completed.
     const incompleteTasks = teamTasks.length - completedTasks.length;
 
+    // Calculate the team's task completion percentage.
     const completionPercentage = teamTasks.length > 0
+        // Divide completed tasks by total tasks, multiply by 100, and round to a whole number.
         ? Math.round((completedTasks.length / teamTasks.length) * 100)
+        // Return 0% if the team has no tasks to avoid dividing by zero.
         : 0;
 
     return (
@@ -319,21 +343,53 @@ export default function TeamsPage() {
             // Stop if the team could not be saved.
             if (!savedTeam) return;
 
+            // Get the current members if editing an existing team.
+            // Use an empty array when creating a new team.
             const currentMembers = editingTeam? membersByTeam[savedTeam.id] ?? [] : [];
+
+            // Get the IDs of all current team members.
             const currentMemberIds = currentMembers.map((member) => member.id);
 
             // Find which members need to be added or removed.
             const membersToAdd = memberIds.filter((id) => !currentMemberIds.includes(id));
             const membersToRemove = currentMemberIds.filter((id) => !memberIds.includes(id));
 
+            // Run member additions and removals together, and wait for both operations to finish.
             await Promise.all([
-                ...membersToAdd.map((userId) =>
-                    addTeamMember(savedTeam.id, userId)
-                ),
-                ...membersToRemove.map((userId) =>
-                    removeTeamMember(savedTeam.id, userId)
-                )
+                // Check whether there are new members to add.
+                ...(membersToAdd.length > 0
+                    ? [
+                        addTeamMembers(
+                            savedTeam.id,
+                            // Get the full user records matching the selected member IDs.
+                            users.filter((member) => membersToAdd.includes(member.id)),
+                            savedTeam.name,
+                            // True if editing an existing team, false if creating a new team.
+                            Boolean(editingTeam)
+                        )
+                    ]
+                    // Add nothing if there are no new members.
+                    : []),
+
+                // Check whether there are existing members to remove.
+                ...(membersToRemove.length > 0
+                    ? [
+                        removeTeamMembers(
+                            savedTeam.id,
+                            // Get the existing member records that are no longer selected.
+                            currentMembers.filter((member) => membersToRemove.includes(member.id)),
+                            savedTeam.name
+                        )
+                    ]
+                    // Add nothing if there are no members to remove.
+                    : [])
             ]);
+
+            // Record team creation after its members have been added.
+            if (!editingTeam) {
+                const memberCount = memberIds.length;
+                await recordTeamCreatedAudit(savedTeam, memberCount);
+            }
 
             await refreshOneTeam(savedTeam.id);
 
@@ -379,6 +435,42 @@ export default function TeamsPage() {
 
     const selectedTeam = teams.find((team) => team.id === selectedTeamId) ?? null;
 
+    // Listen for the Escape key to close any open dialog.
+    useEffect(() => {
+        // Check whether the Create/Edit, Delete Confirmation or Team Overview dialog is open.
+        const isAnyDialogOpen = isFormOpen || teamToDelete !== null || selectedTeamId !== null;
+
+        // Do not add a keyboard listener if all dialogs are closed.
+        if (!isAnyDialogOpen) return;
+
+        // This function runs whenever a keyboard key is pressed.
+        function handleEscapeKey(e: KeyboardEvent) {
+            // Check whether the pressed key is Escape.
+            if (e.key === 'Escape') {
+                // Close the Create/Edit Team dialog and clear the editing team.
+                setIsFormOpen(false);
+                setEditingTeam(null);
+
+                // Close the Delete Team confirmation dialog.
+                setTeamToDelete(null);
+
+                // Close the Team Overview dialog.
+                setSelectedTeamId(null);
+            }
+        }
+
+        // Add a keyboard event listener to detect key presses anywhere on the page.
+        window.addEventListener('keydown', handleEscapeKey);
+
+        // Remove the event listener when the dialog closes or the effect runs again.
+        // This prevents unnecessary or duplicate event listeners.
+        return () => {
+            window.removeEventListener('keydown', handleEscapeKey);
+        };
+
+    // Run this effect again whenever the dialog states change.
+    }, [isFormOpen, teamToDelete, selectedTeamId]);
+
     const selectedMembers = selectedTeam ? membersByTeam[selectedTeam.id] ?? EMPTY_MEMBERS : EMPTY_MEMBERS;
 
     return (
@@ -398,16 +490,7 @@ export default function TeamsPage() {
 
             {isFormOpen && (
                 // Display the form inside a modal dialog.
-                <div
-                    className="team-dialog-backdrop"
-                    onMouseDown={(e) => {
-                        // Close the dialog when clicking outside the form.
-                        if (e.target === e.currentTarget) {
-                            setIsFormOpen(false);
-                            setEditingTeam(null);
-                        }
-                    }}
-                >
+                <div className="team-dialog-backdrop">
                     <div
                         className="team-dialog"
                         role="dialog"
@@ -445,15 +528,7 @@ export default function TeamsPage() {
 
             {teamToDelete && (
                 // Display the delete confirmation inside a modal dialog.
-                <div
-                    className="team-dialog-backdrop"
-                    onMouseDown={(e) => {
-                        // Close the dialog when clicking outside its content.
-                        if (e.target === e.currentTarget) {
-                            setTeamToDelete(null);
-                        }
-                    }}
-                >
+                <div className="team-dialog-backdrop">
                     <div
                         className="team-dialog team-delete-dialog"
                         role="dialog"
@@ -490,15 +565,7 @@ export default function TeamsPage() {
 
             {selectedTeam && (
                 // Display the selected team's overview inside a modal dialog.
-                <div
-                    className="team-dialog-backdrop"
-                    onMouseDown={(e) => {
-                        // Close the dialog when clicking outside its content.
-                        if (e.target === e.currentTarget) {
-                            setSelectedTeamId(null);
-                        }
-                    }}
-                >
+                <div className="team-dialog-backdrop">
                     <div
                         className="team-dialog team-overview-dialog"
                         role="dialog"

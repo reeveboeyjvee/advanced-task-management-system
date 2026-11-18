@@ -1,9 +1,3 @@
-/* ========================================
-   AUDIT HISTORY - PAGE
-   Uses only variables defined in Theme.css.
-   Local aliases below give safe fallbacks for
-   anything Theme.css does not define.
-======================================== */
 .audit-history-page {
     --ah-surface: var(--surface-bg, #ffffff);
     --ah-border: var(--border-color, #e5e7eb);
@@ -14,9 +8,32 @@
     --ah-accent: var(--accent, #4338ca);
     --ah-danger: #ef4444;
 
+    /* Fluid tokens in rem so user text-size settings and zoom are respected */
+    --ah-fs: clamp(0.8125rem, 0.8rem + 0.15vw, 0.9375rem);
+    --ah-fs-sm: clamp(0.75rem, 0.74rem + 0.1vw, 0.8125rem);
+    --ah-gap: clamp(0.5rem, 1.2vw, 0.75rem);
+    --ah-pad-x: clamp(0.625rem, 1.6vw, 1.125rem);
+    --ah-pad-y: clamp(0.5rem, 1vw, 0.6875rem);
+    --ah-radius: 10px;
+    --ah-control-h: 2.375rem;
+
+    /* Page adapts to its own width, not just the viewport */
+    container-type: inline-size;
+    container-name: audit;
+
     width: 100%;
     min-width: 0;
+    max-width: 100%;
     color: var(--ah-text);
+    font-size: var(--ah-fs);
+    box-sizing: border-box;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+.audit-history-page *,
+.audit-history-page *::before,
+.audit-history-page *::after {
     box-sizing: border-box;
 }
 
@@ -27,29 +44,32 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
-    margin: 20px 0 16px;
+    gap: var(--ah-gap);
+    margin: clamp(0.875rem, 2vw, 1.375rem) 0 clamp(0.75rem, 1.6vw, 1.125rem);
 }
 
 .audit-history-filter,
 .audit-history-search,
 .audit-history-clear {
-    min-height: 38px;
+    min-height: var(--ah-control-h);
+    max-width: 100%;
     padding: 0 12px;
-    border: 1px solid var(--ah-border);
+    border: 1px solid var(--ah-input-border);
     border-radius: 8px;
     background: var(--ah-surface);
     color: var(--ah-text);
     font: inherit;
-    font-size: 14px;
+    font-size: var(--ah-fs);
+    line-height: 1.2;
     box-sizing: border-box;
 }
 
 .audit-history-filter {
-    flex: 0 0 auto;
-    min-width: 140px;
+    flex: 0 1 auto;
+    min-width: min(140px, 100%);
     padding-right: 6px;
     cursor: pointer;
+    text-overflow: ellipsis;
 }
 
 /* Native dropdown list: follow the theme so options stay readable */
@@ -61,7 +81,7 @@
 .audit-history-search {
     flex: 1 1 260px;
     min-width: 0;
-    max-width: 300px;
+    max-width: 380px;
 }
 
 .audit-history-search::placeholder {
@@ -73,16 +93,35 @@
     flex: 0 0 auto;
     cursor: pointer;
     white-space: nowrap;
-    transition: background 0.15s ease;
+    border-color: var(--ah-border);
+    transition: background-color 0.15s ease;
+    touch-action: manipulation;
 }
 
-.audit-history-clear:hover {
+.audit-history-clear:disabled,
+.audit-history-filter:disabled,
+.audit-history-search:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* Hover only on devices that can really hover (no sticky hover on touch) */
+@media (hover: hover) {
+    .audit-history-clear:hover:not(:disabled) {
+        background: var(--ah-hover);
+    }
+}
+
+.audit-history-clear:active:not(:disabled) {
     background: var(--ah-hover);
 }
 
 .audit-history-filter:focus-visible,
 .audit-history-search:focus-visible,
-.audit-history-clear:focus-visible {
+.audit-history-clear:focus-visible,
+.audit-history-page-input:focus-visible,
+.audit-history-pagination-buttons button:focus-visible,
+.audit-history-table-wrap:focus-visible {
     outline: 2px solid var(--ah-accent);
     outline-offset: 2px;
 }
@@ -94,29 +133,42 @@
     width: 100%;
     min-width: 0;
     border: 1px solid var(--ah-border);
-    border-radius: 10px;
-    background: var(--ah-surface);
+    border-radius: var(--ah-radius);
+    background-color: var(--ah-surface);
     overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+
+    /* Soft edge shadows appear only when there is more to scroll sideways */
+    background-image:
+        linear-gradient(to right, var(--ah-surface), var(--ah-surface)),
+        linear-gradient(to left, var(--ah-surface), var(--ah-surface)),
+        linear-gradient(to right, rgba(0, 0, 0, 0.14), rgba(0, 0, 0, 0)),
+        linear-gradient(to left, rgba(0, 0, 0, 0.14), rgba(0, 0, 0, 0));
+    background-position: left center, right center, left center, right center;
+    background-repeat: no-repeat;
+    background-size: 24px 100%, 24px 100%, 12px 100%, 12px 100%;
+    background-attachment: local, local, scroll, scroll;
 }
 
 .audit-history-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 14px;
+    font-size: var(--ah-fs);
 }
 
 .audit-history-table th {
-    padding: 11px 16px;
+    padding: var(--ah-pad-y) var(--ah-pad-x);
     border-bottom: 1px solid var(--ah-border);
     color: var(--ah-muted);
-    font-size: 13px;
+    font-size: var(--ah-fs-sm);
     font-weight: 600;
     text-align: left;
     white-space: nowrap;
 }
 
 .audit-history-table td {
-    padding: 9px 16px;
+    padding: calc(var(--ah-pad-y) - 2px) var(--ah-pad-x);
     border-bottom: 1px solid var(--ah-border);
     vertical-align: middle;
     line-height: 1.5;
@@ -126,24 +178,28 @@
     border-bottom: none;
 }
 
-.audit-history-table tbody tr:hover {
-    background: var(--ah-hover);
+@media (hover: hover) {
+    .audit-history-table tbody tr:hover {
+        background: var(--ah-hover);
+    }
 }
 
 /* Column widths */
 .audit-history-col-when {
     width: 16%;
-    min-width: 160px;
+    min-width: 150px;
     white-space: nowrap;
 }
 
 .audit-history-col-who {
-    width: 16%;
-    min-width: 150px;
+    width: 18%;
+    min-width: 140px;
 }
 
 .audit-history-col-what {
+    min-width: 220px;
     overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 /* ========================================
@@ -184,7 +240,8 @@
     display: block;
     margin-top: 2px;
     color: var(--ah-muted);
-    font-size: 12px;
+    font-size: var(--ah-fs-sm);
+    overflow-wrap: anywhere;
 }
 
 /* ========================================
@@ -193,55 +250,148 @@
 .audit-history-count {
     margin: 10px 0 0;
     color: var(--ah-muted);
-    font-size: 13px;
+    font-size: var(--ah-fs-sm);
 }
 
 .audit-history-empty,
 .audit-history-message {
-    padding: 22px 16px;
+    padding: clamp(1.125rem, 4vw, 2rem) 16px;
     color: var(--ah-muted);
-    font-size: 14px;
+    font-size: var(--ah-fs);
     text-align: center;
 }
 
 .audit-history-error {
     padding: 16px;
     color: var(--ah-danger);
-    font-size: 14px;
+    font-size: var(--ah-fs);
+    overflow-wrap: anywhere;
 }
 
 /* ========================================
-   TABLETS (<= 1024px)
+   PAGINATION
 ======================================== */
-@media (max-width: 1024px) {
+.audit-history-pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--ah-gap) 16px;
+    margin-top: 16px;
+}
+
+.audit-history-pagination-buttons {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.audit-history-pagination-buttons button {
+    min-height: var(--ah-control-h);
+    padding: 8px 14px;
+    border: 1px solid var(--ah-border);
+    border-radius: 6px;
+    background: var(--ah-surface);
+    color: var(--ah-text);
+    font: inherit;
+    font-size: var(--ah-fs);
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 0.15s ease;
+}
+
+@media (hover: hover) {
+    .audit-history-pagination-buttons button:hover:not(:disabled) {
+        background: var(--ah-hover);
+    }
+}
+
+.audit-history-pagination-buttons button:active:not(:disabled) {
+    background: var(--ah-hover);
+}
+
+.audit-history-pagination-buttons button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Page number input */
+.audit-history-page-input {
+    width: 4rem;
+    min-width: 3.25rem;
+    min-height: var(--ah-control-h);
+    margin: 0 6px;
+    padding: 0 8px;
+    border: 1px solid var(--ah-input-border);
+    border-radius: 6px;
+    background: var(--ah-surface);
+    color: var(--ah-text);
+    font: inherit;
+    font-size: var(--ah-fs);
+    text-align: center;
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+/* Hide the tiny number spinners (hard to tap, clash with centered text) */
+.audit-history-page-input::-webkit-outer-spin-button,
+.audit-history-page-input::-webkit-inner-spin-button {
+    margin: 0;
+    -webkit-appearance: none;
+}
+
+/* ========================================
+   WIDE (container >= 900px)
+======================================== */
+@container audit (min-width: 900px) {
     .audit-history-search {
-        flex-basis: 100%;
-        max-width: none;
-        order: 5;
+        flex-basis: 320px;
     }
 }
 
 /* ========================================
-   MOBILE (<= 640px): each row becomes a stacked card
+   MEDIUM (container <= 760px)
+   Small tablets, big phones landscape, desktop with sidebar open
 ======================================== */
-@media (max-width: 640px) {
-    .audit-history-toolbar {
-        gap: 10px;
+@container audit (max-width: 760px) {
+    .audit-history-search {
+        flex: 1 1 100%;
+        max-width: none;
+        order: 5;
+    }
+
+    .audit-history-filter {
+        flex: 1 1 150px;
+    }
+
+    .audit-history-col-when,
+    .audit-history-col-who {
+        width: auto;
+    }
+}
+
+/* ========================================
+   COMPACT (container <= 600px): rows become stacked cards
+   Phones (portrait), narrow tablets with sidebar, split-screen
+======================================== */
+@container audit (max-width: 600px) {
+    /* Search first, full width; filters two per row */
+    .audit-history-search {
+        order: -1;
     }
 
     .audit-history-filter,
     .audit-history-clear {
-        flex: 1 1 calc(50% - 5px);
+        flex: 1 1 calc(50% - 6px);
         min-width: 0;
-        min-height: 40px;
-    }
-
-    .audit-history-search {
-        min-height: 40px;
     }
 
     .audit-history-table-wrap {
         overflow-x: visible;
+        border-radius: 8px;
+        background-image: none;
     }
 
     .audit-history-table,
@@ -257,8 +407,13 @@
         position: absolute;
         width: 1px;
         height: 1px;
+        margin: -1px;
+        padding: 0;
         overflow: hidden;
         clip: rect(0 0 0 0);
+        clip-path: inset(50%);
+        white-space: nowrap;
+        border: 0;
     }
 
     .audit-history-table tr {
@@ -273,17 +428,196 @@
     .audit-history-table td {
         padding: 2px 0;
         border-bottom: none;
-        font-size: 14px;
+        font-size: var(--ah-fs);
     }
 
     .audit-history-col-when,
-    .audit-history-col-who {
+    .audit-history-col-who,
+    .audit-history-col-what {
         width: 100%;
         min-width: 0;
     }
 
     .audit-history-col-when {
         color: var(--ah-muted);
-        font-size: 12px;
+        font-size: var(--ah-fs-sm);
+        white-space: normal;
+    }
+
+    /* Optional labels when td has data-label="..." */
+    .audit-history-table td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        color: var(--ah-muted);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .audit-history-table td.audit-history-col-who[data-label]::before,
+    .audit-history-table td.audit-history-col-when[data-label]::before {
+        display: none;
+    }
+
+    /* Pagination: stacked, easy to tap */
+    .audit-history-pagination {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+    }
+
+    .audit-history-pagination-buttons {
+        justify-content: center;
+        flex-wrap: nowrap;
+        gap: 8px;
+    }
+
+    .audit-history-pagination-buttons button {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .audit-history-page-input {
+        flex: 0 0 4rem;
+    }
+}
+
+/* ========================================
+   TINY (container <= 380px): small phones, 320px reflow
+======================================== */
+@container audit (max-width: 380px) {
+    .audit-history-filter,
+    .audit-history-clear {
+        flex: 1 1 100%;
+    }
+
+    .audit-history-pagination-buttons {
+        flex-wrap: wrap;
+    }
+
+    .audit-history-pagination-buttons button {
+        flex: 1 1 calc(50% - 4px);
+    }
+}
+
+/* ========================================
+   TOUCH DEVICES (phones + tablets, any size or orientation)
+   44px tap targets, 16px inputs so iOS does not zoom on focus
+======================================== */
+@media (pointer: coarse) {
+    .audit-history-page {
+        --ah-control-h: 2.75rem;
+    }
+
+    .audit-history-filter,
+    .audit-history-search,
+    .audit-history-page-input {
+        font-size: max(16px, var(--ah-fs));
+    }
+
+    .audit-history-pagination-buttons button {
+        min-width: 2.75rem;
+    }
+}
+
+/* ========================================
+   SHORT SCREENS / LANDSCAPE PHONES
+   Saves vertical space and keeps the table layout when wide enough
+======================================== */
+@media (max-height: 500px) and (orientation: landscape) {
+    .audit-history-toolbar {
+        margin: 10px 0;
+        gap: 8px;
+    }
+
+    .audit-history-table td {
+        padding-top: 6px;
+        padding-bottom: 6px;
+    }
+
+    .audit-history-pagination {
+        margin-top: 10px;
+    }
+}
+
+/* ========================================
+   NOTCHES / SAFE AREAS (landscape phones)
+======================================== */
+@supports (padding: max(0px)) {
+    .audit-history-page {
+        padding-left: env(safe-area-inset-left, 0px);
+        padding-right: env(safe-area-inset-right, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+}
+
+/* ========================================
+   ACCESSIBILITY PREFERENCES
+======================================== */
+@media (prefers-reduced-motion: reduce) {
+    .audit-history-page * {
+        transition: none !important;
+        animation: none !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+@media (prefers-contrast: more) {
+    .audit-history-page {
+        --ah-border: var(--ah-input-border);
+    }
+
+    .audit-history-count,
+    .audit-history-changes,
+    .audit-history-empty,
+    .audit-history-message {
+        color: var(--ah-text);
+    }
+}
+
+@media (forced-colors: active) {
+    .audit-history-filter,
+    .audit-history-search,
+    .audit-history-clear,
+    .audit-history-page-input,
+    .audit-history-table-wrap,
+    .audit-history-pagination-buttons button {
+        border: 1px solid CanvasText;
+    }
+
+    .audit-history-table-wrap {
+        background-image: none;
+    }
+
+    .audit-history-avatar {
+        border: 1px solid CanvasText;
+        background: Canvas;
+        color: CanvasText;
+    }
+
+    .audit-history-pagination-buttons button:disabled {
+        color: GrayText;
+        border-color: GrayText;
+    }
+}
+
+/* ========================================
+   PRINT
+======================================== */
+@media print {
+    .audit-history-toolbar,
+    .audit-history-pagination {
+        display: none;
+    }
+
+    .audit-history-table-wrap {
+        overflow: visible;
+        border: none;
+        background-image: none;
+    }
+
+    .audit-history-table tr {
+        break-inside: avoid;
     }
 }

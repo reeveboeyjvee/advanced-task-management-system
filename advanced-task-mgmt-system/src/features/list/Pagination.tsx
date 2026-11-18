@@ -33,7 +33,7 @@ export default function Pagination({
                     onClick={() => onPageChange(currentPage - 1)}
                     disabled={currentPage === 1}
                 >
-                    ‹ Previous
+                    Previous
                 </button>
                 <span className="task-pagination-info">
                     Page {currentPage} of {totalPages}
@@ -43,7 +43,7 @@ export default function Pagination({
                     onClick={() => onPageChange(currentPage + 1)}
                     disabled={currentPage >= totalPages}
                 >
-                    Next ›
+                    Next
                 </button>
                 {/* Allow users to choose how many tasks appear on each page. */}
                 <span className="task-pagination-size">

@@ -1,7 +1,6 @@
 # AI Usage Log
 
 ## 1. Purpose of AI Usage
-
 AI tools were used as development assistants throughout the development
 of the Advanced Task Management System.
 
@@ -862,6 +861,74 @@ Supabase RLS policies were inspected and confirmed to restrict notification acce
 - Loading, empty and error states are important because the notification interface must handle different application and network conditions.
 - Running TypeScript checks, linting, formatting checks and production builds helps identify problems before considering a feature complete.
 
+### 4.18 Audit History: Readable Activity Descriptions and Team Audit Records
+**AI Tool:** ChatGPT
+
+**Important questions:**
+- How can audit records show meaningful descriptions instead of technical IDs or raw database values?
+- How should task assignee changes display user names instead of UUIDs?
+- How can team creation, updates, member additions, member removals and deletion be described clearly?
+- How can multiple members added or removed in one operation be displayed together in a single audit entry?
+- How should the team member count in a creation or deletion record be calculated?
+- How can audit descriptions be tested to confirm that the correct information is displayed?
+
+**Problems encountered:**
+- Some audit records contained UUIDs or technical change values that were difficult for users to understand.
+- Team-related audit records needed to display the team name and useful membership information.
+- Bulk member changes needed to be represented as one readable audit entry rather than displaying confusing or incomplete details.
+- The member count for team creation needed to exclude the team creator.
+- Audit history pagination needed to support direct page-number entry while handling empty, invalid and out-of-range values.
+
+**Solutions attempted:**
+- Reviewed the audit description helper and the data stored in each audit record.
+- Updated task assignee descriptions to look up and display user names instead of UUIDs.
+- Improved team creation and deletion descriptions to show the team name and member count, excluding the creator.
+- Updated team modification descriptions to show readable Name and Description changes.
+- Updated bulk Members Added and Members Removed descriptions to display the affected member names together in one audit entry.
+- Implemented pagination with 10 audit records per page.
+- Added Previous and Next controls and a page-number input that allows users to type a page number directly.
+- Added page-number validation so empty input is restored, zero is clamped to the first page, and values above the available range are clamped to the last page.
+- Reset pagination to the first page when the selected filters or search text change.
+- Tested the relevant audit descriptions and pagination interactions in the browser.
+
+**Outcome:**
+The audit history displays more readable descriptions for task assignee changes and team creation, updates, bulk member additions, bulk member removals and deletion. Pagination was browser-tested, including Previous and Next navigation, direct page-number entry, Enter key handling, empty input, zero, out-of-range values and resetting to the first page after changing filters or search text.
+
+**Lessons learned:**
+- Audit records should be understandable to users, not just technically accurate database records.
+- Related changes made in one bulk operation should be grouped into a clear activity description where appropriate.
+- User IDs should be translated into readable names when the required user information is available.
+- Pagination inputs need validation because users can enter empty, invalid or out-of-range values.
+- Filters, search and pagination are connected: changing the result set should return the user to a valid page.
+
+### 4.19 Teams Management: Dialog Dismissal Behaviour
+**AI Tool:** ChatGPT
+
+**Important questions:**
+- How can dialogs be prevented from closing when a user clicks outside the dialog content?
+- How can outside-click dismissal be disabled without removing the Escape key or Close/Cancel button behaviour?
+- Which parts of the Create/Edit Team, Delete Confirmation and Team Overview dialogs need to be updated?
+
+**Problem encountered:**
+The Create/Edit Team, Delete Confirmation and Team Overview dialogs closed when users clicked the backdrop outside the dialog content. The intended behaviour was to keep each dialog open unless the user used an explicit closing action.
+
+**Solutions attempted:**
+- Reviewed the `onMouseDown` handlers attached to the three dialog backdrops in `TeamsPage.tsx`.
+- Removed the backdrop `onMouseDown` closing handlers while keeping the backdrop elements and dialog content structure.
+- Kept the existing Escape key event listener so it could continue closing the dialogs.
+- Kept the existing Close and Cancel buttons.
+- Tested clicking outside each dialog to verify that it remained open.
+- Tested the Escape key and the relevant Close/Cancel buttons to verify that users could still close the dialogs.
+
+**Outcome:**
+The Create/Edit Team, Delete Confirmation and Team Overview dialogs no longer close when users click outside their content. The Escape key and the existing Close/Cancel buttons continue to close the dialogs correctly. All three dialog behaviours were tested successfully in the browser.
+
+**Lessons learned:**
+- Dialog dismissal behaviour should be intentional and consistent across the application.
+- Removing outside-click dismissal does not require removing other closing methods such as Escape or explicit buttons.
+- When several dialogs share the same backdrop behaviour, each dialog should be checked so that the change is applied consistently.
+- Browser testing is important to confirm that disabling one interaction does not accidentally break the remaining ways to close a dialog.
+
 ## 5. Verification and Testing
 AI assistance was not treated as a replacement for independent testing.
 
@@ -919,6 +986,12 @@ activities:
 - Verifying that the unread count updated correctly after notification management actions.
 - Testing the unread notification filter.
 - Testing notification dropdown dismissal when clicking outside the panel.
+- Testing Audit History descriptions for team creation, team updates, bulk member additions, bulk member removals and team deletion.
+- Verifying that task assignee changes display user names instead of UUIDs.
+- Testing Audit History pagination using Previous and Next, direct page-number entry, Enter, empty input, zero and out-of-range values.
+- Verifying that changing Audit History filters or search text resets pagination to the first page.
+- Testing Create/Edit Team, Delete Confirmation and Team Overview dialogs to confirm that clicking outside does not close them.
+- Testing the Escape key and relevant Close/Cancel buttons to confirm that the three Teams dialogs can still be closed.
 - Testing notification empty, loading and error states.
 - Testing notification display in light and dark themes.
 - Reviewing Supabase RLS policies to verify user-specific notification access restrictions.
@@ -983,3 +1056,7 @@ with AI assistance.
 - Automated component tests help verify notification interface behaviour, while manual testing is still necessary for database integration and actual application workflows.
 - Testing deadline reminders, overdue notifications, persistence, duplicate prevention and notification management helps verify the complete notification workflow.
 - Loading, empty and error states improve the reliability and usability of application interfaces.
+- Audit history descriptions should translate technical identifiers and database changes into information that users can understand.
+- Bulk membership changes are easier to review when the affected member names are grouped into one audit entry.
+- Pagination should validate direct user input and reset when filters or search change the result set.
+- Dialogs should have deliberate dismissal behaviour; outside-click, Escape and explicit button actions can be controlled separately.
