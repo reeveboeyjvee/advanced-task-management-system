@@ -64,12 +64,17 @@ main {
     font-size: 2rem;
     font-weight: 700;
     line-height: 1.2;
+    text-align: left;
 }
 
-/* Subtitle directly under the title (e.g. "View and manage your tasks.") */
+/* Subtitle directly under the title (e.g. "View and manage your tasks.")
+   Same size on every page, left aligned with the title. */
 .page-area h1 + p {
     margin: 0;
     color: var(--text-secondary);
+    font-size: 16px;
+    line-height: 1.5;
+    text-align: left;
 }
 
 /* A title with no subtitle gets the same gap below it that a title + subtitle
@@ -308,12 +313,34 @@ body,
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
     gap: 16px;
-    margin-bottom: 24px;
+    margin-bottom: clamp(16px, 2vw, 24px);
 }
 
 .project-page-header p {
     margin: 0;
+}
+
+/* Title and subtitle stacked on the left, same as the Dashboard heading
+   (.dashboard-heading): 8px apart, no extra margins, left aligned. */
+.project-page-header .project-page-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    text-align: left;
+}
+
+.project-page-header .project-page-heading h1 {
+    margin: 0;
+    line-height: 1.1;
+}
+
+.project-page-header .project-page-heading p {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 16px;
 }
 
 .project-page-header-actions {
@@ -2586,7 +2613,8 @@ body,
     display: flex;
     flex-direction: column;
     gap: 8px;
-    width: 100%;
+    width: fit-content;     /* card only as wide as its content */
+    max-width: 100%;        /* never overflow the screen */
     margin-top: 10px;
     padding: 12px;
     border: 1px solid var(--border-color);
@@ -2595,12 +2623,13 @@ body,
     box-shadow: 0 4px 14px rgb(0 0 0 / 6%);
 }
 
+/* Each saved view row hugs its content instead of stretching full width */
 .saved-view-item {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: space-between; /* name on the left, actions on the right */
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 12px;
     min-width: 0;
     padding: 10px;
     border: 1px solid var(--border-color);
@@ -2608,13 +2637,15 @@ body,
     background: var(--app-bg);
 }
 
-.saved-view-apply {
-    flex: 1;
-    min-width: 120px;
-    padding: 8px;
+/* View name button: only as wide as its text */
+.saved-views-list .saved-view-apply {
+    flex: 0 1 auto;
+    min-width: 0;
+    padding: 10px 24px;
     border: none;
-    background: transparent;
-    color: var(--text-primary);
+    border-radius: 8px;
+    background: var(--primary-button-bg);
+    color: var(--primary-button-text);
     font-size: 14px;
     font-weight: 600;
     text-align: left;
@@ -2622,8 +2653,9 @@ body,
     cursor: pointer;
 }
 
-.saved-view-apply:hover {
-    color: var(--accent);
+.saved-views-list .saved-view-apply:hover {
+    opacity: 0.85;
+    color: var(--primary-button-text);
 }
 
 .saved-view-actions {
@@ -2648,8 +2680,13 @@ body,
     background: var(--hover-bg);
 }
 
-.saved-view-actions button:last-child {
+/* Delete text is red */
+.saved-view-actions .saved-view-delete {
     color: #dc2626;
+}
+
+[data-theme='dark'] .saved-view-actions .saved-view-delete {
+    color: #f87171; /* lighter red so it stays readable on dark surfaces */
 }
 
 .saved-views-empty {
@@ -2683,6 +2720,10 @@ body,
     .saved-view-actions button {
         width: 100%;
         padding: 9px 5px;
+    }
+
+    .saved-views-list {
+        width: 100%;
     }
 }
 
@@ -2828,13 +2869,18 @@ body,
 ================================ */
 .filter-bar {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;        /* wrap to a second row instead of scrolling */
+    align-items: center;
+    gap: 8px 10px;          /* 8px between rows, 10px between filters */
+    margin-bottom: 20px;
+}
+
+/* Group by + Clear filters always stay side by side */
+.filter-bar-end {
+    display: flex;
+    flex: 0 0 auto;
     align-items: center;
     gap: 10px;
-    margin-bottom: 20px;
-    padding: 3px; /* room for focus outlines inside the scroll area */
-    overflow-x: auto;
-    scrollbar-width: thin;
 }
 
 .filter-select,
@@ -2878,6 +2924,7 @@ body,
 .filter-clear-button {
     font-weight: 600;
     white-space: nowrap;
+    margin-left: auto;
 }
 
 .filter-select:hover:not(:disabled),
@@ -3018,9 +3065,10 @@ body,
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 16px;
+    gap: 12px;
 }
 
+/* Previous and Next Buttons */
 .task-pagination button {
     min-height: 44px;
     padding: 0 18px;
@@ -3029,16 +3077,97 @@ body,
     background-color: var(--surface-bg);
     color: var(--text-primary);
     font: inherit;
-    font-size: 15px;
+    font-size: 14px;
     white-space: nowrap;
     cursor: pointer;
     transition:
         background-color 0.2s ease,
-        border-color 0.2s ease;
+        border-color 0.2s ease,
+        opacity 0.2s ease;
 }
 
 .task-pagination button:hover:not(:disabled) {
     background-color: var(--hover-bg);
+    border-color: var(--accent);
+}
+
+.task-pagination button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* Page number information */
+.task-pagination-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-primary);
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+/* Editable page number input */
+.task-pagination-info input {
+    width: 56px;
+    height: 42px;
+    padding: 0 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background-color: var(--surface-bg);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 14px;
+    text-align: center;
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.task-pagination-info input:hover:not(:disabled) {
+    border-color: var(--accent);
+}
+
+.task-pagination-info input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.task-pagination-info input:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Remove number input spinner buttons */
+.task-pagination-info input::-webkit-inner-spin-button,
+.task-pagination-info input::-webkit-outer-spin-button {
+    margin: 0;
+    appearance: none;
+}
+
+.task-pagination-size {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;          /* push rows-per-page to the right on wide screens */
+    color: var(--text-primary);
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+.task-pagination-size select {
+    min-height: 42px;
+    padding: 0 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background-color: var(--surface-bg);
+    color: var(--text-primary);
+    font: inherit;
+    cursor: pointer;
+    transition: border-color 0.2s ease;
+}
+
+.task-pagination-size select:hover {
     border-color: var(--accent);
 }
 
@@ -3048,38 +3177,6 @@ body,
     outline-offset: 2px;
 }
 
-.task-pagination button:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-}
-
-.task-pagination-info {
-    color: var(--text-primary);
-    font-size: 15px;
-    white-space: nowrap;
-}
-
-.task-pagination-size {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-left: auto; /* push rows-per-page to the right on wide screens */
-    color: var(--text-primary);
-    font-size: 15px;
-    white-space: nowrap;
-}
-
-.task-pagination-size select {
-    min-height: 44px;
-    padding: 0 12px;
-    border: 1px solid var(--border-color);
-    border-radius: 10px;
-    background-color: var(--surface-bg);
-    color: var(--text-primary);
-    font: inherit;
-    cursor: pointer;
-}
-
 /* ---------- Large desktop (1200px and up) ---------- */
 @media (min-width: 1200px) {
     .task-pagination-wrapper {
@@ -3087,21 +3184,21 @@ body,
     }
 
     .task-pagination-summary {
-        font-size: 15px;
+        font-size: 12px;
     }
 }
 
 /* ---------- Laptop / small desktop (up to 1199px) ---------- */
 @media (max-width: 1199px) {
     .task-pagination {
-        gap: 14px;
+        gap: 12px;
     }
 }
 
 /* ---------- Tablet (up to 768px) ---------- */
 @media (max-width: 768px) {
     .task-pagination {
-        gap: 12px;
+        gap: 10px;
     }
 
     .task-pagination button {
@@ -3136,13 +3233,21 @@ body,
 
     .task-pagination button {
         width: 100%;
-        padding: 0 10px;
-        font-size: 14px;
+        min-height: 40px;
+        padding: 0 8px;
+        font-size: 13px;
     }
 
     .task-pagination-info {
-        font-size: 14px;
-        text-align: center;
+        gap: 5px;
+        font-size: 13px;
+    }
+
+    .task-pagination-info input {
+        width: 46px;
+        height: 40px;
+        padding: 0 4px;
+        font-size: 16px;
     }
 
     /* Row 2: Rows per page spans full width, label left, select right */
@@ -3156,19 +3261,29 @@ body,
 
     .task-pagination-size select {
         min-width: 90px;
+        min-height: 40px;
         font-size: 16px; /* 16px stops iOS Safari from zooming on focus */
     }
 }
 
 /* ---------- Small phones (up to 380px) ---------- */
 @media (max-width: 380px) {
+    .task-pagination {
+        gap: 6px;
+    }
+
     .task-pagination-info {
-        font-size: 13px;
+        gap: 4px;
+        font-size: 12px;
+    }
+    
+    .task-pagination-info input {
+        width: 40px;
     }
 
     .task-pagination button {
-        padding: 0 8px;
-        font-size: 13px;
+        padding: 0 6px;
+        font-size: 12px;
     }
 }
 
@@ -3207,12 +3322,21 @@ video {
 
 /* ---------- Desktop (1025px and up) ---------- */
 @media (min-width: 1025px) {
-    /* Keep content readable on very wide monitors. */
+    /* Keep content readable on very wide monitors.
+       Left aligned (not centred) so the title and content always start
+       at the same position as the Dashboard. */
     main.page-area {
         width: 100%;
         max-width: 1600px;
-        margin-inline: auto;
+        margin-inline: 0;
         padding: 28px 32px;
+    }
+
+    .filter-select {
+        min-width: 170px; 
+        max-width: 220px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 }
 
@@ -3238,6 +3362,10 @@ video {
     .filter-bar > * {
         width: 100%;
         min-width: 0;
+    }
+
+    .filter-bar-end {
+        display: contents; /* children become normal grid cells again */
     }
 
     .filter-clear-button {

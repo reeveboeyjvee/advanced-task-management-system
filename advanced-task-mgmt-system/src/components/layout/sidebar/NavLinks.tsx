@@ -23,7 +23,7 @@ function NavLinks({ isCollapsed }: { isCollapsed: boolean }) {
                             title="Dashboard"
                             className={({ isActive }) => (isActive ? 'active' : '')}
                         >
-                            <span className="nav-icon">◧</span>
+                            <span className="nav-icon">📊</span>
                             {!isCollapsed && <span className="nav-label">Dashboard</span>}
                         </NavLink>
                     </li>
@@ -34,7 +34,7 @@ function NavLinks({ isCollapsed }: { isCollapsed: boolean }) {
                             title="My Tasks"
                             className={({ isActive }) => (isActive ? 'active' : '')}
                         >
-                            <span className="nav-icon">☑</span>
+                            <span className="nav-icon">📝</span>
                             {!isCollapsed && <span className="nav-label">List</span>}
                         </NavLink>
                     </li>
@@ -45,7 +45,7 @@ function NavLinks({ isCollapsed }: { isCollapsed: boolean }) {
                             title="Board"
                             className={({ isActive }) => (isActive ? 'active' : '')}
                         >
-                            <span className="nav-icon">▦</span>
+                            <span className="nav-icon"> 🗂️</span>
                             {!isCollapsed && <span className="nav-label">Board</span>}
                         </NavLink>
                     </li>
@@ -56,7 +56,7 @@ function NavLinks({ isCollapsed }: { isCollapsed: boolean }) {
                             title="Calendar"
                             className={({ isActive }) => (isActive ? 'active' : '')}
                         >
-                            <span className="nav-icon">▦</span>
+                            <span className="nav-icon">📆</span>
                             {!isCollapsed && <span className="nav-label">Calendar</span>}
                         </NavLink>
                     </li>
@@ -67,7 +67,7 @@ function NavLinks({ isCollapsed }: { isCollapsed: boolean }) {
                             title="Timeline"
                             className={({ isActive }) => (isActive ? 'active' : '')}
                         >
-                            <span className="nav-icon">▤</span>
+                            <span className="nav-icon">🗓️</span>
                             {!isCollapsed && <span className="nav-label">Timeline</span>}
                         </NavLink>
                     </li>
@@ -86,7 +86,7 @@ function NavLinks({ isCollapsed }: { isCollapsed: boolean }) {
                             title="Projects"
                             className={({ isActive }) => (isActive ? 'active' : '')}
                         >
-                            <span className="nav-icon">◈</span>
+                            <span className="nav-icon">🧩</span>
                             {!isCollapsed && <span className="nav-label">Projects</span>}
                         </NavLink>
                     </li>
@@ -98,7 +98,7 @@ function NavLinks({ isCollapsed }: { isCollapsed: boolean }) {
                             title="Team"
                             className={({ isActive }) => (isActive ? 'active' : '')}
                         >
-                            <span className="nav-icon">♙</span>
+                            <span className="nav-icon">👥</span>
                             {!isCollapsed && <span className="nav-label">Team</span>}
                         </NavLink>
                     </li>
@@ -117,7 +117,7 @@ function NavLinks({ isCollapsed }: { isCollapsed: boolean }) {
                             title="Audit History"
                             className={({ isActive }) => (isActive ? 'active' : '')}
                         >
-                            <span className="nav-icon">◷</span>
+                            <span className="nav-icon">🕒</span>
                             {!isCollapsed && <span className="nav-label">Audit History</span>}
                         </NavLink>
                     </li>

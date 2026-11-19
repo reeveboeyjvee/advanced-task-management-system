@@ -98,18 +98,20 @@ export default function FilterBar(props: FilterBarProps) {
                 aria-label="Filter tasks by tag"
                 value={props.tagId}
                 onChange={(e) => props.onTagChange(e.target.value)}
+                disabled={props.isLoadingTags}
             >
                 {/* An empty value means no tag filter is applied. */}
                 <option value="">All tags</option>
-                {props.isLoadingTags && <option disabled>Loading tags...</option>}
                 {!props.isLoadingTags && props.tagLoadError && (
                     <option disabled>Tags unavailable</option>
                 )}
-                {props.tags.map((tag) => (
-                    <option key={tag.id} value={tag.id}>
-                        {tag.name}
-                    </option>
-                ))}
+                {[...props.tags]
+                    .sort((a, b) => a.name.localeCompare(b.name))
+                    .map((tag) => (
+                        <option key={tag.id} value={tag.id}>
+                            {tag.name}
+                        </option>
+                    ))}
             </select>
             <select
                 className="filter-select"
@@ -144,10 +146,12 @@ export default function FilterBar(props: FilterBarProps) {
                     />
                 </>
             )}
-            <GroupBySelect value={props.groupBy} onChange={props.onGroupByChange} />
-            <button type="button" className="filter-clear-button" onClick={props.onClear}>
-                Clear filters
-            </button>
+            <div className="filter-bar-end">
+                <GroupBySelect value={props.groupBy} onChange={props.onGroupByChange} />
+                <button type="button" className="filter-clear-button" onClick={props.onClear}>
+                    Clear filters
+                </button>
+            </div>
         </div>
-    );
+    )
 }

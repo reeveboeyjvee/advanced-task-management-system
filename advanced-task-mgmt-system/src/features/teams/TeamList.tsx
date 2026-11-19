@@ -145,18 +145,30 @@ export default function TeamList({ teams, membersByTeam, tasks, currentUserId, o
 
                                 {/* Provide actions according to the user's team permissions. */}
                                 <div className="team-card-actions">
-                                    <button type="button" onClick={() => onViewTeam(team)}>
+                                    <button 
+                                        type="button" 
+                                        className="team-card-view" 
+                                        onClick={() => onViewTeam(team)}
+                                    >
                                         View Team
                                     </button>
                                     {team.created_by === currentUserId && (
-                                        <div>
-                                            <button type="button" onClick={() => onEditTeam(team)}>
+                                        <>
+                                            <button
+                                                type="button"
+                                                className="team-card-edit"
+                                                onClick={() => onEditTeam(team)}
+                                            >
                                                 Edit
                                             </button>
-                                            <button type="button" onClick={() => onDeleteTeam(team)}>
+                                            <button
+                                                type="button"
+                                                className="team-card-delete"
+                                                onClick={() => onDeleteTeam(team)}
+                                            >
                                                 Delete
                                             </button>
-                                        </div>
+                                        </>
                                     )}
                                 </div>
                             </div>

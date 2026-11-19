@@ -67,26 +67,6 @@ export default function ProjectPage() {
             }
         }
 
-        const renameCountBeforeSave = Math.min(
-            unmatchedSectionsBeforeSave.length,
-            newSectionNames.length,
-        );
-
-        const sectionsToDeleteBeforeSave = unmatchedSectionsBeforeSave.slice(renameCountBeforeSave);
-
-        // Confirm before saving any project or section changes.
-        if (sectionsToDeleteBeforeSave.length > 0) {
-            const sectionNamesToDelete = sectionsToDeleteBeforeSave
-                .map((section) => section.name)
-                .join(', ');
-
-            const confirmed = window.confirm(
-                `Are you sure you want to permanently delete these sections: ${sectionNamesToDelete}?`,
-            );
-
-            if (!confirmed) return false;
-        }
-
         const isCreatingProject = editingProject === null;
         let savedProject: Project | null;
 
@@ -117,7 +97,7 @@ export default function ProjectPage() {
         // Match submitted names with existing sections first.
         for (const sectionName of sectionNames) {
             const matchingIndex = unmatchedSections.findIndex(
-                (section) => section.name.toLowerCase() === sectionName.toLowerCase(),
+                (section) => section.name.toLowerCase() === sectionName.toLowerCase()
             );
 
             if (matchingIndex !== -1) {
@@ -246,7 +226,10 @@ export default function ProjectPage() {
     return (
         <div>
             <div className="project-page-header">
-                <h1>Projects</h1>
+                <div className="project-page-heading">
+                    <h1>Projects</h1>
+                    <p>Progress across every project.</p>
+                </div>
                 <div className="project-page-header-actions">
                     <button onClick={handleCreate}>Create Project</button>
                     <button onClick={toggleProjectView} aria-pressed={showArchived}>
@@ -284,7 +267,7 @@ export default function ProjectPage() {
                     {displayedProjects.map((project) => {
                         // Only display sections belonging to this project
                         const projectSections = sections.filter(
-                            (section) => section.project_id === project.id,
+                            (section) => section.project_id === project.id
                         );
 
                         // Calculate the completion progress for this project.

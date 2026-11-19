@@ -15,7 +15,16 @@ const startupViewRoutes: Record<string, string> = {
     timeline: '/timeline',
     projects: '/projects',
     team: '/team',
-    'audit-history': '/history',
+    'audit-history': '/history'
+};
+
+// Error message for each field (a missing key means the field is valid).
+type LoginFieldErrors = Partial<Record<'email' | 'password', string>>;
+
+// Input id for each field, in the order they appear on screen.
+const fieldIds: Record<keyof LoginFieldErrors, string> = {
+    email: 'email',
+    password: 'password'
 };
 
 export default function LoginPage() {
@@ -24,7 +33,7 @@ export default function LoginPage() {
     const [password, setPassword] = useState<string>('');
 
     // Store validation or login error messages.
-    const [errors, setErrors] = useState<string[]>([]);
+    const [errors, setErrors] = useState<LoginFieldErrors>({});
 
     // Track whether the login request is processing.
     const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -37,24 +46,34 @@ export default function LoginPage() {
     const { showToast } = useToast();
 
     // Check the form inputs before sending a login request.
-    function validateForm(email: string, password: string): string[] {
-        const validationErrors: string[] = [];
+    function validateForm(email: string, password: string): LoginFieldErrors {
+        const validationErrors: LoginFieldErrors = {};
 
         // Make sure the email field is not empty.
         if (email.trim() === '') {
-            validationErrors.push('Email is required.');
+            validationErrors.email = 'This Field is Required';
         }
         // Check whether the email has a basic valid format.
         else if (!/^\S+@\S+\.\S+$/.test(email)) {
-            validationErrors.push('Email is invalid.');
+            validationErrors.email = 'Invalid email';
         }
 
         // Make sure the password field is not empty.
         if (password.trim() === '') {
-            validationErrors.push('Password is required.');
+            validationErrors.password = 'This Field is Required';
         }
 
         return validationErrors;
+    }
+
+    // Remove a field's error as soon as the user starts fixing it.
+    function clearError(field: keyof LoginFieldErrors) {
+        setErrors((prev) => {
+            if (!prev[field]) return prev;
+            const next = { ...prev };
+            delete next[field];
+            return next;
+        });
     }
 
     // Handle the login form submission.
@@ -66,11 +85,17 @@ export default function LoginPage() {
         const validationErrors = validateForm(email, password);
         setErrors(validationErrors);
 
-        // Stop if the form contains validation errors.
-        if (validationErrors.length > 0) return;
+        // Stop if the form contains validation errors, and move focus to the
+        // first invalid field so keyboard and screen-reader users land on it.
+        const firstInvalid = (Object.keys(fieldIds) as (keyof LoginFieldErrors)[]).find(
+            (field) => validationErrors[field]
+        );
+        if (firstInvalid) {
+            document.getElementById(fieldIds[firstInvalid])?.focus();
+            return;
+        }
 
         setIsLoading(true);
-        setErrors([]);
 
         try {
             // Call the login function from AuthContext.
@@ -82,12 +107,16 @@ export default function LoginPage() {
             if (error) throw error;
             const startupView = user?.user_metadata?.startup_view;
 
+            // Empty the form so nothing is left behind if the user comes back.
+            setEmail('');
+            setPassword('');
+
             // Redirect the user to their preferred startup page.
             navigate(startupViewRoutes[startupView] ?? '/', { replace: true });
         } catch (error) {
             showToast(
                 error instanceof Error ? error.message : 'Something went wrong. Please try again.',
-                'error',
+                'error'
             );
         } finally {
             // Re-enable the login button after the request finishes.
@@ -100,7 +129,7 @@ export default function LoginPage() {
         function clearFields() {
             setEmail('');
             setPassword('');
-            setErrors([]);
+            setErrors({});
         }
         clearFields();
         window.addEventListener('pageshow', clearFields);
@@ -108,12 +137,13 @@ export default function LoginPage() {
     }, []);
 
     return (
-        <div className="auth-screen">
-            <div className="login-page">
+        <main className="auth-screen">
+            <div className="auth-card">
                 <AuthBrand />
                 <h1>Login</h1>
 
-                <form onSubmit={handleSubmit} autoComplete="off">
+                {/* noValidate stops the browser's own popups so our messages show instead */}
+                <form className="auth-form" onSubmit={handleSubmit} autoComplete="off" noValidate>
                     {/* Email input */}
                     <div className="form-group">
                         <label htmlFor="email">Email</label>
@@ -122,10 +152,21 @@ export default function LoginPage() {
                             id="email"
                             name="email"
                             value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            required
+                            onChange={(e) => {
+                                setEmail(e.target.value);
+                                clearError('email');
+                            }}
                             autoComplete="off"
+                            autoCapitalize="none"
+                            spellCheck={false}
+                            aria-invalid={!!errors.email}
+                            aria-describedby={errors.email ? 'email-error' : undefined}
                         />
+                        {errors.email && (
+                            <span className="field-error" id="email-error" role="alert">
+                                {errors.email}
+                            </span>
+                        )}
                     </div>
 
                     {/* Password input */}
@@ -136,23 +177,23 @@ export default function LoginPage() {
                             id="password"
                             name="password"
                             value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            required
+                            onChange={(e) => {
+                                setPassword(e.target.value);
+                                clearError('password');
+                            }}
                             autoComplete="new-password"
+                            aria-invalid={!!errors.password}
+                            aria-describedby={errors.password ? 'password-error' : undefined}
                         />
+                        {errors.password && (
+                            <span className="field-error" id="password-error" role="alert">
+                                {errors.password}
+                            </span>
+                        )}
                     </div>
 
-                    {/* Display login errors */}
-                    {errors.length > 0 && (
-                        <ul className="error-messages">
-                            {errors.map((error, index) => (
-                                <li key={index}>{error}</li>
-                            ))}
-                        </ul>
-                    )}
-
                     {/* Submit the login form */}
-                    <button type="submit" disabled={isLoading}>
+                    <button type="submit" className="auth-button" disabled={isLoading} aria-busy={isLoading}>
                         {isLoading ? 'Logging in...' : 'Login'}
                     </button>
                 </form>
@@ -166,6 +207,6 @@ export default function LoginPage() {
                     </p>
                 </div>
             </div>
-        </div>
+        </main>
     )
 }

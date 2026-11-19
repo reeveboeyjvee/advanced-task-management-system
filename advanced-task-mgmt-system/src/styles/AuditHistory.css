@@ -280,6 +280,12 @@
     margin-top: 16px;
 }
 
+.audit-history-count {
+    margin: 0;
+    color: var(--ah-muted);
+    font-size: var(--ah-fs-sm);
+}
+
 .audit-history-pagination-buttons {
     display: flex;
     align-items: center;
@@ -288,10 +294,10 @@
 }
 
 .audit-history-pagination-buttons button {
-    min-height: var(--ah-control-h);
-    padding: 8px 14px;
+    min-height: 42px;
+    padding: 0 18px;
     border: 1px solid var(--ah-border);
-    border-radius: 6px;
+    border-radius: 10px;
     background: var(--ah-surface);
     color: var(--ah-text);
     font: inherit;
@@ -318,28 +324,89 @@
 }
 
 /* Page number input */
+.audit-history-pagination-buttons label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ah-text);
+    white-space: nowrap;
+}
+
 .audit-history-page-input {
-    width: 4rem;
-    min-width: 3.25rem;
-    min-height: var(--ah-control-h);
-    margin: 0 6px;
-    padding: 0 8px;
+    width: 56px;
+    min-width: 56px;
+    height: 42px;
+    padding: 0 6px;
     border: 1px solid var(--ah-input-border);
-    border-radius: 6px;
+    border-radius: 10px;
     background: var(--ah-surface);
     color: var(--ah-text);
     font: inherit;
-    font-size: var(--ah-fs);
+    font-size: max(16px, var(--ah-fs));
     text-align: center;
-    -moz-appearance: textfield;
     appearance: textfield;
+    -moz-appearance: textfield;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-/* Hide the tiny number spinners (hard to tap, clash with centered text) */
+.audit-history-page-input:hover {
+    border-color: var(--ah-accent);
+}
+
+.audit-history-page-input:focus-visible {
+    border-color: var(--ah-accent);
+    outline: none;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ah-accent) 18%, transparent);
+}
+
+/* Hide number input spinners if the input type changes to number */
 .audit-history-page-input::-webkit-outer-spin-button,
 .audit-history-page-input::-webkit-inner-spin-button {
     margin: 0;
     -webkit-appearance: none;
+}
+
+/* ========================================
+   COMPACT PAGINATION
+======================================== */
+@container audit (max-width: 600px) {
+    .audit-history-pagination {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+    }
+
+    .audit-history-pagination-buttons {
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .audit-history-pagination-buttons button {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .audit-history-page-input {
+        width: 50px;
+        min-width: 50px;
+    }
+}
+
+@container audit (max-width: 380px) {
+    .audit-history-pagination-buttons {
+        gap: 6px;
+    }
+
+    .audit-history-pagination-buttons button {
+        flex: 1 1 calc(50% - 4px);
+    }
+
+    .audit-history-pagination-buttons label {
+        width: 100%;
+        justify-content: center;
+        order: -1;
+    }
 }
 
 /* ========================================

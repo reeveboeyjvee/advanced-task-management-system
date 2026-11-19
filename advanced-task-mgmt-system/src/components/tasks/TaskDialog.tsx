@@ -68,10 +68,12 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
     const availableDependencyTasks = task
         ? tasks.filter(
             (candidate) =>
+                candidate.parent_task_id === null &&
+                candidate.archived_at === null &&
                 candidate.id !== task.id &&
                 !taskDependencies.some(
-                (dependency) => dependency.depends_on_task_id === candidate.id
-            )
+                    (dependency) => dependency.depends_on_task_id === candidate.id
+                )
         )
         : [];
 

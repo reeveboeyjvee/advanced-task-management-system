@@ -264,23 +264,32 @@
 .team-card-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 8px; /* keeps button borders from touching */
     margin-top: 16px;
 }
 
 .team-card-actions button {
-    flex: 1;
+    flex: 1 1 0;    /* equal width for every button */
     min-width: 65px;
     padding: 8px 12px;
 }
 
-.team-card-actions button:first-child {
+/* View Team and Edit: text colour matches the border colour. */
+.team-card-actions .team-card-view,
+.team-card-actions .team-card-edit {
     color: var(--accent);
     border-color: var(--accent);
 }
 
-.team-card-actions button:last-child {
+/* Delete: red text and red border. */
+.team-card-actions .team-card-delete {
     color: #dc2626;
+    border-color: #dc2626;
+}
+
+.team-card-actions .team-card-delete:hover:not(:disabled) {
+    color: #b91c1c;
+    border-color: #b91c1c;
 }
 
 /* ========================================
@@ -922,6 +931,11 @@
     .team-card-actions button {
         min-width: 0;
         padding: 8px 6px;
+    }
+
+    /* Ordinary users only see View Team, so let it span the full row. */
+    .team-card-actions .team-card-view:only-child {
+        grid-column: 1 / -1;
     }
 
     .team-overview-stats {

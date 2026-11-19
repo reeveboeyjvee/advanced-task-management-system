@@ -67,7 +67,11 @@ function SavedViewsMenu({
                                     <button type="button" onClick={() => onEditView(view)}>
                                         Edit
                                     </button>
-                                    <button type="button" onClick={() => onDeleteView(view)}>
+                                    <button 
+                                        type="button" 
+                                        className="saved-view-delete" 
+                                        onClick={() => onDeleteView(view)}
+                                    >
                                         Delete
                                     </button>
                                 </div>

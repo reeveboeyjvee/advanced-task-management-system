@@ -1,327 +1,288 @@
-/* ========================================
-   AUTHENTICATION PAGES
-======================================== */
-.login-page,
-.register-page,
-.forgot-password-page,
-.reset-password-page {
-    width: calc(100% - 32px);
-    max-width: 450px;
-    margin: 60px auto;
-    padding: 32px;
-    box-sizing: border-box;
-    background: var(--surface-bg);
-    color: var(--text-primary);
-    border: 1px solid var(--border-color);
-    border-radius: 12px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
-}
-
-/* Page headings */
-.login-page h1,
-.register-page h1,
-.forgot-password-page h1,
-.reset-password-page h1 {
-    margin: 0 0 12px;
-    font-size: 26px;
-    font-weight: 700;
-    color: var(--text-primary);
-}
-
-/* Supporting descriptions */
-.forgot-password-page > p,
-.reset-password-page > p {
-    margin-bottom: 24px;
-    color: var(--text-secondary);
-}
-
-/* ========================================
-   FORM FIELDS
-======================================== */
-.login-page .form-group,
-.register-page .form-group,
-.forgot-password-page .form-group,
-.reset-password-page .form-group,
-.login-page form > label,
-.register-page form > label,
-.forgot-password-page form > label,
-.reset-password-page form > label {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin: 0 0 18px;
-    padding: 0;
-}
-
-/* Labels */
-.login-page label,
-.register-page label,
-.forgot-password-page label,
-.reset-password-page label {
-    margin: 0;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--text-primary);
-}
-
-/* Input boxes */
-.login-page input,
-.register-page input,
-.forgot-password-page input,
-.reset-password-page input {
-    width: 100%;
-    margin: 0;
-    padding: 12px;
-    box-sizing: border-box;
-    border: 1px solid var(--input-border-color, var(--border-color));
-    border-radius: 8px;
-    outline: none;
-    background: var(--surface-bg);
-    color: var(--text-primary);
-    font-size: 14px;
-}
-
-/* Input focus effect */
-.login-page input:focus,
-.register-page input:focus,
-.forgot-password-page input:focus,
-.reset-password-page input:focus {
-    border-color: var(--input-border-color, var(--border-color));
-    box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.12);
-}
-
-/* Register page spacing when label wraps its input */
-.register-page form > label {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-bottom: 18px;
-}
-
-/* ========================================
-   FORM BUTTONS
-======================================== */
-.login-page button,
-.register-page button,
-.forgot-password-page button,
-.reset-password-page button {
-    width: 100%;
-    padding: 12px;
-    margin-top: 8px;
-    border: none;
-    border-radius: 7px;
-    background: #4f46e5;
-    color: #ffffff;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.login-page button:hover,
-.register-page button:hover,
-.forgot-password-page button:hover,
-.reset-password-page button:hover {
-    background: #4338ca;
-}
-
-.login-page button:disabled,
-.register-page button:disabled,
-.forgot-password-page button:disabled,
-.reset-password-page button:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
-/* ========================================
-   FEEDBACK MESSAGES
-======================================== */
-.error-messages {
-    margin: 12px 0;
-    padding-left: 20px;
-    color: #dc2626;
-    font-size: 13px;
-}
-
-.success-message {
-    margin: 12px 0;
-    color: #15803d;
-    font-size: 13px;
-}
-
-/* ========================================
-   AUTHENTICATION LINKS
-======================================== */
-.auth-links {
-    margin-top: 20px;
-    text-align: center;
-}
-
-.auth-links p {
-    margin: 10px 0;
-    color: var(--text-secondary);
-    font-size: 14px;
-}
-
-.login-page a,
-.register-page a,
-.forgot-password-page a,
-.reset-password-page a {
-    color: var(--sidebar-active-text);
-    font-size: 14px;
-    text-decoration: none;
-}
-
-.login-page a:hover,
-.register-page a:hover,
-.forgot-password-page a:hover,
-.reset-password-page a:hover {
-    text-decoration: underline;
-}
-
-/* ========================================
-   RESPONSIVE DESIGN
-======================================== */
-@media (max-width: 600px) {
-    .login-page,
-    .register-page,
-    .forgot-password-page,
-    .reset-password-page {
-        margin: 32px auto;
-        padding: 24px;
-    }
-}
-
-/* ========================================
-   REGISTER FORM: match login spacing
-======================================== */
-.register-page form {
-    display: flex;
-    flex-direction: column;
-    gap: 18px; /* space between fields */
-}
-
-/* Each field block (works for .form-group or a wrapping <label>) */
-.register-page .form-group,
-.register-page form > label {
-    display: flex;
-    flex-direction: column;
-    gap: 8px; /* label to input */
-    margin: 0;
-    padding: 0;
-}
-
-.register-page label,
-.register-page input {
-    margin: 0;
-}
-
-/* Kill anything else that can add hidden height */
-.register-page br {
-    display: none;
-}
-
-.register-page form > p,
-.register-page form > div:empty,
-.register-page form > span:empty {
-    margin: 0;
-    padding: 0;
-}
-
-.register-page form > button {
-    margin-top: 6px;
-}
-
-/* ========================================
-   CENTER AUTHENTICATION PAGES
-======================================== */
+/* ==========================================================================
+   1. DESIGN TOKENS  (the only place colours / sizes are defined)
+   ========================================================================== */
 .auth-screen {
+    /* Brand colours come from Theme.css, so light and dark both work.
+       Hover mixes the button colour a little toward its text colour. */
+    --auth-primary: var(--primary-button-bg);
+    --auth-primary-text: var(--primary-button-text);
+    --auth-primary-hover: color-mix(in srgb, var(--primary-button-bg) 85%, var(--primary-button-text));
+    --auth-focus-ring: var(--accent);
+
+    /* Theme.css has no status colours, so light-dark() picks one per theme
+       (it follows the color-scheme that Theme.css sets). */
+    --auth-error: light-dark(#dc2626, #f87171);
+    --auth-success: light-dark(#15803d, #4ade80);
+
+    --auth-card-radius: 0.75rem;
+    --auth-field-radius: 0.5rem;
+    --auth-touch-target: 2.75rem;          /* 44px: minimum comfortable tap size */
+    --auth-field-gap: 0.875rem;            /* space between form fields          */
+    --auth-card-padding: clamp(1rem, 3.5vw, 1.5rem);
+}
+
+
+/* ==========================================================================
+   2. PAGE WRAPPER (centres the card on every screen size)
+   - min-height uses dvh so mobile browser toolbars don't cut the page off.
+   - The card uses margin:auto, so it is centred when there is room and
+     simply scrolls from the top when there is not (small landscape phones).
+   - env() keeps content clear of notches and rounded corners.
+   ========================================================================== */
+.auth-screen {
+    display: flex;
     width: 100%;
     min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 24px 16px;
+    min-height: 100dvh;
+    padding-top: max(1rem, env(safe-area-inset-top));
+    padding-right: max(0.75rem, env(safe-area-inset-right));
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    padding-left: max(0.75rem, env(safe-area-inset-left));
     box-sizing: border-box;
     background: var(--app-bg);
 }
 
-/* Authentication form card */
-.login-page,
-.register-page,
-.forgot-password-page,
-.reset-password-page {
+
+/* ==========================================================================
+   3. CARD
+   Width grows a little on larger screens (tablet / desktop) and shrinks to
+   fit the screen on small phones.
+   ========================================================================== */
+.auth-card {
     width: 100%;
-    max-width: 450px;
-    margin: 0;
+    max-width: clamp(20rem, 40vw, 28rem);
+    margin: auto;
+    padding: var(--auth-card-padding);
+    box-sizing: border-box;
+    background: var(--surface-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--auth-card-radius);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
 }
 
-/* TaskHub logo and name */
+/* Logo + app name (rendered by <AuthBrand />) */
 .auth-brand {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 10px;
-    margin-bottom: 24px;
+    gap: 0.625rem;
+    margin-bottom: clamp(0.75rem, 2vw, 1rem);
     color: var(--text-primary);
-    font-size: 24px;
+    font-size: clamp(1.25rem, 1.1rem + 0.8vw, 1.5rem);
     font-weight: 700;
-    white-space: nowrap;
 }
 
-/* Logo icon */
 .auth-brand-icon {
-    width: 38px;
-    height: 38px;
-    flex: 0 0 38px;
     display: flex;
+    flex: 0 0 2.375rem;
     align-items: center;
     justify-content: center;
-    border-radius: 9px;
+    width: 2.375rem;
+    height: 2.375rem;
+    border-radius: 0.5625rem;
 }
 
-/* Center page titles */
-.login-page h1,
-.register-page h1,
-.forgot-password-page h1,
-.reset-password-page h1 {
+/* Page title */
+.auth-card h1 {
+    margin: 0 0 0.5rem;
+    color: var(--text-primary);
+    font-size: clamp(1.5rem, 1.2rem + 1.5vw, 1.75rem);
+    font-weight: 700;
+    line-height: 1.25;
     text-align: center;
 }
 
-/* Center descriptions */
-.forgot-password-page > p,
-.reset-password-page > p {
+/* Short description under the title (Forgot / Reset pages) */
+.auth-description {
+    margin: 0 0 1rem;
+    color: var(--text-secondary);
+    line-height: 1.5;
     text-align: center;
 }
 
-/* Center navigation links */
+
+/* ==========================================================================
+   4. FORM
+   ========================================================================== */
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--auth-field-gap);
+}
+
+/* One field = label + input + error message */
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+}
+
+.form-group label {
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+/* 16px font stops iOS Safari from zooming in when an input is focused. */
+.form-group input {
+    width: 100%;
+    min-height: var(--auth-touch-target);
+    padding: 0.75rem;
+    box-sizing: border-box;
+    background: var(--surface-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--input-border-color);
+    border-radius: var(--auth-field-radius);
+    font: inherit;
+    font-size: 1rem;
+}
+
+.form-group input::placeholder {
+    color: var(--text-secondary);
+    opacity: 0.8;
+}
+
+/* Error message under an input */
+.field-error {
+    color: var(--auth-error);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+/* Invalid input */
+.form-group input[aria-invalid="true"] {
+    border-color: var(--auth-error);
+}
+
+/* Optional success text */
+.success-message {
+    margin: 0.75rem 0;
+    color: var(--auth-success);
+    font-size: 0.875rem;
+}
+
+
+/* ==========================================================================
+   5. BUTTON
+   The transparent border keeps the button visible in Windows High Contrast.
+   ========================================================================== */
+.auth-button {
+    width: 100%;
+    min-height: var(--auth-touch-target);
+    padding: 0.75rem;
+    background: var(--auth-primary);
+    color: var(--auth-primary-text);
+    border: 1px solid transparent;
+    border-radius: var(--auth-field-radius);
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.auth-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+
+/* ==========================================================================
+   6. LINKS
+   ========================================================================== */
 .auth-links {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin-top: 0.75rem;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
     text-align: center;
 }
 
-@media (max-width: 480px) {
-    .auth-screen {
-        min-height: 100vh;
-        min-height: 100dvh;
-        padding: 16px 12px;
+.auth-links p {
+    margin: 0;
+}
+
+/* Links have no underline at rest. The underline is a background line that
+   is 0 wide until hover / keyboard focus, then grows across the text.
+   Padding gives a larger tap area; content-box keeps the line under the text. */
+.auth-links a {
+    display: inline-block;
+    padding: 0.375rem 0.25rem;
+    color: var(--sidebar-active-text);
+    text-decoration: none;
+    background-image: linear-gradient(currentColor, currentColor);
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 0% 2px;
+    background-origin: content-box;
+    background-clip: content-box;
+}
+
+
+/* ==========================================================================
+   7. ACCESSIBILITY
+   Keyboard focus uses a real outline (not just a box-shadow) so it also
+   shows in forced-colors / high-contrast modes.
+   ========================================================================== */
+.auth-card :is(input, button, a):focus-visible {
+    outline: 2px solid var(--auth-focus-ring);
+    outline-offset: 2px;
+}
+
+.auth-card input[aria-invalid="true"]:focus-visible {
+    outline-color: var(--auth-error);
+}
+
+/* Hover only on devices that really hover (avoids "stuck" hover on touch). */
+@media (hover: hover) {
+    .auth-button:hover:not(:disabled) {
+        background: var(--auth-primary-hover);
     }
 
-    .login-page,
-    .register-page,
-    .forgot-password-page,
-    .reset-password-page {
-        padding: 22px 18px;
-    }
-
-    .auth-brand {
-        margin-bottom: 20px;
-        font-size: clamp(20px, 6vw, 24px);
+    .auth-links a:hover {
+        background-size: 100% 2px;
     }
 }
 
-@media (max-height: 600px) {
-    .auth-screen {
-        align-items: flex-start;
-        padding-top: 16px;
-        padding-bottom: 16px;
+/* Keyboard focus shows the underline too. */
+.auth-links a:focus-visible {
+    background-size: 100% 2px;
+}
+
+/* Click / tap: the underline thickens while pressed. */
+.auth-links a:active {
+    background-size: 100% 4px;
+}
+
+/* Smooth changes, but only for people who haven't asked for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+    .form-group input,
+    .auth-button {
+        transition: background-color 0.15s ease, border-color 0.15s ease,
+            box-shadow 0.15s ease;
+    }
+
+    .auth-links a {
+        transition: background-size 0.25s ease;
+    }
+}
+
+/* Windows High Contrast: use system colours so nothing disappears. */
+@media (forced-colors: active) {
+    .auth-button {
+        border-color: ButtonText;
+    }
+
+    /* Background lines are dropped in this mode, so use a normal underline. */
+    .auth-links a:hover,
+    .auth-links a:focus-visible {
+        text-decoration: underline;
+    }
+
+    .form-group input[aria-invalid="true"] {
+        border-color: Highlight;
     }
 }

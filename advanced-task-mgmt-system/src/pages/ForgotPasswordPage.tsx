@@ -5,12 +5,15 @@ import AuthBrand from '../components/ui/AuthBrand';
 import { useToast } from '../state/ToastContext';
 import '../styles/auth.css';
 
-function ForgotPasswordPage() {
+// Error message for each field (a missing key means the field is valid).
+type ForgotPasswordFieldErrors = Partial<Record<'email', string>>;
+
+export default function ForgotPasswordPage() {
     // Store the email entered by the user.
     const [email, setEmail] = useState<string>('');
 
     // Store validation and request error messages.
-    const [errors, setErrors] = useState<string[]>([]);
+    const [errors, setErrors] = useState<ForgotPasswordFieldErrors>({});
 
     // Track whether the reset email is being sent.
     const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -18,16 +21,26 @@ function ForgotPasswordPage() {
     const { showToast } = useToast();
 
     // Validate the email before sending a password reset request.
-    function validateForm(email: string): string[] {
-        const validationErrors: string[] = [];
+    function validateForm(email: string): ForgotPasswordFieldErrors {
+        const validationErrors: ForgotPasswordFieldErrors = {};
 
         if (email.trim() === '') {
-            validationErrors.push('Email is required.');
+            validationErrors.email = 'This Field is Required';
         } else if (!/^\S+@\S+\.\S+$/.test(email)) {
-            validationErrors.push('Email is invalid.');
+            validationErrors.email = 'Invalid email';
         }
 
         return validationErrors;
+    }
+
+    // Remove a field's error as soon as the user starts fixing it.
+    function clearError(field: keyof ForgotPasswordFieldErrors) {
+        setErrors((prev) => {
+            if (!prev[field]) return prev;
+            const next = { ...prev };
+            delete next[field];
+            return next;
+        });
     }
 
     // Handle the forgot password form submission.
@@ -37,7 +50,11 @@ function ForgotPasswordPage() {
         const validationErrors = validateForm(email);
         setErrors(validationErrors);
 
-        if (validationErrors.length > 0) return;
+        // Stop if invalid, and move focus to the email field.
+        if (validationErrors.email) {
+            document.getElementById('email')?.focus();
+            return;
+        }
 
         setIsLoading(true);
 
@@ -48,7 +65,7 @@ function ForgotPasswordPage() {
         } catch (error) {
             showToast(
                 error instanceof Error ? error.message : 'Something went wrong. Please try again.',
-                'error',
+                'error'
             );
         } finally {
             setIsLoading(false);
@@ -59,7 +76,7 @@ function ForgotPasswordPage() {
     useEffect(() => {
         function clearFields() {
             setEmail('');
-            setErrors([]);
+            setErrors({});
         }
         clearFields();
         window.addEventListener('pageshow', clearFields);
@@ -67,13 +84,16 @@ function ForgotPasswordPage() {
     }, []);
 
     return (
-        <div className="auth-screen">
-            <div className="forgot-password-page">
+        <main className="auth-screen">
+            <div className="auth-card">
                 <AuthBrand />
                 <h1>Forgot Password</h1>
-                <p>Enter your email address to receive a password reset link.</p>
+                <p className="auth-description">
+                    Enter your email address to receive a password reset link.
+                </p>
 
-                <form onSubmit={handleSubmit} autoComplete="off">
+                {/* noValidate stops the browser's own popups so our messages show instead */}
+                <form className="auth-form" onSubmit={handleSubmit} autoComplete="off" noValidate>
                     {/* Email input */}
                     <div className="form-group">
                         <label htmlFor="email">Email</label>
@@ -82,23 +102,25 @@ function ForgotPasswordPage() {
                             id="email"
                             name="email"
                             value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            required
+                            onChange={(e) => {
+                                setEmail(e.target.value);
+                                clearError('email');
+                            }}
                             autoComplete="off"
+                            autoCapitalize="none"
+                            spellCheck={false}
+                            aria-invalid={!!errors.email}
+                            aria-describedby={errors.email ? 'email-error' : undefined}
                         />
+                        {errors.email && (
+                            <span className="field-error" id="email-error" role="alert">
+                                {errors.email}
+                            </span>
+                        )}
                     </div>
 
-                    {/* Display error messages */}
-                    {errors.length > 0 && (
-                        <p className="error-messages">
-                            {errors.map((error, index) => (
-                                <li key={index}>{error}</li>
-                            ))}
-                        </p>
-                    )}
-
                     {/* Submit the password reset request */}
-                    <button type="submit" disabled={isLoading}>
+                    <button type="submit" className="auth-button" disabled={isLoading} aria-busy={isLoading}>
                         {isLoading ? 'Sending...' : 'Send Reset Link'}
                     </button>
                 </form>
@@ -110,8 +132,6 @@ function ForgotPasswordPage() {
                     </p>
                 </div>
             </div>
-        </div>
-    );
+        </main>
+    )
 }
-
-export default ForgotPasswordPage;

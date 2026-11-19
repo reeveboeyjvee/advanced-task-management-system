@@ -2,10 +2,14 @@
    Settings Page
    ========================================================================== */
 .settings-page {
+    /* Same structure as .dashboard-page: heading, then sections, one shared gap. */
+    display: flex;
+    flex-direction: column;
+    gap: clamp(16px, 2vw, 24px);
     width: 100%;
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: var(--st-page-padding, 24px);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
     box-sizing: border-box;
 
     --st-surface: var(--surface-bg, #ffffff);
@@ -22,21 +26,28 @@
 /* --------------------------------------------------------------------------
    Page header
    -------------------------------------------------------------------------- */
+/* Same as .dashboard-heading: title and subtitle 8px apart, no extra margins. */
 .settings-header {
-    margin-bottom: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
 }
 
-.settings-header h1 {
-    margin: 0 0 6px;
+/* Font size and weight come from the shared .page-area h1 rule, like Dashboard.
+   The extra .settings-page prefix makes these margins win over that rule. */
+.settings-page .settings-header h1,
+.settings-page > h1 {
+    margin: 0;
     color: var(--st-text);
-    font-size: 1.65rem;
-    font-weight: 700;
+    line-height: 1.1;
 }
 
-.settings-header p {
+.settings-page .settings-header p,
+.settings-page > p {
     margin: 0;
     color: var(--st-muted);
-    font-size: 0.9rem;
+    font-size: 16px;
 }
 
 /* --------------------------------------------------------------------------
@@ -46,12 +57,12 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
-    gap: 24px;
+    gap: clamp(12px, 1.6vw, 24px);
 }
 
 .settings-card {
     min-width: 0;
-    padding: 24px;
+    padding: clamp(14px, 1.8vw, 24px);
     box-sizing: border-box;
     background: var(--st-surface);
     border: 1px solid var(--st-border);
@@ -67,8 +78,8 @@
 .settings-card-header h2 {
     margin: 0 0 6px;
     color: var(--st-text);
-    font-size: 1.1rem;
-    font-weight: 650;
+    font-size: clamp(18px, 1.2vw + 12px, 22px);
+    font-weight: 600;
 }
 
 .settings-card-header p {
@@ -494,25 +505,13 @@
 /* --------------------------------------------------------------------------
    Responsive
    -------------------------------------------------------------------------- */
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
     .settings-grid {
         grid-template-columns: minmax(0, 1fr);
     }
 }
 
 @media (max-width: 600px) {
-    .settings-page {
-        padding: 18px 14px;
-    }
-
-    .settings-header {
-        margin-bottom: 18px;
-    }
-
-    .settings-grid {
-        gap: 16px;
-    }
-
     .settings-card {
         padding: 18px;
     }
@@ -527,10 +526,6 @@
 }
 
 @media (max-width: 360px) {
-    .settings-page {
-        padding: 14px 10px;
-    }
-
     .settings-card {
         padding: 14px;
     }
@@ -549,15 +544,6 @@
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
-    .settings-page {
-        padding-top: 14px;
-        padding-bottom: 14px;
-    }
-
-    .settings-header {
-        margin-bottom: 14px;
-    }
-
     .settings-card {
         padding: 18px;
     }

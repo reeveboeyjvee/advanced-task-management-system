@@ -49,69 +49,6 @@
     transform: rotate(45deg);
 }
 
-/* Style the workload warning section. */
-.timeline-workload-warning {
-    margin-top: 20px;
-    padding: 16px;
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    background-color: var(--surface-bg);
-}
-
-/* Workload warning heading. */
-.timeline-workload-warning h3 {
-    margin: 0 0 14px;
-    font-size: 16px;
-    font-weight: 600;
-}
-
-/* Remove default list styling. */
-.timeline-workload-list,
-.timeline-workload-pairs {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-/* Separate each assignee's workload details. */
-.timeline-workload-assignee {
-    padding: 12px 0;
-    border-top: 1px solid var(--border-color);
-}
-
-/* Display the assignee name and overlap count. */
-.timeline-workload-assignee-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 8px;
-}
-
-/* Highlight the number of overlapping pairs. */
-.timeline-workload-assignee-heading span {
-    color: var(--timeline-conflict);
-    font-size: 13px;
-    font-weight: 600;
-}
-
-/* Display individual overlapping task pairs. */
-.timeline-workload-pairs li {
-    padding: 8px 10px;
-    margin-top: 6px;
-    border-left: 3px solid var(--timeline-conflict);
-    border-radius: 4px;
-    background-color: var(--app-bg);
-    font-size: 13px;
-}
-
-/* Style the empty workload message. */
-.timeline-workload-empty {
-    margin: 0;
-    color: var(--text-secondary);
-    font-size: 13px;
-}
-
 /* Arrange the scheduling and workload summaries side by side. */
 .timeline-summary {
     display: grid;
@@ -137,6 +74,14 @@
     color: var(--text-primary);
 }
 
+/* Style the total workload overlap count. */
+.timeline-summary-card > p {
+    margin: 0 0 10px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
 /* Remove default summary list styling. */
 .timeline-summary-card ul {
     margin: 0;
@@ -144,16 +89,26 @@
     list-style: none;
 }
 
-/* Separate individual conflict and workload entries. */
-.timeline-summary-card li {
+/* Separate top-level scheduling conflict entries. */
+.timeline-conflict-list > li {
     padding: 12px 0;
     border-top: 1px solid var(--border-color);
+}
+
+/* Keep each scheduling warning and its action on the same row. */
+.timeline-conflict-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
 }
 
 /* Display scheduling conflict details. */
 .timeline-summary-conflict {
     display: flex;
+    flex: 1;
     align-items: flex-start;
+    min-width: 0;
     gap: 8px;
 }
 
@@ -164,19 +119,18 @@
     font-weight: 700;
 }
 
-/* Style conflict and workload descriptions. */
-.timeline-summary-card li p,
-.timeline-summary-card > p {
+/* Style scheduling conflict descriptions. */
+.timeline-summary-conflict p {
     margin: 0;
     color: var(--text-secondary);
     font-size: 13px;
     line-height: 1.5;
 }
 
-/* Style the Move start action. */
-.timeline-summary-card li button {
-    display: block;
-    margin: 8px 0 0 auto;
+/* Style the Move Start action. */
+.timeline-conflict-row button {
+    flex-shrink: 0;
+    margin: 0;
     padding: 6px 12px;
     border: 1px solid var(--border-color);
     border-radius: 6px;
@@ -188,36 +142,56 @@
 }
 
 /* Highlight the action on hover. */
-.timeline-summary-card li button:hover {
+.timeline-conflict-row button:hover {
     background-color: var(--hover-bg);
     border-color: var(--accent);
 }
 
 /* Keep keyboard focus visible. */
-.timeline-summary-card li button:focus-visible {
+.timeline-conflict-row button:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
 }
 
-/* Emphasize assignee names. */
-.timeline-summary-card li strong {
-    color: var(--text-primary);
+/* Separate each assignee's workload details. */
+.timeline-workload-assignee {
+    padding: 12px 0;
+    border-top: 1px solid var(--border-color);
 }
 
-/* Stack summary panels on narrow screens. */
-@media (max-width: 640px) {
-    .timeline-summary {
-        grid-template-columns: minmax(0, 1fr);
-    }
+/* Display the assignee name and overlap count. */
+.timeline-workload-assignee > strong {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 600;
+}
 
-    /* Keep Timeline controls usable on narrow screens. */
-    .timeline-toolbar {
-        gap: 8px;
-    }
+/* Display all overlapping task pairs with visible bullet points. */
+.timeline-summary-card ul.timeline-workload-pairs {
+    display: block;
+    margin: 6px 0 0;
+    padding-left: 24px;
+    list-style-type: disc;
+    list-style-position: outside;
+}
 
-    .timeline-toolbar label {
-        flex-wrap: wrap;
-    }
+/* Keep each overlapping task pair as a separate bullet. */
+.timeline-summary-card ul.timeline-workload-pairs > li {
+    display: list-item;
+    margin: 0;
+    padding: 3px 0;
+    border: none;
+    list-style-type: disc;
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* Style empty-state messages. */
+.timeline-summary-card > p:last-child {
+    color: var(--text-secondary);
 }
 
 /* Arrange the Timeline navigation and scale controls. */
@@ -308,4 +282,32 @@
 /* Keep navigation controls aligned on the right. */
 .timeline-controls .timeline-toolbar {
     margin: 0;
+}
+
+/* Stack summary panels on narrow screens. */
+@media (max-width: 640px) {
+    .timeline-summary {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* Keep Timeline controls usable on narrow screens. */
+    .timeline-toolbar {
+        gap: 8px;
+    }
+
+    .timeline-toolbar label {
+        flex-wrap: wrap;
+    }
+}
+
+/* Stack the warning and action on very narrow screens. */
+@media (max-width: 480px) {
+    .timeline-conflict-row {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .timeline-conflict-row button {
+        align-self: flex-end;
+    }
 }

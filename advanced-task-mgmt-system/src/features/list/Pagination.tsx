@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+
 interface PaginationProps {
     currentPage: number;
     totalPages: number;
@@ -16,10 +18,30 @@ export default function Pagination({
     totalTasks,
     tasksPerPage,
     onPageChange,
-    onPageSizeChange,
+    onPageSizeChange
 }: PaginationProps) {
+    const [pageInput, setPageInput] = useState(String(currentPage));
+
+    // Keep the input synchronized when the current page changes.
+    useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setPageInput(String(currentPage));
+    }, [currentPage]);
+
     const firstShown = totalTasks === 0 ? 0 : (currentPage - 1) * tasksPerPage + 1;
     const lastShown = Math.min(currentPage * tasksPerPage, totalTasks);
+
+    // Navigate to the entered page when the user confirms the input.
+    function handlePageInput() {
+        const page = Number(pageInput);
+
+        if (pageInput.trim() === '' || !Number.isInteger(page) || page < 1 || page > totalPages) {
+            setPageInput(String(currentPage));
+            return;
+        }
+
+        onPageChange(page);
+    }
 
     return (
         <div className="task-pagination-wrapper">
@@ -36,7 +58,23 @@ export default function Pagination({
                     Previous
                 </button>
                 <span className="task-pagination-info">
-                    Page {currentPage} of {totalPages}
+                    Page 
+                    <input
+                        type="number"
+                        min={1}
+                        max={totalPages}
+                        value={pageInput}
+                        disabled={totalPages === 0}
+                        onChange={(e) => setPageInput(e.target.value)}
+                        onBlur={handlePageInput}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                                handlePageInput();
+                                e.currentTarget.blur();
+                            }
+                        }}
+                        aria-label="Page number"
+                    /> of {totalPages}
                 </span>
                 <button
                     type="button"
@@ -62,5 +100,5 @@ export default function Pagination({
                 </span>
             </div>
         </div>
-    );
+    )
 }
