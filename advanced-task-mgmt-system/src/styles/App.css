@@ -530,6 +530,36 @@ body,
     cursor: pointer;
 }
 
+/* Text inputs, textareas and dropdowns */
+.project-form-group input:not([type='color']),
+.project-form-group textarea,
+.project-form-group select {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid var(--border-color, #cccccc);
+    border-radius: 7px;
+    background-color: var(--app-bg);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+}
+
+/* Dropdown appearance */
+.project-form-group select {
+    min-height: 42px;
+    cursor: pointer;
+}
+
+/* Input and dropdown focus */
+.project-form-group input:focus-visible,
+.project-form-group textarea:focus-visible,
+.project-form-group select:focus-visible {
+    border-color: var(--accent);
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
 /* Validation error */
 .project-form-error {
     margin-bottom: 16px;
@@ -1155,6 +1185,78 @@ body,
     min-width: 0;
 }
 
+/* Arrange checklist titles and action buttons in a row. */
+.checklist-item > div {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    gap: 8px;
+    min-width: 0;
+}
+
+.checklist-item span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* Shared checklist action button styling. */
+.checklist-action-button {
+    flex-shrink: 0;
+    padding: 6px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--surface-bg);
+    color: var(--text-primary);
+    font-size: 13px;
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+.checklist-action-button:hover {
+    background: var(--app-bg);
+    border-color: var(--primary-button-bg);
+}
+
+.checklist-action-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Save button. */
+.checklist-save-button {
+    border-color: var(--primary-button-bg);
+    background: var(--primary-button-bg);
+    color: var(--primary-button-text);
+}
+
+.checklist-save-button:hover {
+    opacity: 0.85;
+    background: var(--primary-button-bg);
+}
+
+/* Delete button. */
+.checklist-delete-button {
+    color: #dc3545;
+    border-color: #dc3545;
+}
+
+.checklist-delete-button:hover {
+    background: rgb(220 53 69 / 10%);
+    border-color: #dc3545;
+}
+
+/* Editing input. */
+.checklist-item input[type='text'] {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--app-bg);
+    color: var(--text-primary);
+}
+
 /* Indent nested checklist items under their parent subtask. */
 .nested-checklist-list {
     display: flex;
@@ -1293,6 +1395,107 @@ body,
     margin: 4px 0 0;
     color: var(--text-primary);
     overflow-wrap: anywhere;
+}
+
+/* Comment edit and delete actions */
+.comment-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.comment-actions button,
+.comment-edit-form button {
+    padding: 6px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        opacity 0.2s ease;
+}
+
+/* Edit and Cancel buttons */
+.comment-actions button:first-child,
+.comment-edit-form button:last-child {
+    background-color: var(--app-bg);
+    color: var(--text-primary);
+}
+
+.comment-actions button:first-child:hover,
+.comment-edit-form button:last-child:hover {
+    border-color: var(--accent);
+    background-color: var(--hover-bg, var(--app-bg));
+}
+
+/* Delete button */
+.comment-actions button:last-child {
+    border-color: #dc2626;
+    background-color: transparent;
+    color: #dc2626;
+}
+
+.comment-actions button:last-child:hover {
+    background-color: #dc2626;
+    color: #ffffff;
+}
+
+/* Save button */
+.comment-edit-form button:first-of-type {
+    border-color: transparent;
+    background-color: var(--primary-button-bg);
+    color: var(--primary-button-text);
+}
+
+.comment-edit-form button:first-of-type:hover {
+    opacity: 0.85;
+}
+
+/* Disabled buttons */
+.comment-actions button:disabled,
+.comment-edit-form button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+/* Comment editing form */
+.comment-edit-form {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.comment-edit-form textarea {
+    box-sizing: border-box;
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+    min-height: 80px;
+    padding: 10px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    background-color: var(--app-bg);
+    color: var(--text-primary);
+    font: inherit;
+    resize: vertical;
+}
+
+.comment-edit-form textarea:focus {
+    border-color: var(--accent);
+    outline: none;
+}
+
+/* Keyboard accessibility */
+.comment-actions button:focus-visible,
+.comment-edit-form button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
 }
 
 .task-form-title {

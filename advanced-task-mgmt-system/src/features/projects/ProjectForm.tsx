@@ -3,25 +3,19 @@ import type { FormEvent } from 'react';
 import type { Project } from '../../types/project';
 import type { Section } from '../../types/section';
 import type { CreateProjectInput } from '../../api/projectApi';
+import type { Team } from '../../types/team';
 import { useAuth } from '../../hooks/useAuth';
-import {
-    clearFormDraft,
-    getFormDraftKey,
-    readFormDraft,
-    saveFormDraft,
-} from '../../utils/formDraft';
+import { clearFormDraft, getFormDraftKey, readFormDraft, saveFormDraft } from '../../utils/formDraft';
 
 // These props define what the form needs from its parent, which are current project data,
 // the available sections, a save function and a way to close the form.
 interface ProjectFormProps {
     project?: Project | null;
     sections: Section[];
+    teams: Team[];
     // `false` is represented for a user cancelling section deletion, separately from a successful save or a
     // failed save
-    onSubmit: (
-        project: CreateProjectInput,
-        sectionNames: string[],
-    ) => Promise<string[] | null | false>;
+    onSubmit: (project: CreateProjectInput, sectionNames: string[]) => Promise<string[] | null | false>;
     onCancel: () => void;
 }
 
@@ -48,7 +42,7 @@ function isProjectFormValues(value: unknown): value is ProjectFormValues {
     );
 }
 
-export default function ProjectForm({ project, sections, onSubmit, onCancel }: ProjectFormProps) {
+export default function ProjectForm({ project, sections, teams, onSubmit, onCancel }: ProjectFormProps) {
     const { user } = useAuth();
     const draftKey = getFormDraftKey(user?.id ?? 'anonymous', 'project', project?.id);
     const initialDraftKey = useRef(draftKey);
@@ -77,12 +71,15 @@ export default function ProjectForm({ project, sections, onSubmit, onCancel }: P
     const [startDate, setStartDate] = useState(initialValues.startDate);
     const [endDate, setEndDate] = useState(initialValues.endDate);
     const [sectionText, setSectionText] = useState(initialValues.sectionText);
+    const [projectType, setProjectType] = useState<'personal' | 'team'>('personal');
+    const [selectedTeamId, setSelectedTeamId] = useState('');
 
     // Keep form errors separate from saving status so each can be shown at the right time.
     const [error, setError] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     // Remember whether this save started as a create, even if the parent updates project during saving.
     const [isCreating, setIsCreating] = useState(false);
+
 
     useEffect(() => {
         saveFormDraft(draftKey, { name, description, color, startDate, endDate, sectionText });
@@ -128,6 +125,11 @@ export default function ProjectForm({ project, sections, onSubmit, onCancel }: P
             return;
         }
 
+        if (!project && projectType === 'team' && !selectedTeamId) {
+            setError('Please select a team.');
+            return;
+        }
+
         if (startDate && endDate && endDate < startDate) {
             setError('End date cannot be earlier than start date.');
             return;
@@ -165,6 +167,7 @@ export default function ProjectForm({ project, sections, onSubmit, onCancel }: P
                     color,
                     start_date: startDate || null,
                     end_date: endDate || null,
+                    team_id: project ? project.team_id : projectType === 'team' ? selectedTeamId : null
                 },
                 sectionNames,
             );
@@ -205,6 +208,46 @@ export default function ProjectForm({ project, sections, onSubmit, onCancel }: P
                 </h2>
                 {/* Disable fields during a save to prevent edits from changing mid-request. */}
                 <div className="project-form-group">
+                    {!project && (
+                        <div>
+                            <label htmlFor="project-type">Project Type</label>
+                            <select
+                                id="project-type"
+                                value={projectType}
+                                onChange={(e) => {
+                                    setProjectType(e.target.value as 'personal' | 'team');
+                                    setSelectedTeamId('');
+                                    setError(null);
+                                }}
+                                disabled={isSaving}
+                            >
+                                <option value="personal">Personal Project</option>
+                                <option value="team">Team Project</option>
+                            </select>
+                        </div>
+                    )}
+                    {!project && projectType === 'team' && (
+                        <div>
+                            <label htmlFor="project-team">Select Team</label>
+                            <select
+                                id="project-team"
+                                value={selectedTeamId}
+                                onChange={(e) => {
+                                    setSelectedTeamId(e.target.value);
+                                    setError(null);
+                                }}
+                                required
+                                disabled={isSaving}
+                            >
+                                <option value="">Select a team</option>
+                                {teams.map((team) => (
+                                    <option key={team.id} value={team.id}>
+                                        {team.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                    )}
                     <label htmlFor="project-name">Project Name</label>
                     <input
                         id="project-name"
@@ -307,5 +350,5 @@ export default function ProjectForm({ project, sections, onSubmit, onCancel }: P
                 </div>
             </form>
         </dialog>
-    );
+    )
 }

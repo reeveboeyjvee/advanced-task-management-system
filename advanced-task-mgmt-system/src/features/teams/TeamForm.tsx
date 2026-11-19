@@ -7,12 +7,14 @@ import { useAppState } from '../../state/StateContext';
 interface TeamFormProps {
     team: Team | null;
     teamMembers: UserListItem[];
+    currentUserId: string;
     onSubmit: (team: CreateTeamInput, memberIds: string[]) => Promise<void>;
     onCancel: () => void;
 }
 
-export default function TeamForm({ team, teamMembers, onSubmit, onCancel }: TeamFormProps) {
+export default function TeamForm({ team, teamMembers, currentUserId, onSubmit, onCancel }: TeamFormProps) {
     const { users } = useAppState();
+    const isCreator = team === null || (currentUserId !== '' && team.created_by === currentUserId);
 
     const [name, setName] = useState<string>('');
     const [description, setDescription] = useState<string>('');
@@ -25,8 +27,12 @@ export default function TeamForm({ team, teamMembers, onSubmit, onCancel }: Team
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setName(team?.name ?? '');
         setDescription(team?.description ?? '');
-        setSelectedMemberIds(teamMembers.map((member) => member.id));
-    }, [team, teamMembers]);
+        setSelectedMemberIds(
+            teamMembers
+                .map((member) => member.id)
+                .filter((id) => id !== currentUserId)
+        );
+    }, [team, teamMembers, currentUserId]);
 
     // Add or remove a user ID from the selected members.
     function handleMemberChange(userId: string) {
@@ -67,6 +73,7 @@ export default function TeamForm({ team, teamMembers, onSubmit, onCancel }: Team
                     id="team-name"
                     type="text"
                     value={name}
+                    disabled={!isCreator}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Enter team name"
                     required
@@ -79,6 +86,7 @@ export default function TeamForm({ team, teamMembers, onSubmit, onCancel }: Team
                 <textarea
                     id="team-description"
                     value={description}
+                    disabled={!isCreator}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Enter team description"
                     rows={4}
@@ -86,34 +94,42 @@ export default function TeamForm({ team, teamMembers, onSubmit, onCancel }: Team
             </div>
 
             {/* Allow users to select multiple registered members. */}
-            <div className="form-group">
-                <label>Members (select one or more people)</label>
+            {isCreator && (
+                <div className="form-group">
+                    <label>Members (select one or more people)</label>
 
-                <div className="team-member-options">
-                    {users.map((user) => (
-                        <label key={user.id} className="team-member-option">
-                            <input
-                                type="checkbox"
-                                checked={selectedMemberIds.includes(user.id)}
-                                onChange={() => handleMemberChange(user.id)}
-                            />
-                            <span>{user.name}</span>
-                            <span>{user.email}</span>
-                        </label>
-                    ))}
+                    <div className="team-member-options">
+                        {users
+                            .filter((user) => user.id !== currentUserId)
+                            .map((user) => (
+                                <label key={user.id} className="team-member-option">
+                                    <input
+                                        type="checkbox"
+                                        checked={selectedMemberIds.includes(user.id)}
+                                        onChange={() => handleMemberChange(user.id)}
+                                    />
+                                    <span>{user.name}</span>
+                                    <span>{user.email}</span>
+                                </label>
+                            ))}
+                    </div>
                 </div>
-            </div>
+            )}
 
-            <p className="team-form-note">
-                Removing someone only takes them out of this team.
-                Their account and assigned tasks are not affected.
-            </p>
+            {isCreator && (
+                <p className="team-form-note">
+                    Removing someone only takes them out of this team.
+                    Their account and assigned tasks are not affected.
+                </p>
+            )}
 
             <div className="team-form-actions">
-                <button type="button" onClick={onCancel} disabled={isSubmitting}>Cancel</button>
-                <button type="submit" disabled={isSubmitting || !name.trim()}>
-                    {isSubmitting ? 'Saving...' : team ? 'Save Changes' : 'Create Team'}
-                </button>
+                <button type="button" onClick={onCancel}>Cancel</button>
+                {isCreator && (
+                    <button type="submit" disabled={isSubmitting || !name.trim()}>
+                        {isSubmitting ? 'Saving...' : team ? 'Save Changes' : 'Create Team'}
+                    </button>
+                )}
             </div>
         </form>
     )

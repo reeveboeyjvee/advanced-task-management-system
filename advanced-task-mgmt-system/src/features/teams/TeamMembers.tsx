@@ -3,10 +3,11 @@ import { useAppState } from '../../state/StateContext';
 
 interface TeamMembersProps {
     members: UserListItem[];
+    isCreator: boolean;
     onRemoveMember: (userId: string) => void;
 }
 
-export default function TeamMembers({ members, onRemoveMember }: TeamMembersProps) {
+export default function TeamMembers({ members, isCreator, onRemoveMember }: TeamMembersProps) {
     const { avatarColors } = useAppState();
 
     return (
@@ -52,7 +53,11 @@ export default function TeamMembers({ members, onRemoveMember }: TeamMembersProp
                             </div>
 
                             {/* Remove only the team membership, not the user account. */}
-                            <button type="button" onClick={() => onRemoveMember(member.id)}>Remove</button>
+                            {isCreator && (
+                                <button type="button" onClick={() => onRemoveMember(member.id)}>
+                                    Remove
+                                </button>
+                            )}
                         </div>
                     ))}
                 </div>

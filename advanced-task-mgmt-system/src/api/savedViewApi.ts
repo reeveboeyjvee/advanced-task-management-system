@@ -7,7 +7,7 @@ export type CreateSavedViewInput = {
     name: string; // The name used to identify the saved view.
     view_type: string; // The type of view being saved.
     configuration: SavedViewConfiguration; // Stores the settings and configuration of the view.
-};
+}
 
 // Save a new view to Supabase.
 export async function createSavedView(view: CreateSavedViewInput): Promise<SavedView> {
@@ -36,13 +36,23 @@ export async function createSavedView(view: CreateSavedViewInput): Promise<Saved
 
 // Retrieve the saved views belonging to the logged-in user.
 export async function getSavedViews(): Promise<SavedView[]> {
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+
+    if (userError) throw userError;
+
+    if (!userData.user) {
+        throw new Error('You must be logged in to retrieve saved views.');
+    }
+
     const { data, error } = await supabase
         .from('saved_views')
-        .select('*') // Retrieve all columns from the saved_views table.
-        .order('created_at', { ascending: false }); // Display the newest saved views first.
+        .select('*')
+        .eq('user_id', userData.user.id)
+        .order('created_at', { ascending: false });
 
-    if (error) throw error; // Stop and pass the database error to the caller.
-    return data as SavedView[]; // Return the saved views with the SavedView type.
+    if (error) throw error;
+
+    return data as SavedView[];
 }
 
 // Rename an existing saved view.
@@ -62,7 +72,7 @@ export async function renameSavedView(viewId: string, name: string): Promise<Sav
 // Update the filters, sorting and grouping of an existing saved view.
 export async function updateSavedViewConfiguration(
     viewId: string,
-    configuration: SavedViewConfiguration,
+    configuration: SavedViewConfiguration
 ): Promise<SavedView> {
     // Update the configuration of the saved view in the Supabase database.
     const { data, error } = await supabase

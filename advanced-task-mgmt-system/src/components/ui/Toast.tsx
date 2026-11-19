@@ -29,7 +29,7 @@ function Toast({ message, type, onClose, actionLabel, onAction }: ToastProps) {
                 </button>
             </div>
         </div>
-    );
+    )
 }
 
-export default Toast;
+export default Toast

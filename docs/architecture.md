@@ -23,6 +23,9 @@ The `tasks` entity stores information about tasks and subtasks in the Advanced T
   - **Reason:**  
     - Identifies the user assigned to the task.
     - A `NULL` value means the task is currently unassigned.
+- **`created_by`**
+  - **Decision:** Required.
+  - **Reason:** Securely supporting standalone tasks.
 
 #### Attributes
 - **`title`**
@@ -109,6 +112,14 @@ The `projects` entity stores information about projects in the Advanced Task Man
 - **`id`**
   - **Decision:** Required.
   - **Reason:** Every project needs a unique identifier.
+
+#### Foreign key (FK)
+- **`owner_id`**
+  - **Decision:** Required.
+  - **Reason:** Identify personal project owners.
+- **`team_id`**
+  - **Decision:** Required.
+  - **Reason:** Identify shared team projects.
 
 #### Attributes
 - **`name`**
@@ -206,6 +217,11 @@ The `teams` entity stores teams that users can create and manage within the appl
 - **`id`**
   - **Decision:** Required.
   - **Reason:** Every team needs a unique identifier.
+
+#### Foreign key (FK)
+- **`created_by`**
+  - **Decision:** Required.
+  - **Reason:** Enforce creator-only team deletion.
 
 #### Attributes
 - **`name`**

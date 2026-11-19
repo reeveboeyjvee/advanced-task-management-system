@@ -131,14 +131,21 @@ export function useTasks() {
         }
     }, [tasks, dispatch, refreshData, showToast]);
 
-    // Restore a soft-deleted task when the user clicks Undo.
+    // Restore a soft-deleted task and its nested checklist items.
     const undoDeleteTask = useCallback(async (taskId: string): Promise<void> => {
         try {
-            // Restore the original task record in Supabase.
-            const restoredTask = await restoreTask(taskId);
-            dispatch({ type: 'RESTORE_TASK', payload: restoredTask });
-            // Restore may also revive nested checklist items; reload them into shared state.
-            await refreshData();
+            // Restore the task and all its descendants in Supabase.
+            const restoredTasks = await restoreTask(taskId);
+
+            // Find the original task for the success notification.
+            const restoredTask = restoredTasks.find((task) => task.id === taskId);
+
+            if (!restoredTask) {
+                throw new Error('Unable to find the restored task.');
+            }
+
+            // Update all restored tasks directly in shared state.
+            dispatch({ type: 'RESTORE_TASKS', payload: restoredTasks });
 
             showToast(`"${restoredTask.title}" restored successfully.`, 'success');
         } catch (error) {
@@ -148,7 +155,7 @@ export function useTasks() {
                 'error'
             );
         }
-    }, [tasks, dispatch, refreshData, showToast]);
+    }, [tasks, dispatch, showToast]);
 
     // Duplicate an existing task with a new database record.
     const duplicateTask = useCallback(async (task: Task): Promise<boolean> => {

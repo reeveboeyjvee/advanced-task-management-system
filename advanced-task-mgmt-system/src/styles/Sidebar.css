@@ -1,39 +1,27 @@
-/* Main sidebar container */
+/* ==========================================================
+   SHARED STYLES (all devices)
+   Layout-specific rules live in the media queries below.
+   ========================================================== */
 .sidebar {
     display: flex;
     flex-direction: column;
-    width: 240px;
-    height: 100vh;
-    height: 100dvh;
-    padding: 20px 16px;
     background-color: var(--surface-bg);
     color: var(--text-primary);
-    border-right: 1px solid var(--border-color);
     box-sizing: border-box;
-    flex-shrink: 0;
-    transition:
-        width 0.25s ease,
-        padding 0.25s ease;
-    align-self: start;
-    overflow-y: auto;
 }
 
-/* Reduces the sidebar width when collapsed */
-.sidebar.collapsed {
-    width: 72px;
-    padding: 20px 10px;
+/* Wrapper around project switcher + navigation. Layout-neutral by default. */
+.sidebar-content {
+    display: contents;
 }
 
-/* Application branding and sidebar toggle button alignment */
 .sidebar-brand {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    margin-bottom: 28px;
 }
 
-/* Application name typography */
 .sidebar-brand h2 {
     margin: 0;
     font-size: 22px;
@@ -41,12 +29,6 @@
     white-space: nowrap;
 }
 
-/* Centers the toggle button when the sidebar is collapsed */
-.sidebar.collapsed .sidebar-brand {
-    justify-content: center;
-}
-
-/* Sidebar collapse and expand button */
 .sidebar-toggle {
     display: flex;
     align-items: center;
@@ -63,23 +45,30 @@
     transition: background-color 0.2s ease;
 }
 
-/* Highlights the sidebar toggle button when hovered */
 .sidebar-toggle:hover {
     background-color: var(--hover-bg);
 }
 
-/* Adds keyboard focus visibility to the toggle button */
 .sidebar-toggle:focus-visible {
     outline: 2px solid var(--sidebar-active-text);
     outline-offset: 2px;
 }
 
-/* Adds spacing below the project switcher */
-.project-switcher {
-    margin-bottom: 28px;
+/* Rotated » arrows used as the portrait phone dropdown chevron */
+.chevron-down,
+.chevron-up {
+    display: inline-block;
+    line-height: 1;
 }
 
-/* Styles the project dropdown to fit the sidebar width */
+.chevron-down {
+    transform: rotate(90deg);
+}
+
+.chevron-up {
+    transform: rotate(-90deg);
+}
+
 .project-switcher select {
     width: 100%;
     padding: 10px;
@@ -91,12 +80,6 @@
     cursor: pointer;
 }
 
-/* Separates the Workspace and Organization navigation sections */
-.sidebar-navigation {
-    margin-bottom: 28px;
-}
-
-/* Styles the navigation section headings */
 .sidebar-heading {
     margin: 0 0 12px;
     padding-left: 10px;
@@ -106,24 +89,16 @@
     letter-spacing: 1px;
 }
 
-/* Removes the default list markers and spacing */
 .sidebar-navigation ul {
     list-style: none;
     margin: 0;
     padding: 0;
 }
 
-/* Adds space between individual navigation items */
-.sidebar-navigation li {
-    margin-bottom: 5px;
-}
-
-/* Styles the navigation links */
 .sidebar-navigation a {
     display: flex;
     align-items: center;
     gap: 12px;
-    min-height: 42px;
     padding: 10px 12px;
     border-radius: 8px;
     color: var(--text-primary);
@@ -136,7 +111,6 @@
         color 0.2s ease;
 }
 
-/* Styles the navigation icons */
 .nav-icon {
     display: flex;
     align-items: center;
@@ -146,45 +120,80 @@
     font-size: 18px;
 }
 
-/* Centers navigation links when the sidebar is collapsed */
-.sidebar.collapsed .sidebar-navigation a {
-    justify-content: center;
-    padding: 10px 0;
-}
-
-/* Highlights a navigation link when the mouse hovers over it */
 .sidebar-navigation a:hover {
     background-color: var(--sidebar-active-bg);
     color: var(--sidebar-active-text);
 }
 
-/* Keeps the selected navigation link highlighted */
 .sidebar-navigation a.active {
     background-color: var(--sidebar-active-bg);
     color: var(--sidebar-active-text);
     font-weight: 600;
 }
 
-/* Shows a visible outline when navigating links using the keyboard */
 .sidebar-navigation a:focus-visible {
     outline: 2px solid var(--sidebar-active-text);
     outline-offset: 2px;
 }
 
-/* Responsive layout for smaller screens */
-@media (max-width: 768px) {
+/* ==========================================================
+   SIDE SIDEBAR
+   Desktop, tablet (portrait + landscape), phone landscape.
+   Exact opposite of the portrait phone query further down.
+   ========================================================== */
+@media (min-width: 601px), (orientation: landscape) {
     .sidebar {
-        width: 200px;
-        padding: 16px 12px;
+        width: 240px;
+        height: 100vh;
+        height: 100dvh;
+        padding: 20px 16px;
+        border-right: 1px solid var(--border-color);
+        flex-shrink: 0;
+        align-self: start;
+        overflow-y: auto;
+        transition:
+            width 0.25s ease,
+            padding 0.25s ease;
     }
 
     .sidebar.collapsed {
-        width: 64px;
-        padding: 16px 8px;
+        width: 72px;
+        padding: 20px 10px;
+    }
+
+    .sidebar-brand {
+        margin-bottom: 28px;
+    }
+
+    .sidebar.collapsed .sidebar-brand {
+        justify-content: center;
+    }
+
+    .project-switcher {
+        margin-bottom: 28px;
+    }
+
+    .sidebar-navigation {
+        margin-bottom: 28px;
+    }
+
+    .sidebar-navigation li {
+        margin-bottom: 5px;
+    }
+
+    .sidebar-navigation a {
+        min-height: 42px;
+    }
+
+    .sidebar.collapsed .sidebar-navigation a {
+        justify-content: center;
+        padding: 10px 0;
     }
 }
 
-@media (min-width: 769px) and (max-width: 1024px) {
+/* Smaller side sidebar: tablets and large phones up to 1024px wide */
+@media (min-width: 601px) and (max-width: 1024px),
+    (orientation: landscape) and (max-width: 1024px) {
     .sidebar {
         width: 220px;
         padding-inline: 12px;
@@ -196,25 +205,53 @@
     }
 }
 
-@media (max-width: 640px) {
-    .sidebar,
-    .sidebar.collapsed {
-        width: 100%;
-        height: auto;
-        min-height: 0;
-        padding: 12px 14px 8px;
-        border-right: 0;
-        border-bottom: 1px solid var(--border-color);
-        position: relative;
-        top: auto;
-        align-self: stretch;
-        overflow: visible;
+/* Short screens (phone landscape): tighter spacing so everything fits */
+@media (orientation: landscape) and (max-height: 500px) {
+    .sidebar {
+        padding-block: 12px;
     }
 
     .sidebar-brand,
-    .sidebar.collapsed .sidebar-brand {
-        justify-content: space-between;
-        margin-bottom: 10px;
+    .project-switcher,
+    .sidebar-navigation {
+        margin-bottom: 14px;
+    }
+
+    .sidebar-navigation li {
+        margin-bottom: 2px;
+    }
+
+    .sidebar-navigation a {
+        min-height: 38px;
+        padding: 6px 10px;
+    }
+
+    .sidebar.collapsed .sidebar-navigation a {
+        padding: 6px 0;
+    }
+}
+
+/* ==========================================================
+   PORTRAIT PHONE (any phone size): top bar + dropdown menu
+   Keep in sync with MOBILE_PORTRAIT_QUERY in Sidebar.tsx.
+   ========================================================== */
+@media (max-width: 600px) and (orientation: portrait) {
+    /* Stacks the top bar above the page. Change the class to match your layout. */
+    .app-layout {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        position: sticky;
+        top: 0;
+        z-index: 1000;
+        width: 100%;
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .sidebar-brand {
+        min-height: 44px;
     }
 
     .sidebar-brand h2 {
@@ -226,39 +263,53 @@
         height: 40px;
     }
 
-    .project-switcher {
-        margin-bottom: 10px;
-    }
-
-    .sidebar-navigation {
-        margin-bottom: 4px;
-    }
-
-    .sidebar-heading {
+    /* Minimized: menu hidden */
+    .sidebar-content {
         display: none;
     }
 
-    .sidebar-navigation ul {
-        display: flex;
-        gap: 4px;
-        overflow-x: auto;
-        padding-bottom: 4px;
-        scrollbar-width: thin;
-        -webkit-overflow-scrolling: touch;
+    /* Maximized: menu drops down over the page */
+    .sidebar-content.open {
+        display: block;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        max-height: calc(100vh - 64px);
+        max-height: calc(100dvh - 64px);
+        overflow-y: auto;
+        padding: 12px 14px 16px;
+        background-color: var(--surface-bg);
+        border-bottom: 1px solid var(--border-color);
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+        animation: sidebar-drop 0.2s ease;
+    }
+
+    .project-switcher,
+    .sidebar-navigation {
+        margin-bottom: 16px;
+    }
+
+    .sidebar-navigation:last-child {
+        margin-bottom: 0;
     }
 
     .sidebar-navigation li {
-        flex: 0 0 auto;
-        margin: 0;
+        margin-bottom: 4px;
     }
 
-    .sidebar-navigation a,
-    .sidebar.collapsed .sidebar-navigation a {
-        min-height: 40px;
-        padding: 8px 10px;
+    .sidebar-navigation a {
+        min-height: 44px;
     }
+}
 
-    .sidebar.collapsed .sidebar-navigation a {
-        justify-content: flex-start;
+@keyframes sidebar-drop {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
     }
 }

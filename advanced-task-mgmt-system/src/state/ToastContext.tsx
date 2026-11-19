@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, useCallback, type ReactNode, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 
 // Available notification types.
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
@@ -52,20 +53,37 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         return () => window.clearTimeout(timer);
     }, [toast]);
 
+    const openDialog = typeof document !== 'undefined' ? document.querySelector('dialog[open]') : null;
+
     return (
         <ToastContext.Provider value={contextValue}>
             {children}
             {toast && (
-                <div className="toast-container">
-                    <ToastMessageDisplay
-                        key={toast.id}
-                        message={toast.message}
-                        type={toast.type}
-                        actionLabel={toast.action?.label}
-                        onAction={toast.action?.onClick}
-                        onClose={hideToast}
-                    />
-                </div>
+                openDialog
+                    ? createPortal(
+                        <div className="toast-container">
+                            <ToastMessageDisplay
+                                key={toast.id}
+                                message={toast.message}
+                                type={toast.type}
+                                actionLabel={toast.action?.label}
+                                onAction={toast.action?.onClick}
+                                onClose={hideToast}
+                            />
+                        </div>,
+                        openDialog
+                    ) : (
+                        <div className="toast-container">
+                            <ToastMessageDisplay
+                                key={toast.id}
+                                message={toast.message}
+                                type={toast.type}
+                                actionLabel={toast.action?.label}
+                                onAction={toast.action?.onClick}
+                                onClose={hideToast}
+                            />
+                        </div>
+                    )
             )}
         </ToastContext.Provider>
     );

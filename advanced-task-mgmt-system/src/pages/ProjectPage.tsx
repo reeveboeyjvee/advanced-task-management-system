@@ -9,6 +9,7 @@ import { useSections } from '../hooks/useSections';
 import { useToast } from '../state/ToastContext';
 import { useSearchParams, useNavigate } from 'react-router';
 import { getProjectProgress } from '../logic/progressCalculation';
+import { useTeams } from '../hooks/useTeams';
 import AuditHistoryPanel from '../features/projects/AuditHistoryPanel';
 import TagManager from '../features/projects/TagManager';
 
@@ -20,6 +21,7 @@ export default function ProjectPage() {
     const { addProject, editProject, removeProject, restoreExistingProject } = useProjects();
     const { addSection, editSection, removeSection } = useSections();
     const { showToast } = useToast();
+    const { teams } = useTeams();
 
     const [showForm, setShowForm] = useState(false);
     const [editingProject, setEditingProject] = useState<Project | null>(null);
@@ -265,6 +267,7 @@ export default function ProjectPage() {
                             ? sections.filter((section) => section.project_id === editingProject.id)
                             : []
                     }
+                    teams={teams}
                     onSubmit={handleFormSubmit}
                     onCancel={handleCancel}
                 />

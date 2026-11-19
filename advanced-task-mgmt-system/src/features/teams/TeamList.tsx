@@ -25,13 +25,14 @@ interface TeamListProps {
     teams: Team[];
     membersByTeam: Record<string, UserListItem[]>;
     tasks: Task[];
+    currentUserId: string;
     onCreateTeam: () => void;
     onViewTeam: (team: Team) => void;
     onEditTeam: (team: Team) => void;
     onDeleteTeam: (team: Team) => void;
 }
 
-export default function TeamList({ teams, membersByTeam, tasks, onCreateTeam, onViewTeam,
+export default function TeamList({ teams, membersByTeam, tasks, currentUserId, onCreateTeam, onViewTeam,
     onEditTeam, onDeleteTeam
 }: TeamListProps) {
     const { avatarColors } = useAppState();
@@ -142,11 +143,21 @@ export default function TeamList({ teams, membersByTeam, tasks, onCreateTeam, on
                                     )}
                                 </p>
 
-                                {/* Provide actions for managing this team. */}
+                                {/* Provide actions according to the user's team permissions. */}
                                 <div className="team-card-actions">
-                                    <button type="button" onClick={() => onViewTeam(team)}>View Team</button>
-                                    <button type="button" onClick={() => onEditTeam(team)}>Edit</button>
-                                    <button type="button" onClick={() => onDeleteTeam(team)}>Delete</button>
+                                    <button type="button" onClick={() => onViewTeam(team)}>
+                                        View Team
+                                    </button>
+                                    {team.created_by === currentUserId && (
+                                        <div>
+                                            <button type="button" onClick={() => onEditTeam(team)}>
+                                                Edit
+                                            </button>
+                                            <button type="button" onClick={() => onDeleteTeam(team)}>
+                                                Delete
+                                            </button>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         )

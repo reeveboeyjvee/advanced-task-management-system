@@ -10,7 +10,7 @@ import { getSections } from '../api/sectionApi';
 import type { Section } from '../types/section';
 import { getUsers, getUserProfile, updateUserProfile } from '../api/userApi';
 import type { UserListItem, UserProfile } from '../types/user';
-
+    
 // Information and functions shared across the application.
 interface StateContextType {
     users: UserListItem[];

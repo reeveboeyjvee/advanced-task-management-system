@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Task, TaskDependency } from '../../types/task';
 import { useTasks } from '../../hooks/useTasks';
-import { useAuth } from '../../hooks/useAuth';
 import { useAppState } from '../../state/StateContext';
 import { useToast } from '../../state/ToastContext';
 import TaskForm, { type TaskFormSubmitData } from './TaskForm';
-import { clearFormDraft, getFormDraftKey } from '../../utils/formDraft';
 import CommentForm from './CommentForm';
 import CommentList from './CommentList';
 import AuditHistoryPanel from './AuditHistoryPanel';
@@ -25,10 +23,8 @@ interface TaskDialogProps {
 export default function TaskDialog({ task, initialProjectId, onClose }: TaskDialogProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const { projects, sections, tasks } = useAppState();
-    const { addTask, addTaskWithResult, editTask } = useTasks();
-    const { user } = useAuth();
+    const { addTask, addTaskWithResult, editTask, removeTask } = useTasks();
     const { showToast } = useToast();
-    const draftKey = getFormDraftKey(user?.id ?? 'anonymous', 'task', task?.id);
     const [commentsRefreshKey, setCommentsRefreshKey] = useState(0);
     const [subtaskStatusOverrides, setSubtaskStatusOverrides] = useState<
         Record<string, Task['status']>
@@ -38,6 +34,12 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
     // Store input text separately for each checklist item's parent.
     const [checklistTitles, setChecklistTitles] = useState<Record<string, string>>({});
     const createdTaskId = useRef<string | null>(null);
+
+    // Track the checklist item currently being edited.
+    const [editingChecklistId, setEditingChecklistId] = useState<string | null>(null);
+
+    // Store the edited checklist item title.
+    const [editingChecklistTitle, setEditingChecklistTitle] = useState('');
 
     // Get active checklist items directly belonging to the selected task.
     const subtasks = task ? getChecklistItems(task.id, tasks) : [];
@@ -256,15 +258,61 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
         });
     }
 
+    // Start editing a checklist item's title.
+    function handleStartEditingChecklistItem(item: Task) {
+        setEditingChecklistId(item.id);
+        setEditingChecklistTitle(item.title);
+    }
+
+    // Cancel editing and discard the unsaved title.
+    function handleCancelEditingChecklistItem() {
+        setEditingChecklistId(null);
+        setEditingChecklistTitle('');
+    }
+
+    // Save the updated checklist item title without reloading the task data.
+    async function handleSaveChecklistItem(itemId: string) {
+        const trimmedTitle = editingChecklistTitle.trim();
+
+        if (!validateChecklistTitle(trimmedTitle)) {
+            showToast('Checklist item title cannot be empty.', 'error');
+            return;
+        }
+
+        const success = await editTask(
+            itemId,
+            { title: trimmedTitle },
+            { refresh: false }
+        );
+
+        if (success) {
+            setEditingChecklistId(null);
+            setEditingChecklistTitle('');
+        }
+    }
+
+    // Delete a checklist item and its nested items without closing the dialog.
+    async function handleDeleteChecklistItem(itemId: string) {
+        const nestedItems = getChecklistItems(itemId, tasks);
+        const success = await removeTask(itemId);
+
+        if (success && (
+                editingChecklistId === itemId ||
+                nestedItems.some((item) => item.id === editingChecklistId)
+            )
+        ) {
+            handleCancelEditingChecklistItem();
+        }
+    }
+
     return (
         <dialog
             ref={dialogRef}
             className="task-dialog"
             aria-labelledby="task-dialog-title"
             onCancel={(e) => {
+                // Prevent Escape from closing the dialog.
                 e.preventDefault();
-                clearFormDraft(draftKey);
-                onClose();
             }}
         >
             <TaskForm
@@ -336,15 +384,56 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                     <input
                                                         type="checkbox"
                                                         checked={
-                                                            (subtaskStatusOverrides[subtask.id] ??
-                                                                subtask.status) === 'Done'
+                                                            (subtaskStatusOverrides[subtask.id] ?? subtask.status) === 'Done'
                                                         }
                                                         disabled={savingSubtaskIds.has(subtask.id)}
-                                                        onChange={() =>
-                                                            handleSubtaskStatusChange(subtask)
-                                                        }
+                                                        onChange={() => handleSubtaskStatusChange(subtask)}
                                                     />
-                                                    <span>{subtask.title}</span>
+                                                    {editingChecklistId === subtask.id ? (
+                                                        <div>
+                                                            <input
+                                                                type="text"
+                                                                className="checklist-action-button"
+                                                                value={editingChecklistTitle}
+                                                                onChange={(e) => setEditingChecklistTitle(e.target.value)}
+                                                                aria-label="Edit checklist item title"
+                                                                autoFocus
+                                                            />
+                                                            <button
+                                                                type="button"
+                                                                className="checklist-action-button"
+                                                                onClick={() => handleSaveChecklistItem(subtask.id)}
+                                                                disabled={!validateChecklistTitle(editingChecklistTitle)}
+                                                            >
+                                                                Save
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                className="checklist-action-button"
+                                                                onClick={handleCancelEditingChecklistItem}
+                                                            >
+                                                                Cancel
+                                                            </button>
+                                                        </div>
+                                                    ) : (
+                                                        <div>
+                                                            <span>{subtask.title}</span>
+                                                            <button
+                                                                type="button"
+                                                                className="checklist-action-button"
+                                                                onClick={() => handleStartEditingChecklistItem(subtask)}
+                                                            >
+                                                                Edit
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                className="checklist-action-button"
+                                                                onClick={() => handleDeleteChecklistItem(subtask.id)}
+                                                            >
+                                                                Delete
+                                                            </button>
+                                                        </div>
+                                                    )}
                                                 </div>
                                                 {/* Show progress for this subtask's nested items. */}
                                                 {nestedProgress && (
@@ -369,22 +458,56 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                                     <input
                                                                         type="checkbox"
                                                                         checked={
-                                                                            (subtaskStatusOverrides[
-                                                                                nestedItem.id
-                                                                            ] ??
-                                                                                nestedItem.status) ===
-                                                                            'Done'
+                                                                            (subtaskStatusOverrides[nestedItem.id] ??
+                                                                                nestedItem.status) === 'Done'
                                                                         }
-                                                                        disabled={savingSubtaskIds.has(
-                                                                            nestedItem.id
-                                                                        )}
-                                                                        onChange={() =>
-                                                                            handleSubtaskStatusChange(
-                                                                                nestedItem
-                                                                            )
-                                                                        }
+                                                                        disabled={savingSubtaskIds.has(nestedItem.id)}
+                                                                        onChange={() => handleSubtaskStatusChange(nestedItem)}
                                                                     />
-                                                                    <span>{nestedItem.title}</span>
+                                                                    {editingChecklistId === nestedItem.id ? (
+                                                                        <div>
+                                                                            <input
+                                                                                type="text"
+                                                                                value={editingChecklistTitle}
+                                                                                onChange={(e) => setEditingChecklistTitle(e.target.value)}
+                                                                                aria-label="Edit nested checklist item title"
+                                                                                autoFocus
+                                                                            />
+                                                                            <button
+                                                                                type="button"
+                                                                                className="checklist-action-button"
+                                                                                onClick={() => handleSaveChecklistItem(nestedItem.id)}
+                                                                                disabled={!validateChecklistTitle(editingChecklistTitle)}
+                                                                            >
+                                                                                Save
+                                                                            </button>
+                                                                            <button
+                                                                                type="button"
+                                                                                className="checklist-action-button"
+                                                                                onClick={handleCancelEditingChecklistItem}
+                                                                            >
+                                                                                Cancel
+                                                                            </button>
+                                                                        </div>
+                                                                    ) : (
+                                                                        <div>
+                                                                            <span>{nestedItem.title}</span>
+                                                                            <button
+                                                                                type="button"
+                                                                                className="checklist-action-button"
+                                                                                onClick={() => handleStartEditingChecklistItem(nestedItem)}
+                                                                            >
+                                                                                Edit
+                                                                            </button>
+                                                                            <button
+                                                                                type="button"
+                                                                                className="checklist-action-button"
+                                                                                onClick={() => handleDeleteChecklistItem(nestedItem.id)}
+                                                                            >
+                                                                                Delete
+                                                                            </button>
+                                                                        </div>
+                                                                    )}
                                                                 </div>
                                                             </li>
                                                         ))}

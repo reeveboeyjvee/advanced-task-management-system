@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { useAppState } from '../state/StateContext';
 import { useToast } from '../state/ToastContext';
 import { useTeams } from '../hooks/useTeams';
+import { useAuth } from '../hooks/useAuth';
 import { getTeamMembers, addTeamMembers, removeTeamMember,
     removeTeamMembers
 } from '../api/teamMemberApi';
@@ -241,6 +242,8 @@ export default function TeamsPage() {
     const { users, tasks, isLoading: appLoading } = useAppState();
     const { showToast } = useToast();
     const { teams, isLoading, error, addTeam, editTeam, removeTeam } = useTeams();
+    const { user } = useAuth();
+    const currentUserId = user?.id ?? '';
 
     const [membersByTeam, setMembersByTeam] = useState<Record<string, UserListItem[]>>({});
     const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
@@ -318,6 +321,16 @@ export default function TeamsPage() {
 
     // Save the team and synchronise its selected members.
     async function handleTeamSubmit(teamData: CreateTeamInput, memberIds: string[]): Promise<void> {
+        if (!currentUserId) {
+            showToast('You must be logged in to manage teams.', 'error');
+            return;
+        }
+
+        if (editingTeam && editingTeam.created_by !== currentUserId) {
+            showToast('Only the team creator can edit team details.', 'error');
+            return;
+        }
+
         try {
             let savedTeam: Team | null;
 
@@ -338,8 +351,16 @@ export default function TeamsPage() {
             const currentMemberIds = currentMembers.map((member) => member.id);
 
             // Find which members need to be added or removed.
-            const membersToAdd = memberIds.filter((id) => !currentMemberIds.includes(id));
-            const membersToRemove = currentMemberIds.filter((id) => !memberIds.includes(id));
+            const membersToAdd = memberIds.filter(
+                (id) =>
+                    !currentMemberIds.includes(id) &&
+                    id !== savedTeam.created_by
+            );
+            const membersToRemove = currentMemberIds.filter(
+                (id) =>
+                    !memberIds.includes(id) &&
+                    id !== savedTeam.created_by
+            );
 
             // Run member additions and removals together, and wait for both operations to finish.
             await Promise.all([
@@ -374,7 +395,10 @@ export default function TeamsPage() {
 
             // Record team creation after its members have been added.
             if (!editingTeam) {
-                const memberCount = memberIds.length;
+                const memberCount = new Set([
+                    ...memberIds,
+                    ...(savedTeam.created_by ? [savedTeam.created_by] : [])
+                ]).size;
                 await recordTeamCreatedAudit(savedTeam, memberCount);
             }
 
@@ -391,7 +415,18 @@ export default function TeamsPage() {
 
     // Remove a member from this team without deleting their user account.
     async function handleRemoveMember(userId: string) {
+        if (selectedTeam?.created_by !== currentUserId) {
+            showToast('Only the team creator can manage team members.', 'error');
+            return;
+        }
+
         if (!selectedTeam) return;
+
+        // Prevent the team creator from being removed from their own team.
+        if (userId === selectedTeam.created_by) {
+            showToast('The team creator cannot be removed.', 'error');
+            return;
+        }
 
         try {
             await removeTeamMember(selectedTeam.id, userId);
@@ -407,6 +442,12 @@ export default function TeamsPage() {
     // Confirm the soft deletion of a team.
     async function handleDeleteTeam() {
         if (!teamToDelete) return;
+
+        if (teamToDelete.created_by !== currentUserId) {
+            showToast('Only the team creator can delete this team.', 'error');
+            setTeamToDelete(null);
+            return;
+        }
 
         const deletedTeamId = teamToDelete.id;
         const success = await removeTeam(deletedTeamId);
@@ -489,6 +530,7 @@ export default function TeamsPage() {
                             teamMembers={
                                 editingTeam ? membersByTeam[editingTeam.id] ?? EMPTY_MEMBERS : EMPTY_MEMBERS
                             }
+                            currentUserId={currentUserId}
                             onSubmit={handleTeamSubmit}
                             onCancel={() => {
                                 setIsFormOpen(false);
@@ -507,6 +549,7 @@ export default function TeamsPage() {
                 teams={teams}
                 membersByTeam={membersByTeam}
                 tasks={tasks}
+                currentUserId={currentUserId}
                 onCreateTeam={handleCreateTeam}
                 onViewTeam={handleViewTeam}
                 onEditTeam={handleEditTeam}
@@ -565,7 +608,11 @@ export default function TeamsPage() {
                         </div>
 
                         <TeamOverview team={selectedTeam} members={selectedMembers} tasks={tasks} />
-                        <TeamMembers members={selectedMembers} onRemoveMember={handleRemoveMember} />
+                        <TeamMembers
+                            members={selectedMembers}
+                            isCreator={selectedTeam?.created_by === currentUserId}
+                            onRemoveMember={handleRemoveMember}
+                        />
                     </div>
                 </div>
             )}

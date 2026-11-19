@@ -9,7 +9,8 @@ export type TaskAction =
     | { type: 'PREPEND_TASK'; payload: Task }
     | { type: 'RESTORE_TASK'; payload: Task }
     | { type: 'UPDATE_TASK'; payload: Task } /* Update the task */
-    | { type: 'DELETE_TASK'; payload: string }; /* The ID of the task to delete */
+    | { type: 'DELETE_TASK'; payload: string } /* The ID of the task to delete */
+    | { type: 'RESTORE_TASKS'; payload: Task[] }
 
 // Intial task state.
 export const initialTaskState: Task[] = [];
@@ -44,9 +45,43 @@ export function taskReducer(state: Task[], action: TaskAction): Task[] {
         case 'UPDATE_TASK':
             // Update an existing task.
             return state.map((task) => (task.id === action.payload.id ? action.payload : task));
-        case 'DELETE_TASK':
-            // Remove a task from shared state.
-            return state.filter((task) => task.id !== action.payload);
+        case 'DELETE_TASK': {
+            // Track the selected task and all its nested checklist items.
+            const deletedTaskIds = new Set<string>([action.payload]);
+
+            // Find every descendant checklist item.
+            let hasNewItems = true;
+
+            while (hasNewItems) {
+                hasNewItems = false;
+
+                state.forEach((task) => {
+                    if (task.parent_task_id &&
+                        deletedTaskIds.has(task.parent_task_id) &&
+                        !deletedTaskIds.has(task.id)
+                    ) {
+                        deletedTaskIds.add(task.id);
+                        hasNewItems = true;
+                    }
+                });
+            }
+
+            // Remove the selected task and all its descendants.
+            return state.filter((task) => !deletedTaskIds.has(task.id));
+        }
+        case 'RESTORE_TASKS': {
+            // Merge restored tasks with existing tasks without creating duplicates.
+            const updatedTasks = new Map(state.map((task) => [task.id, task]));
+
+            action.payload.forEach((task) => {
+                updatedTasks.set(task.id, task);
+            });
+
+            // Keep tasks ordered newest first.
+            return Array.from(updatedTasks.values()).sort(
+                (a, b) => b.created_at.localeCompare(a.created_at)
+            );
+        }
         default:
             return state;
     }

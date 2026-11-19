@@ -42,15 +42,11 @@ export async function updateUserProfile(userId: string, name: string): Promise<U
 
 // Request an email address change through Supabase Auth.   
 export async function requestEmailChange(newEmail: string): Promise<void> {
-    const redirectUrl = import.meta.env.VITE_APP_URL || window.location.origin;
+    const redirectUrl = window.location.origin;
 
     const { error } = await supabase.auth.updateUser(
-        {
-            email: newEmail.trim()
-        },
-        {
-            emailRedirectTo: redirectUrl
-        }
+        { email: newEmail.trim() },
+        { emailRedirectTo: redirectUrl }
     );
 
     if (error) throw error;

@@ -3,7 +3,7 @@ import {
     createChecklistItem,
     getChecklistItemsByTaskIds,
     updateChecklistItem,
-    deleteChecklistItem,
+    deleteChecklistItem
 } from '../../api/checklistApi';
 import { validateChecklistTitle } from '../../logic/checklistRules';
 import type { ChecklistItem } from '../../types/checklist';

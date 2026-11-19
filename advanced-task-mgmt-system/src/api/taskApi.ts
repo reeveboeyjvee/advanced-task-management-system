@@ -413,7 +413,7 @@ export async function deleteTask(taskId: string): Promise<Task> {
 }
 
 // Restore a deleted task and its descendants deleted at the same time.
-export async function restoreTask(taskId: string): Promise<Task> {
+export async function restoreTask(taskId: string): Promise<Task[]> {
     // Retrieve tasks so the deleted checklist hierarchy can be identified.
     const { data: tasksData, error: tasksError } = await supabase.from('tasks').select('*');
 
@@ -473,7 +473,7 @@ export async function restoreTask(taskId: string): Promise<Task> {
         }
     });
 
-    return restoredTask;
+    return restoredTasks;
 }
 
 // Create a duplicate task using the original task's details.

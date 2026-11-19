@@ -5,7 +5,7 @@ import { getTeams, createTeam, updateTeam, deleteTeam, type CreateTeamInput,
 import type { Team } from '../types/team';
 import { useToast } from '../state/ToastContext';
 
-export function useTeams() {
+export function useTeams() {    
     const { showToast } = useToast();
 
     const [teams, setTeams] = useState<Team[]>([]);
