@@ -1,7 +1,6 @@
 # ADVANCED TASK MANAGEMENT SYSTEM - BUSINESS RULES
 
 # 1. TASK MANAGEMENT RULES
-
 ### BR-TASK-001 — Task Creation
 A user must be able to create a task.
 
@@ -88,7 +87,6 @@ Destructive operations must have an undo mechanism or a confirmation safeguard.
 ---
 
 # 2. TASK DEPENDENCY RULES
-
 ### BR-DEP-001 — Task Dependency
 One task must be able to depend on another task.
 
@@ -122,7 +120,6 @@ Date and time calculations must be handled consistently throughout the applicati
 ---
 
 # 3. LIST VIEW RULES
-
 ### BR-LIST-001 — Sorting
 Tasks must be sortable by supported columns.
 
@@ -153,7 +150,6 @@ The system must support large task lists through pagination or efficient renderi
 ---
 
 # 4. KANBAN BOARD RULES
-
 ### BR-KANBAN-001 — Status Columns
 Tasks must be displayed in status-based columns.
 
@@ -172,7 +168,6 @@ Kanban must appropriately handle attempts to move a task when its dependencies a
 ---
 
 # 5. CALENDAR RULES
-
 ### BR-CAL-001 — Due-Date Display
 Tasks must be displayed according to their due dates.
 
@@ -194,7 +189,6 @@ Users must be able to change a task's dates from the calendar.
 ---
 
 # 6. DASHBOARD RULES
-
 ### BR-DASH-001 — Completion Statistics
 The dashboard must display task completion statistics.
 
@@ -216,7 +210,6 @@ The dashboard must provide meaningful progress indicators and visual summaries.
 ---
 
 # 7. TIMELINE / GANTT RULES
-
 ### BR-TIME-001 — Task Duration
 The Timeline/Gantt view must visualize task durations.
 
@@ -238,7 +231,6 @@ The Timeline/Gantt view must support reasonable rescheduling interactions.
 ---
 
 # 8. CROSS-VIEW DATA RULES
-
 ### BR-VIEW-001 — Shared Data
 All application views must use the same underlying task data.
 
@@ -251,7 +243,6 @@ Views must not behave as separate copies of task data that become inconsistent w
 ---
 
 # 9. PROJECT MANAGEMENT RULES
-
 ### BR-PROJ-001 — Multiple Projects
 The system must support multiple projects.
 
@@ -331,7 +322,6 @@ The saved view should display urgent tasks due within the current week.
 ---
 
 # 11. USER EXPERIENCE RULES
-
 ### BR-UX-001 — Responsive Interface
 The application must work across:
 - Desktop
@@ -454,7 +444,6 @@ Refreshing the application must not cause persisted data to be lost.
 ---
 
 # 13. FORM AND INPUT RULES
-
 ### BR-FORM-001 — Invalid Submission Prevention
 The system must prevent invalid form submissions.
 
@@ -467,63 +456,7 @@ The system must not allow invalid or incomplete data where the application's bus
 ---
 
 # 14. ADVANCED FEATURE BUSINESS RULES
-
-## 14.1 Optimistic Updates
-
-### BR-ADV-OPT-001
-The interface may update immediately before the server confirms the change.
-
-### BR-ADV-OPT-002
-If the server rejects the change, the interface must roll back the change.
-
----
-
-## 14.2 Offline Support
-
-### BR-ADV-OFF-001
-Selected operations may remain available while the user is offline.
-
-### BR-ADV-OFF-002
-Offline changes must be reconciled when connectivity returns.
-
----
-
-## 14.3 Undo and Redo
-
-### BR-ADV-UNDO-001
-Task edits must be reversible where supported.
-
-### BR-ADV-UNDO-002
-Undo/redo history must have sensible history boundaries.
-
----
-
-## 14.4 Real-Time Synchronization
-
-### BR-ADV-REAL-001
-Changes made from another browser session must be reflected without requiring manual refresh.
-
----
-
-## 14.5 Recurring Task Engine
-
-### BR-ADV-REC-001
-Recurring task instances must be generated according to the configured recurrence schedule.
-
-### BR-ADV-REC-002
-The recurring engine must not create duplicate recurring instances.
-
----
-
-## 14.6 Dependency-Aware Scheduling
-
-### BR-ADV-SCHED-001
-Schedules must be recalculated when upstream dependency tasks change.
-
----
-
-## 14.7 Keyboard Command Palette
-
+## 14.1 Keyboard Command Palette
 ### BR-ADV-CMD-001
 Users must be able to search available commands.
 
@@ -532,25 +465,7 @@ Commands may perform navigation and task operations.
 
 ---
 
-## 14.8 Advanced Filtering
-
-### BR-ADV-FILTER-001
-The system must support nested filter conditions.
-
-### BR-ADV-FILTER-002
-Nested filters must support AND/OR logic.
-
----
-
-## 14.9 Performance
-
-### BR-ADV-PERF-001
-The application should support thousands of tasks without becoming unusably slow.
-
----
-
-## 14.10 Import and Export
-
+## 14.2 Import and Export
 ### BR-ADV-IMPORT-001
 The system must be able to export project data.
 
@@ -565,8 +480,7 @@ Invalid imported data must not corrupt existing records.
 
 ---
 
-## 14.11 Notifications
-
+## 14.3 Notifications
 ### BR-ADV-NOTIF-001
 The system may provide in-app notifications for:
 - Deadlines
@@ -576,7 +490,6 @@ The system may provide in-app notifications for:
 ---
 
 ## 14.12 Audit History
-
 ### BR-ADV-AUDIT-001
 Important changes must be recorded.
 
@@ -588,25 +501,7 @@ Users must be able to inspect:
 
 ---
 
-## 14.13 Automated Testing
-
-### BR-ADV-TEST-001
-Complex business rules must have appropriate automated test coverage.
-
-### BR-ADV-TEST-002
-Important user workflows must have appropriate automated test coverage.
-
----
-
-## 14.14 Role-Based Access
-
-### BR-ADV-RBAC-001
-Project operations must be restricted according to the user's permissions.
-
----
-
 # 15. TESTING BUSINESS RULES
-
 The following scenarios must be verified:
 
 ### BR-TEST-001
@@ -666,7 +561,6 @@ A feature must not be considered complete merely because it works once during ma
 ---
 
 # 16. FINAL SYSTEM BUSINESS RULES
-
 ### BR-FINAL-001 — End-to-End Functionality
 Core requirements must work end to end.
 
@@ -718,9 +612,7 @@ AI-generated code does not count as completed work unless it has been:
 # 17. BUSINESS-RULE PRIORITY
 
 ## Highest Priority — Core Business Rules
-
 These are the rules that form the actual task-management system:
-
 1. Task CRUD
 2. Task statuses
 3. Task priorities
@@ -751,21 +643,19 @@ These are the rules that form the actual task-management system:
 28. Error handling
 
 ## Advanced Business Rules
-
 At least four advanced feature areas must be implemented:
-
 - Optimistic updates
 - Offline support
 - Undo/redo
 - Real-time synchronization
 - Recurring task engine
-- Dependency-aware scheduling
-- Keyboard command palette
+- Dependency-aware scheduling 
+- Keyboard command palette ✅
 - Advanced filtering
 - Performance optimization
-- Import/export
-- Notifications
-- Audit history
+- Import/export ✅
+- Notifications ✅
+- Audit history ✅
 - Automated testing
 - Role-based access
 
@@ -774,9 +664,7 @@ The selected advanced features must be integrated into the actual application ra
 ---
 
 # 18. IMPORTANT EDGE CASES FROM THE ASSIGNMENT
-
 The system should explicitly consider:
-
 - A task has unresolved dependencies.
 - A user attempts to complete a blocked task.
 - A circular dependency is created.
@@ -808,9 +696,7 @@ The system should explicitly consider:
 ---
 
 # 19. CORE BUSINESS FLOW
-
 A realistic task workflow should therefore be able to follow this general process:
-
 Create Project
 → Create Section
 → Create Task
@@ -838,7 +724,6 @@ The assignment specifically expects the system to behave as a realistic workflow
 ---
 
 # 20. RULE OF COMPLETION
-
 A feature is not considered complete merely because its UI exists.
 
 A feature is considered complete when its behavior works correctly, integrates with the application's shared data, handles relevant validation and edge cases, persists where required, and can be tested and explained.

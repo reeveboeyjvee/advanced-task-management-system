@@ -436,5 +436,5 @@ export default function ChecklistEditor({ taskId }: ChecklistEditorProps) {
                 </button>
             </form>
         </div>
-    );
+    )
 }

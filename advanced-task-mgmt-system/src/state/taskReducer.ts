@@ -4,7 +4,7 @@ import type { Task } from '../types/task';
 export type TaskAction =
     // `type` tells the reducer what action to perform
     // `payload` carries the task data needed to perform that action
-    | { type: 'SET_TASKS'; payload: Task[] } /* An array of tasks */
+    { type: 'SET_TASKS'; payload: Task[] } /* An array of tasks */
     | { type: 'ADD_TASK'; payload: Task } /* A task to add */
     | { type: 'PREPEND_TASK'; payload: Task }
     | { type: 'RESTORE_TASK'; payload: Task }

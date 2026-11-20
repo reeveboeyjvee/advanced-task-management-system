@@ -4,7 +4,7 @@ import FullCalendar, { useCalendarController, type EventClickInfo,
 import dayGridPlugin from '@fullcalendar/react/daygrid'; // Provides the month-style calendar layout.
 import '@fullcalendar/react/skeleton.css';
 import interactionPlugin from '@fullcalendar/react/interaction'
-import { useAppState } from '../../state/StateContext';
+import { useTaskState, useAppStatus } from '../../state/StateContext';
 import { parseDateOnly, parseUtcDateTime, dateInputToUtcTimestamp } from '../../utils/dateUtils';
 import { updateTask } from '../../api/taskApi';
 import { addDays, isBefore, startOfDay, format } from 'date-fns';
@@ -14,6 +14,9 @@ import TaskDialog from '../../components/tasks/TaskDialog';
 import CalendarTaskEvents from './CalendarTaskEvents';
 import { useToast } from '../../state/ToastContext';
 
+// Keep the FullCalendar plugin configuration stable between renders.
+const calendarPlugins = [interactionPlugin, dayGridPlugin];
+
 export default function CalendarView() {
     // show toast message to notify users.
     const { showToast } = useToast();
@@ -22,7 +25,8 @@ export default function CalendarView() {
     const controller = useCalendarController();
 
     // Retrieve tasks and their loading/error states from the shared application state.
-    const { tasks, isLoading, error, dispatch } = useAppState();
+    const { tasks, dispatch } = useTaskState();
+    const { isLoading, error } = useAppStatus();
 
     // Store the task selected by the user on the calendar.
     const [selectedTask, setSelectedTask] = useState<Task | null>(null);
@@ -101,13 +105,7 @@ export default function CalendarView() {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         } catch (error) {
             info.revert(); // Restore the original calendar position if saving fails.
-
-            const failedTask = tasks.find((task) => task.id === taskId);
-
-            showToast(
-                `Unable to reschedule ${failedTask?.title ?? 'task'}. Its original due date has been restored.`,
-                'error'
-            );
+            showToast(`Unable to reschedule ${task.title}. Its original due date has been restored.`,'error');
         }
     }
 
@@ -201,7 +199,7 @@ export default function CalendarView() {
             {/* Calendar Grid View */}
             <div className='calendar-container'>
                 <FullCalendar
-                    plugins={[interactionPlugin, dayGridPlugin]}
+                    plugins={calendarPlugins}
                     initialView="dayGridMonth"
                     editable={true}
                     dayCellFormat={{ day: 'numeric' }}

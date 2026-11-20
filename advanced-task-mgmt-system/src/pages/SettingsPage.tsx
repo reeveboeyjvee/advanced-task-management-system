@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useAppState } from '../state/StateContext';
+import { useProfileState } from '../state/StateContext';
 import { useTheme } from '../state/ThemeContext';
 import { useToast } from '../state/ToastContext';
 import { useAuth } from '../hooks/useAuth';
@@ -45,7 +45,7 @@ const startupViewOptions = [
 ];
 
 export default function SettingsPage() {
-    const { profile, updateProfile, avatarColor, setAvatarColor, avatarColorSaveStatus } = useAppState();
+    const { profile, updateProfile, avatarColor, setAvatarColor, avatarColorSaveStatus } = useProfileState();
     const { theme, setTheme, themeSaveStatus } = useTheme();
     const { showToast } = useToast();
     const { user } = useAuth();

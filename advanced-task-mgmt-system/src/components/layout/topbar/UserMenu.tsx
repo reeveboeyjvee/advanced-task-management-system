@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../../../hooks/useAuth';
 import { useToast } from '../../../state/ToastContext';
-import { useAppState } from '../../../state/StateContext';
+import { useProfileState } from '../../../state/StateContext';
 
 // Displays the user profile button and its dropdown menu.
 export default function UserMenu() {
@@ -16,7 +16,7 @@ export default function UserMenu() {
     const { showToast } = useToast();
 
     // Retrieve the current user's profile and shared avatar colour.
-    const { profile, avatarColor } = useAppState();
+    const { profile, avatarColor } = useProfileState();
 
     // Generate initials from the user's display name.
     const initials = profile?.name

@@ -15,7 +15,7 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import ProjectPage from './pages/ProjectPage';
 import ListPage from './pages/ListPage';
-import { useAppState } from './state/StateContext';
+import { useProjectState, useAppStatus } from './state/StateContext';
 import DashboardPage from './pages/DashboardPage';
 import BoardPage from './pages/BoardPage';
 import CalendarPage from './pages/CalendarPage';
@@ -47,7 +47,8 @@ function NotFound() {
 
 // Keep the main application pages inside the existing layout.
 function MainApp() {
-    const { projects, isLoading } = useAppState();
+    const { projects } = useProjectState();
+    const { isLoading } = useAppStatus();
 
     return (
         <ProtectedRoute>

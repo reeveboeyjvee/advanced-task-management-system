@@ -1,15 +1,18 @@
-import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState, type ReactNode,
-    type Dispatch, type SetStateAction
+/* eslint-disable react-refresh/only-export-components */
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState,
+    type ReactNode, type Dispatch, type SetStateAction
 } from 'react';
 import { supabase } from '../api/supabase';
 import { useAuth } from '../hooks/useAuth';
 import { taskReducer, initialTaskState, type TaskAction } from './taskReducer';
-import type { Task } from '../types/task';
+import type { Task, TaskDependency } from '../types/task';
+import { getTaskDependencies } from '../api/taskDependencyApi';
 import type { Project } from '../types/project';
 import { getSections } from '../api/sectionApi';
 import type { Section } from '../types/section';
 import { getUsers, getUserProfile, updateUserProfile } from '../api/userApi';
 import type { UserListItem, UserProfile } from '../types/user';
+import { getTasks } from '../api/taskApi';
     
 // Information and functions shared across the application.
 interface StateContextType {
@@ -29,9 +32,53 @@ interface StateContextType {
     refreshData: () => Promise<void>;
     updateProjectArchiveState: (project: Project) => void;
     updateProfile: (name: string) => Promise<UserProfile>;
+    dependencies: TaskDependency[];
+    isLoadingDependencies: boolean;
+    dependencyError: string | null;
+    refreshDependencies: () => Promise<void>;
+    addDependencyToState: (dependency: TaskDependency) => void;
+    removeDependencyFromState: (dependencyId: string) => void;
 }
 
-const StateContext = createContext<StateContextType | null>(null);
+type TaskStateContextType = Pick<StateContextType,
+    'tasks' | 'dispatch'
+>;
+
+type ProjectStateContextType = Pick<StateContextType,
+    'projects' | 'archivedProjects' | 'sections' | 'updateProjectArchiveState'
+>;
+
+type DependencyStateContextType = Pick<StateContextType,
+    | 'dependencies'
+    | 'isLoadingDependencies'
+    | 'dependencyError'
+    | 'refreshDependencies'
+    | 'addDependencyToState'
+    | 'removeDependencyFromState'
+>;
+
+type PeopleStateContextType = Pick<StateContextType,
+    'users' | 'avatarColors'
+>;
+
+type ProfileStateContextType = Pick<StateContextType,
+    | 'profile'
+    | 'avatarColor'
+    | 'setAvatarColor'
+    | 'avatarColorSaveStatus'
+    | 'updateProfile'
+>;
+
+type AppStatusContextType = Pick<StateContextType,
+    'isLoading' | 'error' | 'refreshData'
+>;
+
+const TaskStateContext = createContext<TaskStateContextType | null>(null);
+const ProjectStateContext = createContext<ProjectStateContextType | null>(null);
+const DependencyStateContext = createContext<DependencyStateContextType | null>(null);
+const PeopleStateContext = createContext<PeopleStateContextType | null>(null);
+const ProfileStateContext = createContext<ProfileStateContextType | null>(null);
+const AppStatusContext = createContext<AppStatusContextType | null>(null);
 
 // StateProvider loads shared data when an authenticated user is available
 export function StateProvider({ children }: { children: ReactNode }) {
@@ -121,6 +168,69 @@ export function StateProvider({ children }: { children: ReactNode }) {
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
 
+    // Dependency states
+    const [dependencies, setDependencies] = useState<TaskDependency[]>([]);
+    const [isLoadingDependencies, setIsLoadingDependencies] = useState(false);
+    const [dependencyError, setDependencyError] = useState<string | null>(null);
+
+    const dependencyRequestId = useRef(0);
+    const dependencyOwnerId = useRef<string | null>(null);
+
+    const refreshDependencies = useCallback(async () => {
+        const currentRequestId = ++dependencyRequestId.current;
+
+        if (!userId) {
+            setDependencies([]);
+            setIsLoadingDependencies(false);
+            setDependencyError(null);
+            dependencyOwnerId.current = null;
+            return;
+        }
+
+        // Clear records when switching accounts.
+        if (dependencyOwnerId.current !== userId) {
+            setDependencies([]);
+            dependencyOwnerId.current = userId;
+        }
+
+        setIsLoadingDependencies(true);
+        setDependencyError(null);
+
+        try {
+            const dependencyData = await getTaskDependencies();
+
+            // Ignore results from an outdated request.
+            if (currentRequestId === dependencyRequestId.current) {
+                setDependencies(dependencyData);
+            }
+        } catch (error) {
+            console.error('Unable to load task dependencies:', error);
+
+            if (currentRequestId === dependencyRequestId.current) {
+                setDependencyError('Unable to load task dependencies.');
+            }
+        } finally {
+            if (currentRequestId === dependencyRequestId.current) {
+                setIsLoadingDependencies(false);
+            }
+        }
+    }, [userId]);
+
+    const addDependencyToState = useCallback((dependency: TaskDependency) => {
+        setDependencies((previous) => {
+            if (previous.some((item) => item.id === dependency.id)) {
+                return previous;
+            }
+            return [...previous, dependency];
+        });
+    }, []);
+
+    const removeDependencyFromState = useCallback((dependencyId: string) => {
+        setDependencies((previous) =>
+            previous.filter((dependency) => dependency.id !== dependencyId)
+        );
+    }, []);
+
     // Track the latest database request to prevent outdated results being applied
     const requestId = useRef(0);
 
@@ -128,6 +238,7 @@ export function StateProvider({ children }: { children: ReactNode }) {
     const refreshData = useCallback(async () => {
         const currentRequest = ++requestId.current;
 
+        refreshDependencies();
         if (!userId) {
             setProfile(null);
             setAvatarColors({});
@@ -149,18 +260,11 @@ export function StateProvider({ children }: { children: ReactNode }) {
             // Retrieve tasks that have not been soft-deleted and projects from Supabase.
             // Promise.all() runs both database queries at the same time instead of waiting
             // for the first query to finish before starting the second one.
-            const [taskResult, projectResult, sectionResult, userResult, profileResult,
+            const [taskData, projectResult, sectionResult, userResult, profileResult,
                 avatarResult
             ] = await Promise.all([
-                // Fetch all columns (*) from the tasks table.
-                // .is("deleted_at", null) retrieves only tasks where deleted_at is NULL,
-                // meaning they have not been soft-deleted.
-                // .order() sorts the tasks by creation date, newest first.
-                supabase
-                    .from('tasks')
-                    .select('*')
-                    .is('deleted_at', null)
-                    .order('created_at', { ascending: false }),
+                // Retrieves undeleted tasks
+                getTasks(),
 
                 // Fetch all columns (*) from the projects table.
                 // .order() sorts projects alphabetically by name, A to Z.
@@ -175,7 +279,6 @@ export function StateProvider({ children }: { children: ReactNode }) {
             // Check whether the tasks query returned an error.
             // If an error exists, throw it so the catch block can handle it.
             // These are for the both codes.
-            if (taskResult.error) throw taskResult.error;
             if (projectResult.error) throw projectResult.error;
             if (avatarResult.error) throw avatarResult.error;
 
@@ -188,9 +291,7 @@ export function StateProvider({ children }: { children: ReactNode }) {
                     type: 'SET_TASKS',
 
                     // Use the retrieved task data as the payload.
-                    // If Supabase returns null instead of an array, use an empty array.
-                    // `as Task[]` tells TypeScript to treat the data as an array of Task objects.
-                    payload: (taskResult.data ?? []) as Task[]
+                    payload: taskData
                 });
 
                 const allProjects = (projectResult.data ?? []) as Project[];
@@ -241,7 +342,7 @@ export function StateProvider({ children }: { children: ReactNode }) {
                 setIsLoading(false);
             }
         }
-    }, [userId]);
+    }, [userId, refreshDependencies]);
 
     // Update the current user's display name.
     const updateProfile = useCallback(
@@ -300,37 +401,122 @@ export function StateProvider({ children }: { children: ReactNode }) {
         // Run this effect again when the user or authentication loading state changes.
     }, [authLoading, refreshData]);
 
+    const taskState = useMemo(
+        () => ({ tasks, dispatch }),
+        [tasks]
+    );
+
+    const projectState = useMemo(
+        () => ({
+            projects,
+            archivedProjects,
+            sections,
+            updateProjectArchiveState
+        }),
+        [projects, archivedProjects, sections, updateProjectArchiveState]
+    );
+
+    const dependencyState = useMemo(
+        () => ({
+            dependencies,
+            isLoadingDependencies,
+            dependencyError,
+            refreshDependencies,
+            addDependencyToState,
+            removeDependencyFromState
+        }),
+        [
+            dependencies,
+            isLoadingDependencies,
+            dependencyError,
+            refreshDependencies,
+            addDependencyToState,
+            removeDependencyFromState
+        ]
+    );
+
+    const peopleState = useMemo(
+        () => ({ users, avatarColors }),
+        [users, avatarColors]
+    );
+
+    const profileState = useMemo(
+        () => ({
+            profile,
+            avatarColor,
+            setAvatarColor,
+            avatarColorSaveStatus,
+            updateProfile
+        }),
+        [profile, avatarColor, setAvatarColor, avatarColorSaveStatus, updateProfile]
+    );
+
+    const appStatus = useMemo(
+        () => ({ isLoading, error, refreshData }),
+        [isLoading, error, refreshData]
+    );
+
     return (
-        <StateContext.Provider
-            value={{
-                users,
-                profile,
-                avatarColor,
-                setAvatarColor,
-                avatarColors,
-                avatarColorSaveStatus,
-                tasks,
-                projects,
-                archivedProjects,
-                sections,
-                isLoading,
-                error,
-                dispatch,
-                refreshData,
-                updateProjectArchiveState,
-                updateProfile
-            }}
-        >
-            {children}
-        </StateContext.Provider>
+        <TaskStateContext.Provider value={taskState}>
+            <ProjectStateContext.Provider value={projectState}>
+                <DependencyStateContext.Provider value={dependencyState}>
+                    <PeopleStateContext.Provider value={peopleState}>
+                        <ProfileStateContext.Provider value={profileState}>
+                            <AppStatusContext.Provider value={appStatus}>
+                                {children}
+                            </AppStatusContext.Provider>
+                        </ProfileStateContext.Provider>
+                    </PeopleStateContext.Provider>
+                </DependencyStateContext.Provider>
+            </ProjectStateContext.Provider>
+        </TaskStateContext.Provider>
     )
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
-export function useAppState(): StateContextType {
-    const context = useContext(StateContext);
+export function useTaskState(): TaskStateContextType {
+    const context = useContext(TaskStateContext);
     if (!context) {
-        throw new Error('useAppState must be used within a StateProvider');
+        throw new Error('useTaskState must be used within a StateProvider');
     }
     return context;
 }
+
+export function useProjectState(): ProjectStateContextType {
+    const context = useContext(ProjectStateContext);
+    if (!context) {
+        throw new Error('useProjectState must be used within a StateProvider');
+    }
+    return context;
+}
+
+export function useDependencyState(): DependencyStateContextType {
+    const context = useContext(DependencyStateContext);
+    if (!context) {
+        throw new Error('useDependencyState must be used within a StateProvider');
+    }
+    return context;
+}
+
+export function usePeopleState(): PeopleStateContextType {
+    const context = useContext(PeopleStateContext);
+    if (!context) {
+        throw new Error('usePeopleState must be used within a StateProvider');
+    }
+    return context;
+}
+
+export function useProfileState(): ProfileStateContextType {
+    const context = useContext(ProfileStateContext);
+    if (!context) {
+        throw new Error('useProfileState must be used within a StateProvider');
+    }
+    return context;
+}
+
+export function useAppStatus(): AppStatusContextType {
+    const context = useContext(AppStatusContext);
+    if (!context) {
+        throw new Error('useAppStatus must be used within a StateProvider');
+    }
+    return context;
+}   

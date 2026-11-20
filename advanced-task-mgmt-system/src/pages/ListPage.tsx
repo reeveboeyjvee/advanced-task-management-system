@@ -1,14 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router';
-import type { Task, TaskDependency, TaskPriority, TaskStatus } from '../types/task';
-import { useAppState } from '../state/StateContext';
+import type { Task, TaskPriority, TaskStatus } from '../types/task';
+import { useTaskState, useProjectState, useDependencyState, usePeopleState,
+    useAppStatus
+} from '../state/StateContext';
 import { useTasks } from '../hooks/useTasks';
 import TaskDialog from '../components/tasks/TaskDialog';
-import { getUsers } from '../api/userApi';
-import type { UserListItem } from '../types/user';
 import { filterTasks, type TaskDateField, type TaskDatePreset } from '../logic/taskFilters';
 import { getTags, getTaskTagAssignments } from '../api/tagApi';
-import { getTaskDependencies } from '../api/taskDependencyApi';
 import type { Tag } from '../types/tag';
 import { sortTasks, type TaskSortField, type SortDirection } from '../logic/taskSorting';
 import { groupTasks, type TaskGroupBy } from '../logic/taskGrouping';
@@ -32,7 +31,6 @@ import DeleteConfirmMenu from '../features/list/DeleteConfirmMenu';
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-
 type SavedLayout = 'list' | 'board' | 'calendar' | 'timeline';
 
 // Routes for each saved layout.
@@ -49,7 +47,6 @@ type BulkChanges = Parameters<ReturnType<typeof useTasks>['bulkEditTasks']>[1];
 // ---------------------------------------------------------------------------
 // Page
 // ---------------------------------------------------------------------------
-
 export default function ListPage() {
     const navigate = useNavigate();
 
@@ -59,9 +56,12 @@ export default function ListPage() {
     const projectId = searchParams.get('projectId');
     const showArchivedTasks = searchParams.get('taskView') === 'archived';
 
-    // StateProvider owns the loaded data. This page reads that shared React state
-    // instead of making its own task and project database requests.
-    const { tasks, projects, sections, isLoading, error } = useAppState();
+    // StateProvider owns the loaded data.
+    const { tasks } = useTaskState();
+    const { projects, sections } = useProjectState();
+    const { dependencies } = useDependencyState();
+    const { users } = usePeopleState();
+    const { isLoading, error } = useAppStatus();
 
     // These operations perform database work and keep shared task state in sync.
     const { editTask, bulkEditTasks, removeTask, duplicateTask, archiveTask, restoreArchivedTask } =
@@ -71,8 +71,6 @@ export default function ListPage() {
     // The dialog is shared for create and edit: a null selected task means create mode.
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [selectedTask, setSelectedTask] = useState<Task | null>(null);
-    const [taskDependencies, setTaskDependencies] = useState<TaskDependency[]>([]);
-    const [dependencyRefreshKey, setDependencyRefreshKey] = useState(0);
 
     // ----- Selection and saving state -----
     const [savingTaskIds, setSavingTaskIds] = useState<Set<string>>(() => new Set());
@@ -93,9 +91,8 @@ export default function ListPage() {
     const deleteMenuRef = useRef<HTMLDivElement | null>(null);
 
     // ----- Users and tags -----
-    const [users, setUsers] = useState<UserListItem[]>([]);
-    const [isLoadingUsers, setIsLoadingUsers] = useState<boolean>(true);
-    const [userLoadError, setUserLoadError] = useState<string | null>(null);
+    const isLoadingUsers = false;
+    const userLoadError = null;
 
     const [tags, setTags] = useState<Tag[]>([]);
     const [isLoadingTags, setIsLoadingTags] = useState<boolean>(true);
@@ -141,7 +138,6 @@ export default function ListPage() {
     // -----------------------------------------------------------------------
     // Lookup maps
     // -----------------------------------------------------------------------
-
     const sectionNames = useMemo(
         () => new Map(sections.map((section) => [section.id, section.name])),
         [sections]
@@ -181,19 +177,18 @@ export default function ListPage() {
     const blockedTaskIds = useMemo(() => {
         const tasksById = new Map(tasks.map((task) => [task.id, task]));
         return new Set(
-            taskDependencies
+            dependencies
                 .filter((dependency) => {
                     const requiredTask = tasksById.get(dependency.depends_on_task_id);
                     return !requiredTask || requiredTask.status !== 'Done';
                 })
                 .map((dependency) => dependency.task_id)
         );
-    }, [taskDependencies, tasks]);
+    }, [dependencies, tasks]);
 
     // -----------------------------------------------------------------------
     // Derived task lists
     // -----------------------------------------------------------------------
-
     const activeTasks = useMemo(() => {
         return tasks.filter(
             (task) =>
@@ -285,32 +280,40 @@ export default function ListPage() {
     const pendingDeleteDependents = useMemo(() => {
         if (!taskPendingDelete) return [];
 
-        const dependentTaskIds = taskDependencies
-            .filter((dependency) => dependency.depends_on_task_id === taskPendingDelete)
-            .map((dependency) => dependency.task_id);
+        const dependentTaskIds = new Set(
+            dependencies
+                .filter((dependency) => dependency.depends_on_task_id === taskPendingDelete)
+                .map((dependency) => dependency.task_id)
+        );
 
-        return tasks.filter((task) => dependentTaskIds.includes(task.id));
-    }, [taskPendingDelete, taskDependencies, tasks]);
+        return tasks.filter((task) => dependentTaskIds.has(task.id));
+    }, [taskPendingDelete, dependencies, tasks]);
 
     // Tasks that depend on selected tasks but are not selected themselves.
     const bulkDeleteDependents = useMemo(() => {
         const selectedIds = new Set(selectedActiveTasks.map((task) => task.id));
 
-        const dependentTaskIds = taskDependencies
-            .filter(
-                (dependency) =>
-                    selectedIds.has(dependency.depends_on_task_id) &&
-                    !selectedIds.has(dependency.task_id)
-            )
-            .map((dependency) => dependency.task_id);
+        const dependentTaskIds = new Set(
+            dependencies
+                .filter(
+                    (dependency) =>
+                        selectedIds.has(dependency.depends_on_task_id) &&
+                        !selectedIds.has(dependency.task_id)
+                )
+                .map((dependency) => dependency.task_id)
+        );
 
-        return tasks.filter((task) => dependentTaskIds.includes(task.id));
-    }, [selectedActiveTasks, taskDependencies, tasks]);
+        return tasks.filter((task) => dependentTaskIds.has(task.id));
+    }, [selectedActiveTasks, dependencies, tasks]);
+
+    const taskIdsKey = useMemo(
+        () => tasks.map((task) => task.id).sort().join(','),
+        [tasks]
+    );
 
     // -----------------------------------------------------------------------
     // Effects
     // -----------------------------------------------------------------------
-
     // Reset to the first page when the task list changes.
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -369,50 +372,6 @@ export default function ListPage() {
         };
     }, []);
 
-    // Load user profiles once when this page mounts.
-    useEffect(() => {
-        let isActive = true;
-
-        async function loadUsers() {
-            try {
-                const userProfiles = await getUsers();
-                if (isActive) setUsers(userProfiles);
-            } catch (error) {
-                if (isActive) {
-                    setUserLoadError('Unable to load registered users.');
-                    console.error('Unable to load users:', error);
-                }
-            } finally {
-                if (isActive) setIsLoadingUsers(false);
-            }
-        }
-
-        loadUsers();
-
-        return () => {
-            isActive = false;
-        };
-    }, []);
-
-    // Load dependency relationships so blocked tasks can be identified in the list.
-    useEffect(() => {
-        let isActive = true;
-
-        async function loadTaskDependencies() {
-            try {
-                const dependencies = await getTaskDependencies();
-                if (isActive) setTaskDependencies(dependencies);
-            } catch (error) {
-                if (isActive) console.error('Unable to load task dependencies:', error);
-            }
-        }
-
-        loadTaskDependencies();
-
-        return () => {
-            isActive = false;
-        };
-    }, [dependencyRefreshKey]);
 
     // Load tags separately so the task list does not need to wait for them.
     useEffect(() => {
@@ -439,13 +398,13 @@ export default function ListPage() {
         };
     }, []);
 
-    // Load task-tag assignments separately in the background.
+    // Load task-tag assignments when the set of task IDs changes.
     useEffect(() => {
         let isActive = true;
 
         async function loadAssignments() {
             try {
-                const assignments = await getTaskTagAssignments(tasks.map((task) => task.id));
+                const assignments = await getTaskTagAssignments(taskIdsKey.split(','));
 
                 if (isActive) {
                     setTaskTagAssignments(assignments);
@@ -457,25 +416,20 @@ export default function ListPage() {
                     console.error('Unable to load task-tag assignments:', error);
                 }
             } finally {
-                if (isActive) setIsLoadingTaskTagAssignments(false);
+                if (isActive) {
+                    setIsLoadingTaskTagAssignments(false);
+                }
             }
         }
 
-        if (tasks.length > 0) {
-            // eslint-disable-next-line react-hooks/set-state-in-effect
-            setIsLoadingTaskTagAssignments(true);
-            setTaskTagAssignmentsError(null);
+        if (taskIdsKey) {
             loadAssignments();
-        } else {
-            setTaskTagAssignments([]);
-            setTaskTagAssignmentsError(null);
-            setIsLoadingTaskTagAssignments(false);
         }
 
         return () => {
             isActive = false;
         };
-    }, [tasks]);
+    }, [taskIdsKey]);
 
     // Keep the selected assignee in the URL so the filtered view can be refreshed.
     useEffect(() => {
@@ -495,16 +449,13 @@ export default function ListPage() {
     // -----------------------------------------------------------------------
     // Delete menu positioning
     // -----------------------------------------------------------------------
-
     function closeDeleteMenus() {
         setTaskPendingDelete(null);
         setBulkDeleteMenuOpen(false);
     }
 
     function updateDeleteMenuPosition() {
-        const trigger = bulkDeleteMenuOpen
-            ? bulkDeleteTriggerRef.current
-            : deleteTriggerRef.current;
+        const trigger = bulkDeleteMenuOpen ? bulkDeleteTriggerRef.current : deleteTriggerRef.current;
         if (!trigger) return;
 
         // Measure in viewport coordinates because the menu is rendered in a portal
@@ -571,7 +522,7 @@ export default function ListPage() {
     }, [taskPendingDelete, bulkDeleteMenuOpen]);
 
     // Open or close the delete menu for one task row.
-    function handleDeleteClick(task: Task, trigger: HTMLButtonElement) {
+    const handleDeleteClick = useCallback((task: Task, trigger: HTMLButtonElement) => {
         if (taskPendingDelete === task.id) {
             setTaskPendingDelete(null);
             return;
@@ -581,7 +532,7 @@ export default function ListPage() {
         setBulkDeleteMenuOpen(false);
         setDeleteMenuPosition(null);
         setTaskPendingDelete(task.id);
-    }
+    }, [taskPendingDelete]);
 
     // Open or close the delete menu for the bulk selection.
     function handleBulkDeleteClick() {
@@ -599,7 +550,6 @@ export default function ListPage() {
     // -----------------------------------------------------------------------
     // View, filter, sort and selection handlers
     // -----------------------------------------------------------------------
-
     // Update the task view in the URL while preserving other parameters.
     function handleTaskViewChange(showArchived: boolean) {
         setSearchParams((currentParams) => {
@@ -653,7 +603,7 @@ export default function ListPage() {
     }
 
     // Add or remove one task from the current selection.
-    function handleTaskSelection(taskId: string) {
+    const handleTaskSelection = useCallback((taskId: string) => {
         setSelectedTaskIds((previousIds) => {
             const updatedIds = new Set(previousIds);
 
@@ -665,7 +615,7 @@ export default function ListPage() {
 
             return updatedIds;
         });
-    }
+    }, []);
 
     // Select all visible tasks, or clear the selection if all are selected.
     function handleSelectAllTasks() {
@@ -685,23 +635,20 @@ export default function ListPage() {
     // -----------------------------------------------------------------------
     // Task dialog handlers
     // -----------------------------------------------------------------------
-
-    function handleEdit(task: Task) {
+    const handleEdit = useCallback((task: Task) => {
         setSelectedTask(task);
         setIsDialogOpen(true);
-    }
+    }, []);
 
     // Clear both pieces of dialog state so the next open starts in the right mode.
     function handleClose() {
         setIsDialogOpen(false);
         setSelectedTask(null);
-        setDependencyRefreshKey((previous) => previous + 1);
     }
 
     // -----------------------------------------------------------------------
     // Bulk actions
     // -----------------------------------------------------------------------
-
     // Apply the same changes to every selected task. The selection is cleared
     // only when every update succeeds.
     async function applyBulkUpdate(changes: BulkChanges) {
@@ -752,57 +699,58 @@ export default function ListPage() {
     // -----------------------------------------------------------------------
     // Single task actions
     // -----------------------------------------------------------------------
-
     // Deletion is deliberately delayed until the confirmation menu is used.
     async function handleDelete(task: Task) {
         const deleted = await removeTask(task.id);
         if (deleted) setTaskPendingDelete(null);
     }
 
-    async function handleDuplicate(task: Task) {
+    const handleDuplicate = useCallback(async (task: Task) => {
         await duplicateTask(task);
-    }
+    }, [duplicateTask]);
 
     // Archiving keeps the record but removes it from the active task view.
-    async function handleArchive(task: Task) {
+    const handleArchive = useCallback(async (task: Task) => {
         await archiveTask(task.id);
-    }
+    }, [archiveTask]);
 
     // Restore reverses the archive state so the task appears in the active view again.
-    async function handleRestore(task: Task) {
+    const handleRestore = useCallback(async (task: Task) => {
         await restoreArchivedTask(task.id);
-    }
+    }, [restoreArchivedTask]);
 
     // Save an inline change immediately and block a second update to the same task
     // while the first request is still in flight.
-    async function saveInlineChange(
+    const saveInlineChange = useCallback(async (
         task: Task,
-        changes: { priority?: TaskPriority; status?: TaskStatus },
-    ) {
+        changes: { priority?: TaskPriority; status?: TaskStatus }
+    ) => {
         if (savingTaskIds.has(task.id)) return;
+
         setSavingTaskIds((previous) => new Set(previous).add(task.id));
+
         try {
-            // `refresh: false` updates one task in shared state instead of refetching all data.
+            // Update shared state without refetching all task data.
             await editTask(task.id, changes, { refresh: false });
         } finally {
-            // Always clear the in-flight marker, including when the save fails.
             setSavingTaskIds((previous) => {
                 const updated = new Set(previous);
                 updated.delete(task.id);
                 return updated;
             });
         }
-    }
+    }, [savingTaskIds, editTask]);
 
-    function handlePriorityChange(task: Task, priority: TaskPriority) {
+
+    const handlePriorityChange = useCallback((task: Task, priority: TaskPriority) => {
         if (priority === task.priority) return;
         return saveInlineChange(task, { priority });
-    }
+    }, [saveInlineChange]);
 
-    function handleStatusChange(task: Task, status: TaskStatus) {
+    const handleStatusChange = useCallback((task: Task, status: TaskStatus) => {
         if (status === task.status) return;
         return saveInlineChange(task, { status });
-    }
+    }, [saveInlineChange]);
 
     // -----------------------------------------------------------------------
     // Saved view handlers
@@ -953,7 +901,6 @@ export default function ListPage() {
     // -----------------------------------------------------------------------
     // Render
     // -----------------------------------------------------------------------
-
     // Avoid rendering an incomplete list until StateProvider finishes its initial load.
     if (isLoading) {
         return <div className="list-page-loading">Loading tasks...</div>

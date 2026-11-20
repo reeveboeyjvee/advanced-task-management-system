@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { getAllAuditLogs } from '../api/auditApi';
-import { getUsers } from '../api/userApi';
 import type { Audit } from '../types/audit';
 import type { UserListItem } from '../types/user';
-import { useAppState } from '../state/StateContext';
+import { usePeopleState } from '../state/StateContext';
 import '../styles/AuditHistory.css';
 
 // Get the first letter of up to two words in a name to create initials.
@@ -379,13 +378,10 @@ function describeLog(log: Audit, users: UserListItem[]) {
 }
 
 export default function AuditHistoryPage() {
-    const { avatarColors } = useAppState();
+    const { users, avatarColors } = usePeopleState();
 
     // Store all audit records retrieved from the database.
     const [logs, setLogs] = useState<Audit[]>([]);
-
-    // Store user information used to display the names of people in audit records.
-    const [users, setUsers] = useState<UserListItem[]>([]);
 
     // Track whether the audit history data is still being loaded.
     const [isLoading, setIsLoading] = useState(true);
@@ -453,16 +449,11 @@ export default function AuditHistoryPage() {
                 setError(null);
 
                 // Retrieve audit records and user information at the same time.
-                // Promise.all waits until both requests have finished.
-                const [auditData, userData] = await Promise.all([
-                    getAllAuditLogs(),
-                    getUsers()
-                ]);
+                const auditData = await getAllAuditLogs();
 
                 // Only update the state if the page is still active.
                 if (isActive) {
                     setLogs(auditData);
-                    setUsers(userData);
                 }
             } catch (error) {
                 // Only update the error state if the page is still active.

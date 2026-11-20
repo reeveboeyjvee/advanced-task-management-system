@@ -1,12 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import type { Task } from '../../types/task';
 import { ReactGanttChart, type GanttHandle, type GanttScaleKey, 
     type Task as GanttTask, type TaskTransformed
 } from '@jaeungkim/gantt-chart';
 import '@jaeungkim/gantt-chart/style.css';
-import { getTaskDependencies } from '../../api/taskDependencyApi';
-import type { Task, TaskDependency } from '../../types/task';
-import { useAppState } from '../../state/StateContext';
-import { mapTasksToGanttTasks } from './timelineMapper';
+import { useTaskState, usePeopleState, useAppStatus, useDependencyState } from '../../state/StateContext';
+import { getDatedTimelineTasks, mapTasksToGanttTasks } from './timelineMapper';
 import { getTimelineScheduleConflicts } from './timelineConflictChecker';
 import { dateInputToUtcTimestamp, parseUtcDateTime } from '../../utils/dateUtils';
 import { getTaskScheduleConflicts, getDependentTaskScheduleConflicts, 
@@ -39,8 +38,12 @@ function getUtcDateInput(value: string): string | null {
 }
 
 export default function TimelineView() {
-    // Retrieve tasks, registered user profiles and loading/error states from shared application state.
-    const { tasks, users, isLoading, error } = useAppState();
+    // Retrieve tasks, registered user profiles, dependencies, loading/error states from 
+    // shared application state.
+    const { tasks } = useTaskState();
+    const { users } = usePeopleState();
+    const { isLoading, error } = useAppStatus();
+    const { dependencies, isLoadingDependencies, dependencyError } = useDependencyState();
 
     // Reuse the existing task update workflow to persist Timeline changes.
     const { editTask } = useTasks();
@@ -57,13 +60,6 @@ export default function TimelineView() {
     // The initial scale is monthly to provide a useful overview of task schedules.
     const [scale, setScale] = useState<GanttScaleKey>('month');
 
-    // Store dependency relationships retrieved from Supabase.
-    const [dependencies, setDependencies] = useState<TaskDependency[]>([]);
-
-    // Track dependency loading and errors separately from task loading.
-    const [isLoadingDependencies, setIsLoadingDependencies] = useState(true);
-    const [dependencyError, setDependencyError] = useState<string | null>(null);
-
     // Track chart remounts so rejected or failed changes can be restored
     // from the latest task dates stored in shared application state.
     const [chartVersion, setChartVersion] = useState(0);
@@ -75,73 +71,31 @@ export default function TimelineView() {
     // Prevent multiple overlapping database updates for the same task.
     const savingTaskIds = useRef<Set<string>>(new Set());
 
-    // Retrieve task dependencies when the Timeline component loads.
-    useEffect(() => {
-        let isActive = true;
-
-        async function loadDependencies() {
-            try {
-                const allDependencies = await getTaskDependencies();
-
-                if (isActive) {
-                    setDependencies(allDependencies);
-                }
-            } catch (error) {
-                console.error('Unable to load timeline dependencies:', error);
-
-                if (isActive) {
-                    setDependencyError('Unable to load task dependencies.');
-                }
-            } finally {
-                if (isActive) {
-                    setIsLoadingDependencies(false);
-                }
-            }
-        }
-
-        loadDependencies();
-
-        return () => {
-            isActive = false;
-        };
-    }, []);
-
     // Exclude archived tasks from the active Timeline.
     const activeTasks = useMemo(
         () => tasks.filter((task) => task.archived_at === null && task.deleted_at === null),
         [tasks]
     );
 
-    // Convert application tasks and dependencies into the Gantt chart format.
-    const ganttTasks: GanttTask[] = useMemo(
-        () => mapTasksToGanttTasks(activeTasks, dependencies),
-        [activeTasks, dependencies]
+    // Look up active tasks by ID without repeatedly searching the task array.
+    const activeTasksById = useMemo(
+        () => new Map(activeTasks.map((task) => [task.id, task])),
+        [activeTasks]
     );
 
-    // Get the IDs of tasks that are actually displayed on the Gantt chart.
-    // This ensures that conflict checking uses the same tasks as the visualization.
-    const visibleTaskIds = useMemo(
-        () => new Set(ganttTasks.map((task) => task.id)),
-        [ganttTasks]
-    );
-
-    // Keep only active tasks that have valid dates and are visible on the chart.
-    // The mapper already filters out tasks with missing or invalid date ranges.
+    // Keep only active tasks with valid start and due dates.
     const visibleTasks = useMemo(
-        () => activeTasks.filter((task) => visibleTaskIds.has(task.id)),
-        [activeTasks, visibleTaskIds]
+        () => getDatedTimelineTasks(activeTasks),
+        [activeTasks]
     );
 
-    // Identify overlapping task schedules for each assignee.
-    // Only visible tasks are considered so the workload summary represents
-    // the tasks currently included in the Timeline visualization.
-    const workloadOverlaps = useMemo(
-        () => getTimelineWorkloadOverlaps(visibleTasks, users),
-        [visibleTasks, users]
+    // Create a lookup Set for tasks displayed in the Timeline.
+    const visibleTaskIds = useMemo(
+        () => new Set(visibleTasks.map((task) => task.id)),
+        [visibleTasks]
     );
 
-    // A dependency can only be checked when both related tasks are visible.
-    // This prevents conflicts from being reported for tasks that are not on the chart.
+    // Only include dependencies where both tasks are visible.
     const visibleDependencies = useMemo(
         () =>
             dependencies.filter(
@@ -152,17 +106,34 @@ export default function TimelineView() {
         [dependencies, visibleTaskIds]
     );
 
-    // Check the visible tasks for scheduling conflicts using the existing
-    // dependency scheduling rules.
+    // Calculate scheduling conflicts once for both the chart and warning panel.
     const scheduleConflicts = useMemo(
         () => getTimelineScheduleConflicts(visibleTasks, visibleDependencies),
         [visibleTasks, visibleDependencies]
     );
 
+    // Reuse the conflict results when assigning Gantt bar styling.
+    const conflictTaskIds = useMemo(
+        () => new Set(scheduleConflicts.map((conflict) => conflict.task.id)),
+        [scheduleConflicts]
+    );
+
+    // Convert validated tasks into the Gantt chart format.
+    const ganttTasks: GanttTask[] = useMemo(
+        () => mapTasksToGanttTasks(visibleTasks, visibleDependencies, conflictTaskIds),
+        [visibleTasks, visibleDependencies, conflictTaskIds]
+    );
+
+    // Identify overlapping schedules for each assignee.
+    const workloadOverlaps = useMemo(
+        () => getTimelineWorkloadOverlaps(visibleTasks, users),
+        [visibleTasks, users]
+    );
+
     // Move a task's start date to the latest prerequisite completion date.
     // Preserve its original duration and prevent conflicts with dependent tasks.
     async function handleMoveTaskStart(conflict: TimelineScheduleConflict) {
-        const task = activeTasks.find((item) => item.id === conflict.task.id);
+        const task = activeTasksById.get(conflict.task.id);
 
         if (!task?.start_date) return;
 
@@ -171,25 +142,22 @@ export default function TimelineView() {
 
         // Find the latest prerequisite completion date for this task.
         // This ensures that moving the task resolves all its current prerequisite conflicts.
-        const taskConflicts = scheduleConflicts.filter((item) => item.task.id === task.id);
+        // Find the latest prerequisite completion timestamp.
+        let latestPrerequisiteDueDate: string | null = null;
+        let latestPrerequisiteTimestamp = Number.NEGATIVE_INFINITY;
 
-        const latestPrerequisiteDueDate = taskConflicts.reduce<string | null>(
-            (latestDate, item) => {
-                const currentDate = item.dependencyTask.due_date;
+        for (const item of scheduleConflicts) {
+            if (item.task.id !== task.id || !item.dependencyTask.due_date) {
+                continue;
+            }
 
-                if (!currentDate) return latestDate;
-                if (!latestDate) return currentDate;
+            const currentTimestamp = parseUtcDateTime(item.dependencyTask.due_date);
 
-                const currentTimestamp = parseUtcDateTime(currentDate);
-                const latestTimestamp = parseUtcDateTime(latestDate);
-
-                return currentTimestamp && latestTimestamp &&
-                    currentTimestamp.getTime() > latestTimestamp.getTime()
-                    ? currentDate
-                    : latestDate;
-            },
-            null
-        );
+            if (currentTimestamp && currentTimestamp.getTime() > latestPrerequisiteTimestamp) {
+                latestPrerequisiteTimestamp = currentTimestamp.getTime();
+                latestPrerequisiteDueDate = item.dependencyTask.due_date;
+            }
+        }
 
         if (!latestPrerequisiteDueDate) return;
 
@@ -253,14 +221,16 @@ export default function TimelineView() {
     // The chart provides its complete updated task list, so compare it
     // with the existing chart data to identify the task that was changed.
     async function handleTasksChange(updatedTasks: GanttTask[]) {
-        const changedTask = updatedTasks.find((updatedTask) => {
-            const originalTask = ganttTasks.find((task) => task.id === updatedTask.id);
+        // Index the original Gantt tasks so each updated task can be checked in constant time.
+        const originalTasksById = new Map(ganttTasks.map((task) => [task.id, task]));
 
-            return (
-                originalTask &&
+        const changedTask = updatedTasks.find((updatedTask) => {
+            const originalTask = originalTasksById.get(updatedTask.id);
+
+            return (originalTask &&
                 (originalTask.startDate !== updatedTask.startDate ||
                     originalTask.endDate !== updatedTask.endDate)
-            )
+            );
         });
 
         // Do nothing when the callback contains no actual date changes.
@@ -271,7 +241,7 @@ export default function TimelineView() {
         // Avoid saving the same task more than once simultaneously.
         if (savingTaskIds.current.has(taskId)) return;
 
-        const currentTask = activeTasks.find((task) => task.id === taskId);
+        const currentTask = activeTasksById.get(taskId);
 
         if (!currentTask) {
             setChartVersion((previous) => previous + 1);
@@ -386,7 +356,7 @@ export default function TimelineView() {
     // Open the existing task dialog when a task bar or task-list row is clicked.
     function handleTaskClick(task: TaskTransformed) {
         // Find the original application task using the ID provided by the Gantt chart.
-        const selectedTask = activeTasks.find((currentTask) => currentTask.id === task.id);
+        const selectedTask = activeTasksById.get(task.id);
 
         // Do not open the dialog if the task no longer exists in the application state.
         if (!selectedTask) return;

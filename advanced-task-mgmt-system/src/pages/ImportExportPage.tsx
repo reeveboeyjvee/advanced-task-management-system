@@ -3,13 +3,13 @@ import { getProjectDataExport, getProjectDataCsv, importProjectData,
     importProjectDataCsv
 } from '../api/importExportApi';
 import '../styles/ImportExportPage.css';
-import { useAppState } from '../state/StateContext';
+import { useAppStatus } from '../state/StateContext';
 import { addAuditLog } from '../api/auditApi';
 
 type FeedbackType = 'success' | 'error';
 
 export default function ImportExportPage() {
-    const { refreshData } = useAppState();
+    const { refreshData } = useAppStatus();
 
     // Store the loading states for each export operation.
     const [isExportingJson, setIsExportingJson] = useState(false);

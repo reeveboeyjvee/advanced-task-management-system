@@ -1,6 +1,9 @@
-import { useAppState } from '../state/StateContext';
-import { getOverdueTasks, getUpcomingTasks } from '../logic/taskFilters';
+import { useMemo } from 'react';
+import { addDays, isBefore, isWithinInterval, startOfDay } from 'date-fns';
+import { useTaskState, useProjectState, useAppStatus } from '../state/StateContext';
+import { parseDateOnly } from '../utils/dateUtils';
 import { useSearchParams } from 'react-router';
+import type { Task, TaskPriority, TaskStatus } from '../types/task';
 import '../styles/Dashboard.css';
 import StatCard from '../features/dashboard/StatCard';
 import StatusChart from '../features/dashboard/StatusChart';
@@ -10,98 +13,140 @@ import UpcomingList from '../features/dashboard/UpcomingList';
 import ProgressSummary from '../features/dashboard/ProgressSummary';
 
 export default function DashboardPage() {
-    // Read and identify the selected project from the URL.
-    // useSearchParams reads query parameters from the current page URL.
-    // For example, ?projectId=123 identifies a selected project.
     const [searchParams] = useSearchParams();
     const projectId = searchParams.get('projectId');
 
-    // Access the shared task and project data.
-    // The context allows different pages to use the same application data.
-    const { tasks, projects, isLoading, error, refreshData } = useAppState();
+    const { tasks } = useTaskState();
+    const { projects } = useProjectState();
+    const { isLoading, error, refreshData } = useAppStatus();
 
-    // Exclude archived and deleted tasks from the dashboard.
-    // These tasks should not be included in the active workload statistics.
-    const activeTasks = tasks.filter((task) => task.archived_at === null && task.deleted_at === null);
+    // Calculate dashboard statistics only when the source data changes.
+    const dashboardData = useMemo(() => {
+        // Keep active main tasks only, excluding archived tasks, deleted tasks and subtasks.
+        const mainTasks = tasks.filter(
+            (task) =>
+                task.archived_at === null &&
+                task.deleted_at === null &&
+                task.parent_task_id === null
+        );
 
-    // Filter main tasks only, excluding subtasks.
-    // This prevents subtasks from being counted again as separate main tasks.
-    const mainTasks = activeTasks.filter((task) => task.parent_task_id === null);
+        // Apply the selected project filter when one is provided.
+        const displayedTasks = projectId
+            ? mainTasks.filter((task) => task.project_id === projectId)
+            : mainTasks;
 
-    // Apply the selected project filter.
-    // If a project is selected, only show tasks belonging to that project.
-    // Otherwise, display tasks from all projects.
-    const displayedTasks = projectId
-        ? mainTasks.filter((task) => task.project_id === projectId)
-        : mainTasks;
+        const statusCounts: Record<TaskStatus, number> = {
+            Backlog: 0,
+            'To Do': 0,
+            'In Progress': 0,
+            'In Review': 0,
+            Done: 0
+        };
 
-    // Calculate the total number of displayed tasks.
-    // The length property returns the number of items in the filtered array.
-    const totalTasks = displayedTasks.length;
+        const priorityCounts: Record<TaskPriority, number> = {
+            Low: 0,
+            Medium: 0,
+            High: 0,
+            Urgent: 0
+        };
 
-    // Count tasks that have been completed.
-    // filter() creates a new array containing tasks with the Done status.
-    const completedTasks = displayedTasks.filter((task) => task.status === 'Done').length;
+        let completedTasks = 0;
 
-    // Calculate the task completion percentage.
-    // The conditional operator prevents division by zero when there are no tasks.
-    // Math.round() rounds the result to the nearest whole percentage.
-    const completionPercentage = totalTasks === 0
-        ? 0
-        : Math.round((completedTasks / totalTasks) * 100);
+        // Count task statuses and priorities in one pass.
+        displayedTasks.forEach((task) => {
+            statusCounts[task.status] += 1;
+            priorityCounts[task.priority] += 1;
 
-    // Calculate completion progress for each active project.
-    // map() creates a new array containing the original project information
-    // together with its calculated task statistics.
-    const projectProgress = projects.map((project) => {
+            if (task.status === 'Done') {
+                completedTasks += 1;
+            }
+        });
 
-        // Retrieve active main tasks belonging to this project.
-        const projectTasks = mainTasks.filter((task) => task.project_id === project.id);
+        const totalTasks = displayedTasks.length;
 
-        // Count completed tasks in this project.
-        const completedProjectTasks = projectTasks.filter((task) => task.status === 'Done').length;
+        const completionPercentage = totalTasks === 0 ? 0 : Math.round((completedTasks / totalTasks) * 100);
 
-        // Calculate the project's completion percentage.
-        // A project without tasks receives 0% progress to avoid division by zero.
-        const progress = projectTasks.length === 0
-            ? 0
-            : Math.round((completedProjectTasks / projectTasks.length) * 100);
+        // Prepare task counters for each project.
+        const projectTaskCounts = new Map<
+            string,
+            { totalTasks: number; completedTasks: number }
+        >();
 
-        return {
-            ...project,
-            totalTasks: projectTasks.length,
-            completedTasks: completedProjectTasks,
-            progress
-        }
-    });
+        projects.forEach((project) => {
+            projectTaskCounts.set(project.id, {
+                totalTasks: 0,
+                completedTasks: 0
+            });
+        });
 
-    // Count tasks in each status.
-    // Each property represents one status and stores the number of matching tasks.
-    // These values are used by both the status bar chart and donut chart.
-    const statusCounts = {
-        Backlog: displayedTasks.filter((task) => task.status === 'Backlog').length,
-        'To Do': displayedTasks.filter((task) => task.status === 'To Do').length,
-        'In Progress': displayedTasks.filter((task) => task.status === 'In Progress').length,
-        'In Review': displayedTasks.filter((task) => task.status === 'In Review').length,
-        Done: displayedTasks.filter((task) => task.status === 'Done').length
-    }
+        // Aggregate project task statistics in a single pass.
+        mainTasks.forEach((task) => {
+            if (task.project_id === null) {
+                return;
+            }
 
-    // Count tasks in each priority.
-    // The same calculated values are reused by the priority charts and legend.
-    const priorityCounts = {
-        Low: displayedTasks.filter((task) => task.priority === 'Low').length,
-        Medium: displayedTasks.filter((task) => task.priority === 'Medium').length,
-        High: displayedTasks.filter((task) => task.priority === 'High').length,
-        Urgent: displayedTasks.filter((task) => task.priority === 'Urgent').length
-    }
+            const projectCounts = projectTaskCounts.get(task.project_id);
 
-    // Calculate deadlines using the filtered tasks.
-    // This ensures overdue and upcoming tasks follow the selected project filter.
-    const overdueTasks = getOverdueTasks(displayedTasks);
-    const upcomingTasks = getUpcomingTasks(displayedTasks);
+            if (!projectCounts) {
+                return;
+            }
 
-    // Display a loading message while application data is being fetched.
-    // Returning early prevents the dashboard from displaying incomplete data.
+            projectCounts.totalTasks += 1;
+
+            if (task.status === 'Done') {
+                projectCounts.completedTasks += 1;
+            }
+        });
+
+        const projectProgress = projects.map((project) => {
+            const counts = projectTaskCounts.get(project.id);
+            const projectTotalTasks = counts?.totalTasks ?? 0;
+            const projectCompletedTasks = counts?.completedTasks ?? 0;
+
+            const progress = projectTotalTasks === 0
+                ? 0
+                : Math.round((projectCompletedTasks / projectTotalTasks) * 100);
+
+            return {...project, totalTasks: projectTotalTasks, completedTasks: projectCompletedTasks,
+                progress
+            };
+        });
+
+        // Calculate date boundaries once instead of once per task.
+        const today = startOfDay(new Date());
+        const sevenDaysLater = addDays(today, 7);
+
+        const overdueTasks: Task[] = [];
+        const upcomingTasks: Task[] = [];
+
+        // Classify overdue and upcoming tasks in one pass.
+        displayedTasks.forEach((task) => {
+            if (task.status === 'Done' || !task.due_date) {
+                return;
+            }
+
+            const dueDate = parseDateOnly(task.due_date);
+
+            if (!dueDate) {
+                return;
+            }
+
+            if (isBefore(dueDate, today)) {
+                overdueTasks.push(task);
+            } else if (isWithinInterval(dueDate, { start: today, end: sevenDaysLater })) {
+                upcomingTasks.push(task);
+            }
+        });
+
+        return { totalTasks, completedTasks, completionPercentage, projectProgress, statusCounts,
+            priorityCounts, overdueTasks, upcomingTasks
+        };
+    }, [tasks, projects, projectId]);
+
+    const { totalTasks, completedTasks, completionPercentage, projectProgress, statusCounts, priorityCounts,
+        overdueTasks, upcomingTasks
+    } = dashboardData;
+
     if (isLoading) {
         return (
             <div className="dashboard-page">
@@ -110,11 +155,9 @@ export default function DashboardPage() {
                     <p>Loading dashboard data...</p>
                 </div>
             </div>
-        )
+        );
     }
 
-    // Display an error message if application data fails to load.
-    // The refreshData function allows the user to try loading the data again.
     if (error) {
         return (
             <div className="dashboard-page">
@@ -124,14 +167,11 @@ export default function DashboardPage() {
                 </div>
                 <button type="button" onClick={refreshData}>Try Again</button>
             </div>
-        )
+        );
     }
 
-    // Check whether the selected project still exists.
-    // some() returns true when at least one project matches the selected ID.
     const projectExists = projects.some((project) => project.id === projectId);
 
-    // Display a message if the selected project is unavailable.
     if (projectId && !projectExists) {
         return (
             <div className="dashboard-page">
@@ -140,7 +180,7 @@ export default function DashboardPage() {
                     <p role="status">This project is unavailable or no longer exists.</p>
                 </div>
             </div>
-        )
+        );
     }
 
     return (
@@ -153,26 +193,27 @@ export default function DashboardPage() {
             {/* Main dashboard statistics */}
             <section className="dashboard-stats">
                 <StatCard value={totalTasks} label="Total Active Tasks" />
-                <StatCard value={`${completionPercentage}%`} label="Completion Rate"
+                <StatCard
+                    value={`${completionPercentage}%`}
+                    label="Completion Rate"
                     description={`Completed ${completedTasks} out of ${totalTasks} tasks`}
                 />
                 <StatCard value={overdueTasks.length} label="Overdue tasks" />
-                <StatCard value={upcomingTasks.length} label="Upcoming tasks (Due in the next 7 days)" />
+                <StatCard
+                    value={upcomingTasks.length}
+                    label="Upcoming tasks (Due in the next 7 days)"
+                />
             </section>
 
             {/* Display both task distribution cards side by side. */}
             <div className="dashboard-chart-grid">
-                {/* Task distribution by status */}
                 <StatusChart statusCounts={statusCounts} totalTasks={totalTasks} />
-                {/* Task distribution by priority */}
                 <PriorityChart priorityCounts={priorityCounts} totalTasks={totalTasks} />
             </div>
 
             {/* Display overdue and upcoming task deadlines. */}
             <div className="dashboard-deadline-grid">
-                {/* Display overdue tasks. */}
                 <OverdueList overdueTasks={overdueTasks} />
-                {/* Display upcoming task deadlines. */}
                 <UpcomingList upcomingTasks={upcomingTasks} />
             </div>
 

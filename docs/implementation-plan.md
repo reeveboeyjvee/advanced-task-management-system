@@ -313,8 +313,6 @@ These limitations will be addressed progressively in the subsequent development 
 - Added project-level progress information.
 - Verified project and section relationships and persisted changes through the application.
 
-**Status: Completed**
-
 **Outcome:** Projects, sections, and tags provide the organizational structure used by task-related views.
 
 ### Step 8: Implement Task Status, Priority, and Assignment
@@ -332,8 +330,6 @@ These limitations will be addressed progressively in the subsequent development 
 - Added status and priority updates through the relevant task interfaces.
 - Implemented dependency-aware status validation so unresolved prerequisite tasks can prevent a task from being marked Done.
 - Verified that supported task attribute changes are persisted and reflected in the application.
-
-**Status: Completed**
 
 **Outcome:** Task status, priority, and assignment information can be managed using shared task data and business rules.
 
@@ -353,8 +349,6 @@ These limitations will be addressed progressively in the subsequent development 
 - Implemented task activity and audit-history functionality.
 - Verified relevant task interactions and TypeScript compilation during implementation.
 
-**Status: Completed**
-
 **Outcome:** Tasks support additional collaboration and progress information through subtasks, checklists, comments, and activity records.
 
 ### Step 10: Implement Deadlines and Recurring Tasks
@@ -370,8 +364,6 @@ These limitations will be addressed progressively in the subsequent development 
 - Added date display and handling in relevant task interfaces.
 - Implemented recurrence selection and reusable recurrence-rule logic.
 - Verified the relevant date and recurrence interfaces during implementation.
-
-**Status: Completed**
 
 **Outcome:** Task date handling and recurrence configuration are implemented. Full recurring-task scheduling behavior remains subject to further verification.
 
@@ -394,8 +386,6 @@ All views must use the same underlying task data and business rules. Changes mad
 - Implemented saved views with support for saving filters, sorting, grouping, and layout preferences.
 - Implemented saved-view renaming, editing, and deletion.
 - Verified List View behavior and saved-view persistence through browser interactions and refreshes.
-
-**Status: Completed**
 
 **Outcome:** The List View supports task discovery, organization, and reusable saved configurations.
 
@@ -421,8 +411,6 @@ All views must use the same underlying task data and business rules. Changes mad
 - Tested keyboard accessibility, responsive layouts, and light and dark themes.
 - Completed all 20 items in the Kanban implementation checklist.
 - Ran `npx tsc -b`, `npm run build`, and `npm run format:check` successfully.
-
-**Status: Completed**
 
 **Outcome:** The Kanban Board is implemented and manually verified. Task status changes are persisted and synchronized with other relevant views. The production build reports a bundle-size warning for a JavaScript chunk larger than 500 kB; the build itself completes successfully.
 
@@ -459,8 +447,6 @@ All views must use the same underlying task data and business rules. Changes mad
 - Tested responsive layouts on desktop, tablet and mobile devices in portrait and landscape orientations.
 - Added a mobile guidance note recommending landscape orientation for clearer date visibility in Week View.
 - Completed all 6 parts of the Calendar View implementation checklist.
-
-**Status: Completed**
 
 **Outcome**: The Calendar View is implemented and manually verified. Users can view tasks by month or week, open and edit tasks, and reschedule tasks using drag-and-drop. Date changes are persisted in Supabase and synchronized with the shared application state. Failed updates restore the original calendar position without changing the selected theme.
 
@@ -502,7 +488,6 @@ All views must use the same underlying task data and business rules. Changes mad
 - Reviewed the production build output and confirmed that the application built successfully despite a JavaScript bundle-size warning.
 - Completed all parts of the Dashboard implementation and integration verification checklist.
 
-**Status: Completed**
 
 **Outcome**: The Dashboard is implemented and manually verified. It displays task and completion statistics, overdue and upcoming deadlines, task distributions by status and priority, and project progress indicators. The charts support Bar Chart and Donut Chart presentations with consistent category colours and displayed values. Dashboard information uses the shared application state and remains synchronized with relevant views. Empty, loading and error states, themes, responsive layouts and realistic task data were also checked. TypeScript compilation, linting and the production build completed successfully. The production build reported a bundle-size warning, but no build failure occurred.
 
@@ -559,8 +544,6 @@ All views must use the same underlying task data and business rules. Changes mad
 - Reviewed the production build output and confirmed that the application built successfully despite a JavaScript bundle-size warning.
 - Completed all parts of the Timeline or Gantt View implementation and integration verification checklist.
 
-**Status: Completed**
-
 **Outcome**: The Timeline or Gantt View is implemented and manually verified. It displays task durations, start and end dates, and Finish-to-Start dependency relationships. It identifies overlapping schedules and dependency scheduling conflicts through visual indicators and workload summaries. Users can navigate the timeline using Today, Fit and different time-scale controls, and reschedule tasks through dragging, resizing and keyboard interactions. Scheduling changes are validated, persisted through the existing application state and synchronized with List View, Board View, Calendar View and Dashboard. Light and dark themes, responsive layouts, error handling, dependency validation and persistence after refreshing were also checked. TypeScript compilation and the production build completed successfully. The production build reported a JavaScript bundle-size warning, but no build failure occurred.
 
 ## 8. Search, Filters, and Advanced Task Operations
@@ -585,8 +568,6 @@ All views must use the same underlying task data and business rules. Changes mad
 8. Implemented empty result handling and validation for unsupported or invalid filter combinations.
 9. Verified global search, combined filters, sorting, grouping, saved view creation, editing, renaming, retrieval, and deletion.
 10. Verified that saved view configurations are restored correctly and that empty search and filter results are handled appropriately.
-
-**Status:** Completed
 
 **Outcome:** Successfully implemented and verified global task search, combined filtering, sorting, grouping, and saved views. Users can create and manage custom task views, preserve their preferred configurations, and retrieve previously saved views reliably.
 
@@ -614,8 +595,6 @@ All views must use the same underlying task data and business rules. Changes mad
 10. Tested dependency creation, modification, removal, circular dependency prevention, unresolved dependencies, and scheduling conflict handling.
 11. Verified that invalid dependency relationships cannot be saved and that dependency information remains consistent after relevant task operations.
 
-**Status:** Completed
-
 **Outcome:** Successfully implemented and verified task dependency management and scheduling rules. Task relationships are maintained consistently, invalid dependency chains are prevented, and scheduling conflicts are handled according to the defined rules.
 
 ### Step 18: Implement Bulk Operations
@@ -639,8 +618,6 @@ All views must use the same underlying task data and business rules. Changes mad
 9. Integrated success and error notifications to communicate bulk operation results.
 10. Tested multiple task selection, bulk updates, validation, destructive operation confirmation, and undo functionality.
 11. Verified that bulk operations maintain consistent task data and provide appropriate feedback when operations fail.
-
-**Status:** Completed
 
 **Outcome:** Successfully implemented and verified bulk task operations. Users can select multiple tasks, apply supported changes efficiently, and receive appropriate feedback when operations succeed or fail. Validation, confirmation, and undo functionality help maintain data consistency and prevent unintended changes.
 
@@ -670,8 +647,6 @@ All views must use the same underlying task data and business rules. Changes mad
 10. Verified light and dark theme behavior, responsive layouts, form interactions, dialogs, dropdowns, menus, and notification feedback.
 11. Verified that visible interactive controls perform their intended functions and that errors and empty states are handled appropriately.
 
-**Status:** Completed
-
 **Outcome:** Successfully improved the overall application interface by establishing consistent styling, responsive layouts, light and dark themes, accessible interactions, and standardized feedback. The application provides a more consistent and user-friendly experience across its main pages and interactive components.
 
 ## 10. Advanced Requirements
@@ -696,8 +671,6 @@ All views must use the same underlying task data and business rules. Changes mad
 10. Tested command palette opening and closing, searching, empty results, keyboard navigation, navigation commands, and all supported task operations.
 11. Verified that unavailable actions and failed operations display appropriate feedback without breaking the command palette.
 12. Verified code quality and production readiness using ESLint, formatting checks, and a successful production build.
-
-**Status:** Completed
 
 **Outcome:** Successfully implemented and verified a keyboard-accessible command palette that allows users to search for navigation and task operation commands, select and execute supported actions using the keyboard, and receive appropriate feedback when actions are unavailable or operations fail. The command palette integrates with the existing application functionality without relying entirely on mouse navigation.
 
@@ -727,8 +700,6 @@ All views must use the same underlying task data and business rules. Changes mad
 14. Verified that successful imports refreshed the shared application state and displayed the imported record counts.
 15. Tested JSON and CSV exports and confirmed that the downloaded files were generated and could be opened.
 16. Verified code quality and production readiness through TypeScript checks, formatting checks and a successful production build.
-
-**Status:** Completed
 
 **Outcome:** Successfully implemented and verified the Import and Export feature, supporting JSON and CSV formats. The feature validates imported data and its relationships before modifying the database, rejects invalid or duplicate records, and uses atomic database operations to prevent partial imports when an operation fails. Successful imports provide clear feedback and refresh the application's shared state. Both export formats were also tested successfully.
 
@@ -760,8 +731,6 @@ All views must use the same underlying task data and business rules. Changes mad
 16. Tested individual and bulk notification management, unread counts, unread filtering, dropdown dismissal, empty states and light and dark themes.
 17. Created and executed 10 automated `NotificationPanel` component tests using Vitest and React Testing Library, covering notification rendering, filtering, empty, loading and error states, and management callbacks.
 18. Verified code quality through Prettier formatting checks on the eight notification-related files, ESLint checks with no errors or warnings, and a successful production build.
-
-**Status:** Completed
 
 **Outcome:** Successfully implemented and verified the Notifications feature. The system generates in-app notifications for task assignments, reassignment, status changes and due-date changes. Automated deadline processing generates upcoming deadline reminders and overdue notifications, with duplicate prevention to avoid unnecessary notifications. Users can view and manage their notifications through the notification panel, including marking individual or all notifications as read, dismissing individual notifications and clearing all notifications. The interface also supports unread filtering, accurate unread counts, loading, empty and error states, dropdown dismissal and light and dark themes. Supabase RLS policies were inspected to verify user-specific notification access restrictions. All 10 automated component tests passed, ESLint completed without errors or warnings, notification-related formatting checks passed, and the production build completed successfully. The production build displayed a bundle-size warning, but this did not prevent a successful build.
 
@@ -795,8 +764,6 @@ All views must use the same underlying task data and business rules. Changes mad
 20. Tested pagination navigation, direct page-number entry, Enter key handling, empty input, invalid page numbers and page-number limits.
 21. Tested that changing filters or search text returns the results to the first page.
 22. Verified that the relevant audit descriptions display readable names and change information instead of relying on UUIDs.
-
-**Status:** Completed
 
 **Outcome:** Successfully implemented and verified the Audit History feature. Users can inspect recorded application activities and identify who performed an action, what record was affected, what changed and when the activity occurred. The page supports user, action and entity filters, searching, clearing filters and pagination. Audit descriptions were improved to display readable information for task assignee changes and team-related activities, including team creation, updates, bulk membership changes and deletion. Pagination and the relevant audit descriptions were tested successfully.
 
@@ -836,12 +803,59 @@ All views must use the same underlying task data and business rules. Changes mad
 23. Tested the available Close and Cancel buttons to verify that users can still close the relevant dialogs.
 24. Verified that team-related audit records are generated for team creation, updates, member additions, member removals and deletion.
 
-**Status:** Completed
-
 **Outcome:** Successfully implemented and verified the Teams Management feature. Users can create, view, edit and delete teams, as well as add and remove existing application users as team members. The Team Overview displays team information, membership details and overall workload statistics, together with individual member task progress. Team deletion uses soft deletion and does not delete members' accounts or assigned tasks. Dialog behaviour was tested to ensure that clicking outside does not close dialogs, while the Escape key and relevant Close/Cancel buttons continue to work correctly. Team-related activities are also recorded in Audit History.
 
-## 12. Testing and Quality Assurance
-### 12.1 Testing and Code-Quality Foundation — Completed
+## 12. Performance Optimization
+1. Optimize application performance when handling large numbers of tasks.
+2. Review task filtering, sorting, grouping and rendering to reduce unnecessary processing.
+3. Optimize Dashboard calculations and data processing to avoid repeated computations.
+4. Improve Timeline View task and dependency lookups to reduce unnecessary searches.
+5. Review Supabase queries and pagination to improve data retrieval efficiency.
+6. Review database indexes and introduce additional indexes where justified by query patterns.
+7. Optimize React component rendering and state updates to prevent unnecessary re-renders.
+8. Review shared application contexts and reduce unnecessary component updates.
+9. Optimize Calendar event processing and date calculations.
+10. Preserve existing application functionality and data consistency while applying performance improvements.
+
+**Completion criteria:** The application handles task collections and related data efficiently, avoids unnecessary calculations, database requests and component re-renders, and maintains existing functionality across its views. Performance bottlenecks are reviewed and justified optimizations are implemented. The production build completes successfully.
+
+**Implementation and Verification:**
+1. Reviewed List View filtering, sorting, grouping and task rendering to identify potential performance bottlenecks.
+2. Optimized List View data processing and rendering to support larger task lists efficiently.
+3. Consolidated Dashboard statistics into a memoized calculation to avoid unnecessary repeated processing.
+4. Optimized Dashboard deadline calculations by reusing calculated date values.
+5. Memoized Dashboard chart data and optimized chart component rendering using `React.memo`.
+6. Optimized Timeline View task lookups by using Maps to avoid repeated searches through task collections.
+7. Reused precomputed task conflict information during Timeline View processing.
+8. Optimized timeline conflict checking by indexing tasks and dependencies for more efficient lookups.
+9. Optimized workload calculations by parsing task timestamps once per task.
+10. Reviewed task dependency validation and optimized dependency traversal and task resolution using Maps.
+11. Reviewed Supabase query efficiency and pagination to reduce unnecessary data retrieval.
+12. Optimized task dependency operations to reuse existing dependency records instead of repeatedly retrieving all dependency records from Supabase.
+13. Updated TaskDialog and TimelineView to share dependency state and avoid unnecessary dependency refetching.
+14. Reviewed existing database indexes and query execution performance to determine whether additional indexes were necessary.
+15. Evaluated the proposed database indexes and determined that additional indexes were not justified by the current query patterns and execution results.
+16. Refactored application state into focused contexts for tasks, projects, dependencies, people, profiles and application status.
+17. Memoized context values to reduce unnecessary component updates caused by context changes.
+18. Migrated application components to use the relevant focused context hooks.
+19. Optimized Kanban task rendering using `React.memo` to reduce unnecessary TaskCard re-renders.
+20. Simplified TaskCard props to use stable primitive values where appropriate, improving memoization effectiveness.
+21. Reviewed KanbanColumn, ChecklistEditor and TaskDialog for unnecessary calculations and rendering work, applying optimizations where justified.
+22. Optimized TaskDialog checklist processing by calculating checklist groups and progress in a single memoized pass.
+23. Optimized TaskDialog task and dependency lookups by reusing memoized Maps and filtered collections.
+24. Reviewed Calendar View event processing and date calculations to avoid unnecessary repeated work.
+25. Reused the existing task reference in the Calendar View error handler instead of performing another task lookup.
+26. Moved the FullCalendar plugin configuration outside the component to keep the configuration stable between renders.
+27. Reviewed CalendarTaskEvents and CalendarPage and determined that additional memoization was unnecessary because they do not perform significant processing.
+28. Reviewed the Calendar View event rendering callback and determined that additional callback memoization was not necessary for the current implementation.
+29. Verified the optimized application through relevant feature checks, including Dashboard calculations, Timeline dependency handling, Kanban task interactions, TaskDialog checklist and dependency operations, and Calendar event interactions.
+30. Ran the production build to verify TypeScript compilation and application build compatibility after the optimizations.
+
+**Outcome:**
+Successfully completed the performance optimization review and implemented justified improvements across List View, Dashboard, Timeline View, Supabase operations, React rendering and Calendar View. Reduced unnecessary calculations, repeated data lookups, dependency retrievals and component updates through memoization, efficient data structures and focused application contexts. Reviewed database indexing and component-level optimization opportunities, applying changes only where they were justified by the existing implementation and query patterns. Relevant feature interactions were verified, and the production build completed successfully.
+
+## 13. Testing and Quality Assurance
+### 13.1 Testing and Code-Quality Foundation 
 The initial testing and code-quality environment has been established.
 
 **Code Quality**
@@ -884,7 +898,7 @@ Write tests throughout development instead of postponing all testing until the e
 9. Run TypeScript checks, linting, automated tests, and production builds regularly.
 **Completion criteria:** Core functionality and important edge cases pass automated tests, TypeScript checks, and production builds.
 
-## 13. Final Verification and Documentation
+## 14. Final Verification and Documentation
 ### Step 26: Prepare the Application for Evaluation
 1. Review all functional and technical requirements against the implemented features.
 2. Verify database initialization, migrations, sample data, and environment configuration.
@@ -896,7 +910,7 @@ Write tests throughout development instead of postponing all testing until the e
 8. Document important architecture decisions and explain the purpose of selected libraries.
 **Completion criteria:** The application can be set up and evaluated using the documented instructions, and the implemented features have been verified.
 
-## 14. Independent, AI-Assisted Development Workflow
+## 15. Independent, AI-Assisted Development Workflow
 For each implementation task, follow this workflow:
 1. Review the requirement and identify the expected behavior.
 2. Break the task into smaller implementation steps.
@@ -918,7 +932,7 @@ Development should follow this order:<br>
 **Second:** Task validation, projects, sections, tags, assignments, subtasks, comments, and deadline handling.<br>
 **Third:** List view, Kanban board, Calendar, Dashboard, and Timeline/Gantt view.<br>
 **Fourth:** Dependencies, recurring tasks, bulk operations, global search, filters, and saved views.<br>
-**Fifth:** Responsive design, accessibility, advanced requirements, and interface refinements.<br>
+**Fifth:** Responsive design, accessibility, advanced requirements, performance optimization and interface refinements.<br>
 **Finally:** Comprehensive automated testing, security verification, production build, and documentation.<br>
 <br>
 Each stage should be implemented and verified incrementally. Advanced features should be built on top of reliable core functionality rather than implemented all at once.

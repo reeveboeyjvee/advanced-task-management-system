@@ -1,5 +1,5 @@
 import { formatDateOnly } from '../utils/dateUtils';
-import { useAppState } from '../state/StateContext';
+import { useTaskState, useProjectState, useAppStatus } from '../state/StateContext';
 import { useProjects } from '../hooks/useProjects';
 import ProjectForm from '../features/projects/ProjectForm';
 import type { Project } from '../types/project';
@@ -17,7 +17,9 @@ export default function ProjectPage() {
     // Store the selected project view in the URL so reloads and shared links keep it.
     const [searchParams, setSearchParams] = useSearchParams();
     const navigate = useNavigate();
-    const { tasks, projects, archivedProjects, sections, isLoading, error, refreshData } = useAppState();
+    const { tasks } = useTaskState();
+    const { projects, archivedProjects, sections } = useProjectState();
+    const { isLoading, error, refreshData } = useAppStatus();
     const { addProject, editProject, removeProject, restoreExistingProject } = useProjects();
     const { addSection, editSection, removeSection } = useSections();
     const { showToast } = useToast();

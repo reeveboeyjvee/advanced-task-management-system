@@ -53,13 +53,7 @@ export default function ConflictWarning({ scheduleConflicts, workloadOverlaps,
             </article>
 
             <article className="timeline-summary-card">
-                <h3>Overlapping Workload</h3>
-                <p>
-                    {totalWorkloadOverlapPairs}{' '}
-                    {totalWorkloadOverlapPairs === 1
-                        ? 'overlapping pair'
-                        : 'overlapping pairs'}
-                </p>
+                <h3>Overlapping Workload ({totalWorkloadOverlapPairs})</h3>
 
                 {workloadOverlaps.length > 0 ? (
                     <ul className="timeline-workload-list">

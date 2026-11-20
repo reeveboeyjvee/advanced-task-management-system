@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router';
 import type { UserListItem } from '../../types/user';
 import type { Task } from '../../types/task';
-import { useAppState } from '../../state/StateContext';
+import { usePeopleState } from '../../state/StateContext';
 
 interface PeopleListProps {
     users: UserListItem[];
@@ -10,7 +10,7 @@ interface PeopleListProps {
 
 export default function PeopleList({ users, tasks }: PeopleListProps) {
     const navigate = useNavigate();
-    const { avatarColors } = useAppState();
+    const { avatarColors } = usePeopleState();
 
     // Get the current time to identify overdue tasks.
     // eslint-disable-next-line react-hooks/purity

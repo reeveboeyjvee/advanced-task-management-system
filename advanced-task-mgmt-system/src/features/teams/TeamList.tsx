@@ -1,7 +1,7 @@
 import type { Team } from '../../types/team';
 import type { UserListItem } from '../../types/user';
 import type { Task } from '../../types/task';
-import { useAppState } from '../../state/StateContext';
+import { usePeopleState } from '../../state/StateContext';
 
 // Each team gets a colour from this palette.
 const teamColors = [
@@ -35,7 +35,7 @@ interface TeamListProps {
 export default function TeamList({ teams, membersByTeam, tasks, currentUserId, onCreateTeam, onViewTeam,
     onEditTeam, onDeleteTeam
 }: TeamListProps) {
-    const { avatarColors } = useAppState();
+    const { avatarColors } = usePeopleState();
 
     return (
         <section className="team-selection">

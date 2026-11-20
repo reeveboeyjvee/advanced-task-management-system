@@ -3,7 +3,7 @@ import { createTask, getTasks, updateTask, deleteTask, restoreTask, duplicateTas
 } from '../api/taskApi';
 import type { CreateTaskInput, UpdateTaskInput } from '../api/taskApi';
 import type { Task, TaskDependency } from '../types/task';
-import { useAppState } from '../state/StateContext';
+import { useTaskState, useAppStatus } from '../state/StateContext';
 import { useToast } from '../state/ToastContext';
 import { canAddChecklistItem, validateChecklistTitle } from '../logic/checklistRules';
 import { getTaskDependencies } from '../api/taskDependencyApi';
@@ -12,7 +12,8 @@ import { useCallback } from 'react';
 
 export function useTasks() {
     // Get the function used to reload shared task and project data after database changes
-    const { tasks, refreshData, dispatch } = useAppState();
+    const { tasks, dispatch } = useTaskState();
+    const { refreshData } = useAppStatus();
 
     // Get the function used to display success and error messages to the user
     const { showToast } = useToast();

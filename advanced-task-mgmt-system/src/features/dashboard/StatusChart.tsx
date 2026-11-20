@@ -1,38 +1,44 @@
-import { useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { BarChart, Bar, PieChart, Pie, Sector, XAxis, YAxis, Tooltip, ResponsiveContainer,
     LabelList
 } from 'recharts';
 import type { PieSectorShapeProps } from 'recharts';
 import type { TaskStatus } from '../../types/task';
 
-// Define the information this component receives from DashboardPage.
 interface StatusChartProps {
-    statusCounts: Record<TaskStatus, number>; // Stores the number of tasks belonging to each status.
-    totalTasks: number; // Total number of tasks, displayed in the centre of the donut chart.
+    statusCounts: Record<TaskStatus, number>;
+    totalTasks: number;
 }
 
-// Assign a consistent colour to each task status.
 const STATUS_COLORS: Record<TaskStatus, string> = {
     Backlog: '#9CA3AF',
     'To Do': '#3B82F6',
     'In Progress': '#8B5CF6',
     'In Review': '#F59E0B',
     Done: '#22C55E'
-}
+};
 
-export default function StatusChart({ statusCounts, totalTasks }: StatusChartProps) {
-
-    // Store the selected chart type.
-    // useState remembers the selection when React renders this component again.
+function StatusChart({ statusCounts, totalTasks }: StatusChartProps) {
     const [statusChartType, setStatusChartType] = useState<'bar' | 'donut'>('bar');
 
-    // Check whether there are any tasks to display in the charts.
     const hasTasks = totalTasks > 0;
+
+    // Recreate chart data only when the status counts change.
+    const chartData = useMemo(
+        () =>
+            (Object.entries(statusCounts) as [TaskStatus, number][]).map(
+                ([status, count]) => ({
+                    status,
+                    count
+                })
+            ),
+        [statusCounts]
+    );
 
     return (
         <section className="dashboard-status-card">
             <h2>Task distribution by status</h2>
-            {/* Allow the user to switch between bar and donut charts. */}
+
             <div className="dashboard-chart-options">
                 <button
                     type="button"
@@ -49,118 +55,105 @@ export default function StatusChart({ statusCounts, totalTasks }: StatusChartPro
                     Donut
                 </button>
             </div>
+
             {!hasTasks ? (
                 <p className="dashboard-card-empty">No task data available.</p>
-            ) : (
-                statusChartType === 'bar' ? (
-                    // Bar chart displays the number of tasks in each status.
-                    // Object.entries() converts the status counts into chart data.
-                    <ResponsiveContainer width="100%" height={300}>
-                        <BarChart
-                            data={Object.entries(statusCounts).map(([status, count]) => ({
-                                status,
-                                count
-                            }))}
-                            margin={{
-                                top: 20,
-                                right: 10,
-                                left: 5,
-                                bottom: 5
+            ) : statusChartType === 'bar' ? (
+                <ResponsiveContainer width="100%" height={300}>
+                    <BarChart
+                        data={chartData}
+                        margin={{
+                            top: 20,
+                            right: 10,
+                            left: 5,
+                            bottom: 5
+                        }}
+                    >
+                        <XAxis
+                            dataKey="status"
+                            interval={0}
+                            angle={0}
+                            textAnchor="middle"
+                            height={45}
+                            tickMargin={8}
+                            tick={{ fontSize: 14 }}
+                        />
+                        <YAxis allowDecimals={false} />
+                        <Tooltip wrapperClassName="dashboard-chart-tooltip" />
+                        <Bar
+                            dataKey="count"
+                            shape={(props) => {
+                                const status = String(props.payload.status);
+
+                                return (
+                                    <rect
+                                        x={props.x}
+                                        y={props.y}
+                                        width={props.width}
+                                        height={props.height}
+                                        fill={STATUS_COLORS[status as TaskStatus]}
+                                        rx={4}
+                                    />
+                                )
                             }}
                         >
-                            <XAxis
-                                dataKey="status"
-                                interval={0}
-                                angle={0}
-                                textAnchor="middle"
-                                height={45}
-                                tickMargin={8}
-                                tick={{ fontSize: 14 }}
-                            />
-                            <YAxis allowDecimals={false} />
-                            <Tooltip wrapperClassName="dashboard-chart-tooltip" />
-                            <Bar
-                                dataKey="count"
-                                shape={(props) => {
-
-                                    // Retrieve the status name from the current chart data item.
-                                    // This determines which colour should be used for the bar.
-                                    const status = String(props.payload.status);
-
-                                    return (
-                                        <rect
-                                            x={props.x}
-                                            y={props.y}
-                                            width={props.width}
-                                            height={props.height}
-                                            fill={STATUS_COLORS[status as TaskStatus]}
-                                            rx={4}
+                            <LabelList dataKey="count" position="top" />
+                        </Bar>
+                    </BarChart>
+                </ResponsiveContainer>
+            ) : (
+                <div className="dashboard-donut-layout">
+                    <div className="dashboard-donut-chart">
+                        <ResponsiveContainer width="100%" height={300}>
+                            <PieChart>
+                                <Pie
+                                    data={chartData}
+                                    dataKey="count"
+                                    nameKey="status"
+                                    cx="50%"
+                                    cy="50%"
+                                    innerRadius="43%"
+                                    outerRadius="67%"
+                                    stroke="none"
+                                    paddingAngle={2}
+                                    shape={(props: PieSectorShapeProps) => (
+                                        <Sector
+                                            {...props}
+                                            fill={STATUS_COLORS[
+                                                String(props.payload.status) as TaskStatus
+                                            ]}
                                         />
-                                    )
-                                }}
-                            >
-                                {/* Display the task count above each bar. */}
-                                <LabelList dataKey="count" position="top" />
-                            </Bar>
-                        </BarChart>
-                    </ResponsiveContainer>
-                ) : (
-                    // Donut chart displays the proportion of tasks in each status.
-                    // The innerRadius creates the hole in the middle of the chart.
-                    <div className="dashboard-donut-layout">
-                        <div className="dashboard-donut-chart">
-                            <ResponsiveContainer width="100%" height={300}>
-                                <PieChart>
-                                    <Pie
-                                        data={Object.entries(statusCounts).map(([status, count]) => ({
-                                            status,
-                                            count
-                                        }))}
-                                        dataKey="count"
-                                        nameKey="status"
-                                        cx="50%"
-                                        cy="50%"
-                                        innerRadius="43%"
-                                        outerRadius="67%"
-                                        stroke="none"
-                                        paddingAngle={2}
-                                        shape={(props: PieSectorShapeProps) => (
-                                            <Sector
-                                                {...props}
-                                                fill={STATUS_COLORS[String(props.payload.status) as TaskStatus]}
-                                            />
-                                        )}
-                                    />
-                                    {/* Display the total task count in the centre of the donut. */}
-                                    <text
-                                        x="50%"
-                                        y="50%"
-                                        textAnchor="middle"
-                                        dominantBaseline="middle"
-                                        className="dashboard-donut-total"
-                                    >
-                                        {totalTasks}
-                                    </text>
-                                    <Tooltip wrapperClassName="dashboard-chart-tooltip" />
-                                </PieChart>
-                            </ResponsiveContainer>
-                        </div>
-                        {/* Display status names, matching colours and task counts. */}
-                        <div className="dashboard-donut-legend">
-                            {Object.entries(statusCounts).map(([status, count]) => (
-                                <div className="dashboard-donut-legend-item" key={status}>
-                                    <span
-                                        className="dashboard-donut-legend-color"
-                                        style={{ backgroundColor: STATUS_COLORS[status as TaskStatus] }}
-                                    />
-
-                                    <span>{status} ({count})</span>
-                                </div>
-                            ))}
-                        </div>
+                                    )}
+                                />
+                                <text
+                                    x="50%"
+                                    y="50%"
+                                    textAnchor="middle"
+                                    dominantBaseline="middle"
+                                    className="dashboard-donut-total"
+                                >
+                                    {totalTasks}
+                                </text>
+                                <Tooltip wrapperClassName="dashboard-chart-tooltip" />
+                            </PieChart>
+                        </ResponsiveContainer>
                     </div>
-                )
+
+                    <div className="dashboard-donut-legend">
+                        {chartData.map(({ status, count }) => (
+                            <div className="dashboard-donut-legend-item" key={status}>
+                                <span
+                                    className="dashboard-donut-legend-color"
+                                    style={{ backgroundColor: STATUS_COLORS[status] }}
+                                />
+                                <span>{status} ({count})</span>
+                            </div>
+                        ))}
+                    </div>
+                </div>
             )}
         </section>
     )
 }
+
+export default memo(StatusChart);

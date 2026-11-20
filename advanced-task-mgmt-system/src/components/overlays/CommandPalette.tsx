@@ -1,11 +1,10 @@
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import TaskDialog from '../tasks/TaskDialog';
-import { useAppState } from '../../state/StateContext';
+import { useTaskState, useDependencyState } from '../../state/StateContext';
 import { useTasks } from '../../hooks/useTasks';
 import { useToast } from '../../state/ToastContext';
-import { getTaskDependencies } from '../../api/taskDependencyApi';
-import type { Task, TaskDependency } from '../../types/task';
+import type { Task } from '../../types/task';
 import '../../styles/CommandPalette.css';
 
 // Store the information needed to display and identify each command.
@@ -152,8 +151,14 @@ export default function CommandPalette() {
     // Provides navigation to the different application pages.
     const navigate = useNavigate();
 
-    // Retrieve shared task records for task selection.
-    const { tasks } = useAppState();
+    // Retrieve shared task, dependencies, loading, error and refresh records.
+    const { tasks } = useTaskState();
+    const {
+        dependencies: taskDependencies,
+        isLoadingDependencies,
+        dependencyError,
+        refreshDependencies
+    } = useDependencyState();
 
     // Reuse the existing task operations and their feedback behaviour.
     const { duplicateTask, archiveTask, restoreArchivedTask, removeTask } = useTasks();
@@ -187,18 +192,6 @@ export default function CommandPalette() {
 
     // Store the task waiting for deletion confirmation.
     const [taskPendingDelete, setTaskPendingDelete] = useState<Task | null>(null);
-
-    // Store dependency relationships so the user can review affected tasks before deletion.
-    const [taskDependencies, setTaskDependencies] = useState<TaskDependency[]>([]);
-
-    // Track whether dependency information is currently being retrieved.
-    const [isLoadingDependencies, setIsLoadingDependencies] = useState(false);
-
-    // Store a dependency loading error so deletion cannot continue without verification.
-    const [dependencyError, setDependencyError] = useState<string | null>(null);
-
-    // Changing this value allows the user to retry loading dependency information.
-    const [dependencyLoadKey, setDependencyLoadKey] = useState(0);
 
     // Prevent repeated execution while a task operation is still running.
     const [isExecuting, setIsExecuting] = useState(false);
@@ -251,49 +244,7 @@ export default function CommandPalette() {
         setSelectedTaskIndex(0);
         setTaskSelectionAction(null);
         setTaskPendingDelete(null);
-        setDependencyError(null);
     }, []);
-
-    // Retrieve dependency relationships before allowing a task to be deleted.
-    useEffect(() => {
-        if (!isOpen || taskSelectionAction !== 'delete-task') return;
-
-        let isActive = true;
-
-        async function loadDependencies() {
-            setIsLoadingDependencies(true);
-            setDependencyError(null);
-
-            try {
-                // Use the same dependency data source as the existing List View.
-                const dependencies = await getTaskDependencies();
-
-                if (isActive) {
-                    setTaskDependencies(dependencies);
-                }
-            } catch (error) {
-                console.error('Unable to load task dependencies:', error);
-
-                if (isActive) {
-                    setDependencyError(
-                        'Unable to verify task dependencies. Please try again before deleting.'
-                    );
-                    showToast('Unable to verify task dependencies.', 'error');
-                }
-            } finally {
-                if (isActive) {
-                    setIsLoadingDependencies(false);
-                }
-            }
-        }
-
-        loadDependencies();
-
-        return () => {
-            // Prevent an outdated request from updating the component after it closes.
-            isActive = false;
-        };
-    }, [isOpen, taskSelectionAction, dependencyLoadKey, showToast]);
 
     // Keep the selected indexes within the current result lists.
     // The available commands or tasks can change when the user searches or
@@ -572,9 +523,7 @@ export default function CommandPalette() {
                                         <button
                                             type="button"
                                             className="command-back-button"
-                                            onClick={() =>
-                                                setDependencyLoadKey((previousKey) => previousKey + 1)
-                                            }
+                                            onClick={() => refreshDependencies()}
                                         >
                                             Try Again
                                         </button>

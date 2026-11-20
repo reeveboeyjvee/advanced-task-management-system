@@ -1,5 +1,5 @@
 import type { UserListItem } from '../../types/user';
-import { useAppState } from '../../state/StateContext';
+import { usePeopleState } from '../../state/StateContext';
 
 interface TeamMembersProps {
     members: UserListItem[];
@@ -8,7 +8,7 @@ interface TeamMembersProps {
 }
 
 export default function TeamMembers({ members, isCreator, onRemoveMember }: TeamMembersProps) {
-    const { avatarColors } = useAppState();
+    const { avatarColors } = usePeopleState();
 
     return (
         <div className="team-members">

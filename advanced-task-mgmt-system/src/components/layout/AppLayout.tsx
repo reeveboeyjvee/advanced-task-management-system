@@ -12,7 +12,7 @@ interface LayoutProps {
 }
 
 // Combines the sidebar, top navigation bar and main page area.
-function AppLayout({ projects, isLoading, children }: LayoutProps) {
+export default function AppLayout({ projects, isLoading, children }: LayoutProps) {
     const [isTaskDialogOpen, setIsTaskDialogOpen] = useState(false);
 
     function handleCreateTask() {
@@ -36,5 +36,3 @@ function AppLayout({ projects, isLoading, children }: LayoutProps) {
         </div>
     )
 }
-
-export default AppLayout

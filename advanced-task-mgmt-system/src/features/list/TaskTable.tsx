@@ -1,9 +1,6 @@
-import {
-    TASK_PRIORITIES,
-    TASK_STATUSES,
-    type Task,
-    type TaskPriority,
-    type TaskStatus,
+import { memo } from 'react';
+import { TASK_PRIORITIES, TASK_STATUSES, type Task, type TaskPriority,
+    type TaskStatus
 } from '../../types/task';
 import type { Tag } from '../../types/tag';
 import { isTaskOverdue } from '../../logic/taskFilters';
@@ -46,7 +43,7 @@ interface TaskTableProps {
 }
 
 // Table of the tasks inside one group.
-export default function TaskTable({
+function TaskTable({
     tasks,
     isArchivedView,
     showProjectColumn,
@@ -68,7 +65,7 @@ export default function TaskTable({
     onDuplicate,
     onArchive,
     onRestore,
-    onDeleteClick,
+    onDeleteClick
 }: TaskTableProps) {
     // Keep rows visually stable while assignee profiles load.
     function getAssigneeLabel(task: Task) {
@@ -233,5 +230,7 @@ export default function TaskTable({
                 })}
             </tbody>
         </table>
-    );
+    )
 }
+
+export default memo(TaskTable);

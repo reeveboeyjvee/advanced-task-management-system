@@ -1,18 +1,21 @@
-import { useEffect, useRef, useState } from 'react';
-import type { Task, TaskDependency } from '../../types/task';
+import { useEffect, useRef, useState, useMemo } from 'react';
+import type { Task } from '../../types/task';
 import { useTasks } from '../../hooks/useTasks';
-import { useAppState } from '../../state/StateContext';
+import { useTaskState, useProjectState, useDependencyState } from '../../state/StateContext';
 import { useToast } from '../../state/ToastContext';
 import TaskForm, { type TaskFormSubmitData } from './TaskForm';
 import CommentForm from './CommentForm';
 import CommentList from './CommentList';
 import AuditHistoryPanel from './AuditHistoryPanel';
-import { canAddChecklistItem, getChecklistItems, getChecklistProgress,
-    validateChecklistTitle
+import { canAddChecklistItem, validateChecklistTitle, 
+    type ChecklistProgress
 } from '../../logic/checklistRules';
 import { saveTaskTagIds } from '../../api/tagApi';
-import { getTaskDependencies, createTaskDependency, deleteTaskDependency } from '../../api/taskDependencyApi';
-import { wouldCreateCircularDependency, type TaskScheduleDates } from '../../logic/dependencyRules';
+import { createTaskDependency, deleteTaskDependency } from '../../api/taskDependencyApi';
+import type { TaskScheduleDates } from '../../logic/dependencyRules';
+
+// Reuse an empty array when a task has no checklist items.
+const EMPTY_CHECKLIST_ITEMS: Task[] = [];
 
 interface TaskDialogProps {
     task?: Task | null;
@@ -22,7 +25,16 @@ interface TaskDialogProps {
 
 export default function TaskDialog({ task, initialProjectId, onClose }: TaskDialogProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
-    const { projects, sections, tasks } = useAppState();
+    const { tasks } = useTaskState();
+    const { projects, sections } = useProjectState();
+    const {
+        dependencies,
+        isLoadingDependencies,
+        dependencyError: sharedDependencyError,
+        refreshDependencies,
+        addDependencyToState,
+        removeDependencyFromState
+    } = useDependencyState();
     const { addTask, addTaskWithResult, editTask, removeTask } = useTasks();
     const { showToast } = useToast();
     const [commentsRefreshKey, setCommentsRefreshKey] = useState(0);
@@ -41,41 +53,111 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
     // Store the edited checklist item title.
     const [editingChecklistTitle, setEditingChecklistTitle] = useState('');
 
-    // Get active checklist items directly belonging to the selected task.
-    const subtasks = task ? getChecklistItems(task.id, tasks) : [];
+    // Build checklist lookups once whenever the shared task list changes.
+    const { checklistItemsByParentId, checklistProgressByParentId } = useMemo(() => {
+        const itemsByParentId = new Map<string, Task[]>();
+        const progressCounts = new Map<
+            string,
+            { totalItems: number; completedItems: number }
+        >();
 
-    // Calculate completion progress from the checklist items.
-    const checklistProgress = task ? getChecklistProgress(task.id, tasks) : null;
+        // Group active checklist items by their parent and count completed items.
+        for (const item of tasks) {
+            if (item.parent_task_id === null || item.archived_at !== null || item.deleted_at !== null) {
+                continue;
+            }
+
+            const parentId = item.parent_task_id;
+            const parentItems = itemsByParentId.get(parentId) ?? [];
+
+            parentItems.push(item);
+            itemsByParentId.set(parentId, parentItems);
+
+            const counts = progressCounts.get(parentId) ?? {
+                totalItems: 0,
+                completedItems: 0
+            };
+
+            counts.totalItems++;
+
+            if (item.status === 'Done') {
+                counts.completedItems++;
+            }
+
+            progressCounts.set(parentId, counts);
+        }
+
+        // Calculate each parent's completion percentage from the grouped counts.
+        const progressByParentId = new Map<string, ChecklistProgress>();
+
+        for (const [parentId, counts] of progressCounts) {
+            progressByParentId.set(parentId, {
+                ...counts,
+                percentage: Math.round(
+                    (counts.completedItems / counts.totalItems) * 100
+                )
+            });
+        }
+
+        return {
+            checklistItemsByParentId: itemsByParentId,
+            checklistProgressByParentId: progressByParentId
+        };
+    }, [tasks]);
+
+    // Retrieve the selected task's checklist information from the lookups.
+    const subtasks = task
+        ? checklistItemsByParentId.get(task.id) ?? EMPTY_CHECKLIST_ITEMS
+        : EMPTY_CHECKLIST_ITEMS;
+
+    const checklistProgress = task
+        ? checklistProgressByParentId.get(task.id) ?? null
+        : null;
 
     // Only top-level active tasks can contain checklist items.
     const canAddSubtask = task ? canAddChecklistItem(task, tasks) : false;
 
     // Store dependency relationships for the selected task.
-    const [dependencies, setDependencies] = useState<TaskDependency[]>([]);
     const [selectedDependencyId, setSelectedDependencyId] = useState('');
     const [dependencyError, setDependencyError] = useState('');
 
-    // Get dependencies belonging to the currently selected task.
-    const taskDependencies = task
-        ? dependencies.filter((dependency) => dependency.task_id === task.id)
-        : [];
+    // Create a task lookup Map for efficient dependency lookups.
+    const tasksById = useMemo(
+        () => new Map(tasks.map((item) => [item.id, item])),
+        [tasks]
+    );
 
-    const tasksDependingOnCurrentTask = task
-        ? dependencies.filter((dependency) => dependency.depends_on_task_id === task.id)
-        : [];
+    // Get dependencies belonging to the currently selected task.
+    const taskDependencies = useMemo(
+        () => (task ? dependencies.filter((dependency) => dependency.task_id === task.id) : []),
+        [task, dependencies]
+    );
+
+    const tasksDependingOnCurrentTask = useMemo(
+        () => (task ? dependencies.filter((dependency) => dependency.depends_on_task_id === task.id) : []),
+        [task, dependencies]
+    );
+
+    // Store existing prerequisite task IDs for efficient membership checks.
+    const existingDependencyIds = useMemo(
+        () => new Set(taskDependencies.map((dependency) => dependency.depends_on_task_id)),
+        [taskDependencies]
+    );
 
     // Exclude the current task and dependencies that have already been added.
-    const availableDependencyTasks = task
-        ? tasks.filter(
-            (candidate) =>
-                candidate.parent_task_id === null &&
-                candidate.archived_at === null &&
-                candidate.id !== task.id &&
-                !taskDependencies.some(
-                    (dependency) => dependency.depends_on_task_id === candidate.id
+    const availableDependencyTasks = useMemo(
+        () =>
+            task
+                ? tasks.filter(
+                    (candidate) =>
+                        candidate.parent_task_id === null &&
+                        candidate.archived_at === null &&
+                        candidate.id !== task.id &&
+                        !existingDependencyIds.has(candidate.id)
                 )
-        )
-        : [];
+                : [],
+        [task, tasks, existingDependencyIds]
+    );
 
     // Open the dialog when this component appears and close it when it is removed.
     useEffect(() => {
@@ -89,58 +171,20 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
         };
     }, []);
 
-    // Load dependency relationships when an existing task is opened.
-    useEffect(() => {
-        if (!task) {
-            // eslint-disable-next-line react-hooks/set-state-in-effect
-            setDependencies([]);
-            return;
-        }
-
-        let isActive = true;
-
-        async function loadDependencies() {
-            try {
-                const allDependencies = await getTaskDependencies();
-
-                if (isActive) {
-                    setDependencies(allDependencies);
-                }
-            } catch (error) {
-                console.error('Unable to load task dependencies:', error);
-                showToast('Unable to load task dependencies.', 'error');
-            }
-        }
-
-        loadDependencies();
-
-        return () => {
-            isActive = false;
-        };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [task?.id]);
-
     // Add a dependency to the selected task.
     async function handleAddDependency() {
-        if (!task || !selectedDependencyId) return;
-
-        // Prevent circular dependency relationships.
-        if (wouldCreateCircularDependency(task.id, selectedDependencyId, dependencies)) {
-            setDependencyError('This dependency would create a circular relationship.');
+        if (!task || !selectedDependencyId || isLoadingDependencies || sharedDependencyError) {
             return;
         }
 
         try {
-            const newDependency = await createTaskDependency(task.id, selectedDependencyId);
-
-            setDependencies((previous) => [...previous, newDependency]);
+            const newDependency = await createTaskDependency(task.id, selectedDependencyId, dependencies);
+            addDependencyToState(newDependency);
             setSelectedDependencyId('');
             setDependencyError('');
-
             showToast('Task dependency added successfully.', 'success');
         } catch (error) {
-            if (
-                error instanceof Error &&
+            if (error instanceof Error &&
                 error.message === 'This dependency would create a circular relationship.'
             ) {
                 setDependencyError(error.message);
@@ -154,11 +198,11 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
 
     // Remove a dependency from the selected task.
     async function handleRemoveDependency(dependencyId: string) {
+        if (isLoadingDependencies || sharedDependencyError) return;
+
         try {
             await deleteTaskDependency(dependencyId);
-
-            setDependencies((previous) => previous.filter((dependency) => dependency.id !== dependencyId));
-
+            removeDependencyFromState(dependencyId);
             showToast('Task dependency removed successfully.', 'success');
         } catch (error) {
             console.error('Unable to remove task dependency:', error);
@@ -295,7 +339,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
 
     // Delete a checklist item and its nested items without closing the dialog.
     async function handleDeleteChecklistItem(itemId: string) {
-        const nestedItems = getChecklistItems(itemId, tasks);
+        const nestedItems = checklistItemsByParentId.get(itemId) ?? EMPTY_CHECKLIST_ITEMS;
         const success = await removeTask(itemId);
 
         if (success && (
@@ -375,8 +419,8 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                 <ul className="subtask-list">
                                     {subtasks.map((subtask) => {
                                         // Retrieve the nested items belonging to this subtask.
-                                        const nestedItems = getChecklistItems(subtask.id, tasks);
-                                        const nestedProgress = getChecklistProgress(subtask.id, tasks);
+                                        const nestedItems = checklistItemsByParentId.get(subtask.id) ?? EMPTY_CHECKLIST_ITEMS;
+                                        const nestedProgress = checklistProgressByParentId.get(subtask.id) ?? null;
                                         const canAddNestedItem = canAddChecklistItem(subtask, tasks);
 
                                         return (
@@ -555,6 +599,18 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                         </section>
                         <section className="task-dialog-dependencies">
                             <h3>Depends On</h3>
+                            {isLoadingDependencies && <p>Loading task dependencies...</p>}
+                            {sharedDependencyError && (
+                                <div>
+                                    <p className="task-form-error" role="alert">{sharedDependencyError}</p>
+                                    <button
+                                        type="button"
+                                        onClick={() => refreshDependencies()}
+                                    >
+                                        Retry
+                                    </button>
+                                </div>
+                            )}
                             <div className="dependency-input-group">
                                 <select
                                     value={selectedDependencyId}
@@ -562,9 +618,9 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                         setSelectedDependencyId(e.target.value);
                                         setDependencyError('');
                                     }}
+                                    disabled={isLoadingDependencies || !!sharedDependencyError}
                                 >
                                     <option value="">None</option>
-
                                     {availableDependencyTasks.map((candidate) => (
                                         <option key={candidate.id} value={candidate.id}>
                                             {candidate.title}
@@ -574,24 +630,24 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                 <button
                                     type="button"
                                     onClick={handleAddDependency}
-                                    disabled={!selectedDependencyId}
+                                    disabled={
+                                        !selectedDependencyId ||
+                                        isLoadingDependencies ||
+                                        !!sharedDependencyError
+                                    }
                                 >
                                     Add
                                 </button>
                             </div>
                             {dependencyError && (
-                                <p className="task-form-error" role="alert">
-                                    {dependencyError}
-                                </p>
+                                <p className="task-form-error" role="alert">{dependencyError}</p>
                             )}
                             {taskDependencies.length === 0 ? (
                                 <p>No dependencies added yet.</p>
                             ) : (
                                 <ul className="dependency-list">
                                     {taskDependencies.map((dependency) => {
-                                        const dependencyTask = tasks.find(
-                                            (item) => item.id === dependency.depends_on_task_id
-                                        );
+                                        const dependencyTask = tasksById.get(dependency.depends_on_task_id);
                                         return (
                                             <li key={dependency.id}>
                                                 <div>
@@ -612,6 +668,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                     onClick={() =>
                                                         handleRemoveDependency(dependency.id)
                                                     }
+                                                    disabled={isLoadingDependencies || !!sharedDependencyError}
                                                 >
                                                     Remove
                                                 </button>
@@ -629,10 +686,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                             ) : (
                                 <ul className="dependency-list">
                                     {tasksDependingOnCurrentTask.map((dependency) => {
-                                        const dependentTask = tasks.find(
-                                            (item) => item.id === dependency.task_id
-                                        );
-
+                                        const dependentTask = tasksById.get(dependency.task_id);
                                         return (
                                             <li key={dependency.id}>
                                                 <div>

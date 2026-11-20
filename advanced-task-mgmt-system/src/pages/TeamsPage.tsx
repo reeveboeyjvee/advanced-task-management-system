@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { useAppState } from '../state/StateContext';
+import { usePeopleState, useTaskState, useAppStatus } from '../state/StateContext';
 import { useToast } from '../state/ToastContext';
 import { useTeams } from '../hooks/useTeams';
 import { useAuth } from '../hooks/useAuth';
@@ -51,7 +51,7 @@ interface TeamOverviewProps {
 function TeamOverview({ team, members, tasks }: TeamOverviewProps) {
     // Get the navigate function from React Router to navigate to another page.
     const navigate = useNavigate();
-    const { avatarColors } = useAppState();
+    const { avatarColors } = usePeopleState();
 
     // Get the same colour used for this team in TeamList.
     const teamColor = getTeamColor(team.id);
@@ -239,7 +239,9 @@ function TeamOverview({ team, members, tasks }: TeamOverviewProps) {
 }
 
 export default function TeamsPage() {
-    const { users, tasks, isLoading: appLoading } = useAppState();
+    const { users } = usePeopleState();
+    const { tasks } = useTaskState();
+    const { isLoading: appLoading } = useAppStatus();
     const { showToast } = useToast();
     const { teams, isLoading, error, addTeam, editTeam, removeTeam } = useTeams();
     const { user } = useAuth();

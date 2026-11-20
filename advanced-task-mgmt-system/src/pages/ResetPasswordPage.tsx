@@ -33,7 +33,7 @@ export default function ResetPasswordPage() {
         const validationErrors: ResetPasswordFieldErrors = {};
 
         if (password.trim() === '') {
-            validationErrors.password = 'Required';
+            validationErrors.password = 'This Field is Required ';
         } else if (password.length < 6) {
             validationErrors.password = 'Must be at least 6 characters';
         }

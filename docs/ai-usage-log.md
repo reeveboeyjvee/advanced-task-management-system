@@ -18,103 +18,34 @@ reviewed, adapted to the existing project structure and tested before
 being considered part of the implementation.
 
 ## 2. AI Tools Used
-  -----------------------------------------------------------------------
-  AI Tool                             Purpose
-  ----------------------------------- -----------------------------------
-  ChatGPT                             Programming guidance, code
-                                      explanations, debugging,
-                                      implementation planning, reviewing
-                                      approaches and documentation
-                                      assistance.
-
-  GitHub Copilot                      Coding assistance and code
-                                      suggestions within the development
-                                      environment.
-
-  Claude                              Exploring coding approaches,
-                                      understanding code and
-                                      troubleshooting development
-                                      problems, where used.
-
-  Google Gemini                       Research assistance, programming
-                                      explanations and exploring possible
-                                      solutions, where used.
-  -----------------------------------------------------------------------
+| AI Tool | Purpose |
+|---|---|
+| **ChatGPT** | Programming guidance, code explanations, debugging, implementation planning, approach reviews and documentation assistance. |
+| **GitHub Copilot** | Coding assistance and code suggestions within the development environment. |
+| **Claude** | Exploring coding approaches, understanding code and troubleshooting development problems, where used. |
+| **Google Gemini** | Research assistance, programming explanations and exploring possible solutions, where used. |
 
 *Only retain the AI tools that were actually used during the project.*
 
 ## 3. Development Activities
-  -----------------------------------------------------------------------
-  Development Area                    How AI Tools Assisted
-  ----------------------------------- -----------------------------------
-  React and TypeScript                Understanding React components,
-                                      hooks, state management and
-                                      TypeScript types.
-
-  Supabase Integration                Getting guidance on authentication,
-                                      database operations, data fetching
-                                      and persistence.
-
-  Task Management                     Exploring implementation approaches
-                                      for tasks, projects, subtasks, tags
-                                      and dependencies.
-
-  List View                           Implementing task tables, sorting,
-                                      searching, filtering and grouping.
-
-  Saved Views                         Understanding how to save, edit,
-                                      rename and delete views with their
-                                      selected preferences.
-
-  Global Search                       Exploring and troubleshooting
-                                      application-wide search
-                                      functionality.
-
-  Kanban Board                        Understanding drag-and-drop
-                                      integration, task status updates,
-                                      dependency validation and keyboard
-                                      accessibility.
-
-  Calendar View                       Understanding FullCalendar
-                                      integration, date handling,
-                                      calendar navigation, drag-and-drop
-                                      rescheduling and error handling.
-
-  Dashboard                           Planning task statistics,
-                                      completion indicators, overdue and
-                                      upcoming summaries, project
-                                      progress, Recharts visualisations,
-                                      responsive chart layouts and
-                                      shared-state verification.
-
-  UI and Styling                      Debugging CSS issues and improving
-                                      responsive layouts and theme
-                                      consistency.
-
-  Code Organization                   Improving the separation of
-                                      components, API functions, types
-                                      and business logic.
-
-  Automated Testing                   Setting up the testing environment
-                                      and writing component tests.
-
-  Documentation                       Preparing technical documentation
-                                      and recording development
-                                      decisions.
-
-  Import and Export                   Implementing JSON and CSV export, 
-                                      file validation, relationship and   
-                                      duplicate checks, atomic database 
-                                      imports, error handling and application 
-                                      state refresh.    
-
-  Notifications                       Implementing in-app notifications for task 
-                                      assignments, task changes and deadlines, 
-                                      configuring database triggers, duplicate 
-                                      prevention, unread counts, notification 
-                                      management, deadline processing, automated 
-                                      tests and user feedback.
-  -----------------------------------------------------------------------
+| Development Area | How AI Tools Assisted |
+|---|---|
+| **React and TypeScript** | Understanding React components, hooks, state management and TypeScript types. |
+| **Supabase Integration** | Getting guidance on authentication, database operations, data fetching and persistence. |
+| **Task Management** | Exploring implementation approaches for tasks, projects, subtasks, tags and dependencies. |
+| **List View** | Implementing task tables, sorting, searching, filtering and grouping. |
+| **Saved Views** | Understanding how to save, edit, rename and delete views with their selected preferences. |
+| **Global Search** | Exploring and troubleshooting application-wide search functionality. |
+| **Kanban Board** | Understanding drag-and-drop integration, task status updates, dependency validation and keyboard accessibility. |
+| **Calendar View** | Understanding FullCalendar integration, date handling, calendar navigation, drag-and-drop rescheduling and error handling. |
+| **Dashboard** | Planning task statistics, completion indicators, overdue and upcoming summaries, project progress, Recharts visualisations, responsive chart layouts and shared-state verification. |
+| **UI and Styling** | Debugging CSS issues and improving responsive layouts and theme consistency. |
+| **Code Organization** | Improving the separation of components, API functions, types and business logic. |
+| **Automated Testing** | Setting up the testing environment and writing component tests. |
+| **Documentation** | Preparing technical documentation and recording development decisions. |
+| **Import and Export** | Implementing JSON and CSV export, file validation, relationship and duplicate checks, atomic database imports, error handling and application state refresh. |
+| **Notifications** | Implementing in-app notifications for task assignments, task changes and deadlines; configuring database triggers, duplicate prevention, unread counts, notification management, deadline processing, automated tests and user feedback. |
+| **Performance Optimization** | Reviewing and optimizing List View, Dashboard, Timeline View, Supabase queries, React rendering, shared application contexts and Calendar View to reduce unnecessary calculations, data retrieval and component re-renders. |
 
 ## 4. Problems, Questions Asked and AI Assistance
 
@@ -252,7 +183,7 @@ name. Its stored settings must be restored and updated consistently.
     status was saved.
 
 **Outcome:**
-Tasks can be moved between Kanban columns, and valid status changes are
+Tasks can be moved between Kanban columns and valid status changes are
 reflected in the application and persisted in Supabase.
 
 **Lesson learned:**
@@ -353,7 +284,7 @@ interaction conflicts.
 -   Reviewed FullCalendar's React integration and relevant APIs.
 -   Connected calendar events to the existing shared task state.
 -   Used date utility functions to handle database date values.
--   Implemented Month View, Week View, previous and next navigation, and
+-   Implemented Month View, Week View, previous and next navigation and
     a Today button.
 -   Added CSS adjustments for calendar layout and responsive behaviour.
 -   Added a mobile guidance note recommending landscape orientation for
@@ -362,7 +293,7 @@ interaction conflicts.
 **Outcome:**
 The Calendar View displays tasks according to their due dates and
 supports month and week navigation. Overdue and upcoming tasks are
-highlighted, and the layout was manually tested on desktop, tablet and
+highlighted and the layout was manually tested on desktop, tablet and
 mobile devices.
 
 **Lesson learned:**
@@ -562,7 +493,7 @@ different types of problems.
 **Problems encountered:**
 -   The Dashboard needed to present useful task totals and completion
     information without making the statistics repetitive.
--   Statistics, overdue and upcoming tasks, and project progress needed
+-   Statistics, overdue and upcoming tasks and project progress needed
     to reflect the underlying application data.
 -   The Dashboard needed to handle empty data and loading or error
     conditions appropriately.
@@ -581,7 +512,7 @@ different types of problems.
 
 **Outcome:**
 The Dashboard displays task and completion statistics, overdue and
-upcoming task information, and project progress indicators using the
+upcoming task information and project progress indicators using the
 application's underlying data.
 
 **Lesson learned:**
@@ -719,9 +650,9 @@ understood and considered separately from build errors.
 - Tested a failed task operation while offline and verified that appropriate error feedback appeared without breaking the Command Palette.
 
 **Outcome:**
-The Keyboard Command Palette was successfully implemented and integrated into the application. Users can search for navigation and task operation commands, select and execute them using the keyboard, and receive appropriate feedback when actions are unavailable or operations fail.
+The Keyboard Command Palette was successfully implemented and integrated into the application. Users can search for navigation and task operation commands, select and execute them using the keyboard and receive appropriate feedback when actions are unavailable or operations fail.
 
-All planned Command Palette testing items passed. ESLint completed without errors, formatting checks passed, and the production build completed successfully. Vite reported a JavaScript bundle-size warning because the main minified bundle exceeded 500 kB; this did not prevent the production build from succeeding.
+All planned Command Palette testing items passed. ESLint completed without errors, formatting checks passed and the production build completed successfully. Vite reported a JavaScript bundle-size warning because the main minified bundle exceeded 500 kB; this did not prevent the production build from succeeding.
 
 **Lessons learned:**
 - Global keyboard shortcuts should be implemented carefully to avoid interfering with existing dialogs and application interactions.
@@ -841,9 +772,9 @@ The Import and Export feature was successfully implemented and verified. JSON an
 **Outcome:**
 The Notifications feature was successfully implemented and verified. The application supports in-app notifications for task assignments, reassignment, status changes and due-date changes. Automated deadline processing generates upcoming deadline reminders and overdue notifications, with duplicate prevention to avoid unnecessary notifications.
 
-Users can view and manage their notifications through the notification panel, including marking individual or all notifications as read, dismissing individual notifications and clearing notifications. The unread count updates correctly, and the interface supports unread filtering, loading, empty and error states, dropdown dismissal and light and dark themes.
+Users can view and manage their notifications through the notification panel, including marking individual or all notifications as read, dismissing individual notifications and clearing notifications. The unread count updates correctly and the interface supports unread filtering, loading, empty and error states, dropdown dismissal and light and dark themes.
 
-The implementation passed all 10 automated component tests. ESLint completed with no errors or warnings, the notification-related files passed Prettier formatting checks, and the production build completed successfully. The production build displayed a JavaScript bundle-size warning, but this did not prevent the build from succeeding.
+The implementation passed all 10 automated component tests. ESLint completed with no errors or warnings, the notification-related files passed Prettier formatting checks and the production build completed successfully. The production build displayed a JavaScript bundle-size warning, but this did not prevent the build from succeeding.
 
 Supabase RLS policies were inspected and confirmed to restrict notification access and updates to the authenticated user's own notifications. Full cross-account runtime testing was not performed.
 
@@ -887,7 +818,7 @@ Supabase RLS policies were inspected and confirmed to restrict notification acce
 - Updated bulk Members Added and Members Removed descriptions to display the affected member names together in one audit entry.
 - Implemented pagination with 10 audit records per page.
 - Added Previous and Next controls and a page-number input that allows users to type a page number directly.
-- Added page-number validation so empty input is restored, zero is clamped to the first page, and values above the available range are clamped to the last page.
+- Added page-number validation so empty input is restored, zero is clamped to the first page and values above the available range are clamped to the last page.
 - Reset pagination to the first page when the selected filters or search text change.
 - Tested the relevant audit descriptions and pagination interactions in the browser.
 
@@ -929,6 +860,74 @@ The Create/Edit Team, Delete Confirmation and Team Overview dialogs no longer cl
 - When several dialogs share the same backdrop behaviour, each dialog should be checked so that the change is applied consistently.
 - Browser testing is important to confirm that disabling one interaction does not accidentally break the remaining ways to close a dialog.
 
+### 4.20 Performance Optimization: Application Performance Improvements
+**AI Tool:** ChatGPT
+
+**Important questions:**
+- How can obvious performance bottlenecks be identified across the application's different views?
+- How can filtering, sorting, grouping and task rendering be optimized to support larger task collections?
+- How can repeated Dashboard calculations and unnecessary chart updates be reduced?
+- How can Maps improve task and dependency lookups in Timeline View?
+- How can unnecessary Supabase data retrieval and dependency refetching be avoided?
+- How can React contexts and component rendering be optimized to reduce unnecessary updates?
+- How can Calendar event processing and configuration be made more efficient?
+- Which optimization opportunities actually justify code changes and which should remain unchanged?
+
+**Problems encountered:**
+- Some application operations involved repeated calculations or searches through task and dependency collections.
+- Dashboard statistics and chart data needed to avoid unnecessary recalculation and rendering.
+- Dependency operations could retrieve more data than necessary.
+- Shared application contexts could cause unrelated components to update when context values changed.
+- Some components required review to determine whether additional memoization would provide meaningful benefits.
+- Database indexes needed to be evaluated against actual query patterns and execution results rather than added without justification.
+
+**Solutions attempted:**
+- Reviewed List View filtering, sorting, grouping and task rendering to identify potential performance bottlenecks.
+- Optimized List View data processing and rendering to support larger task lists efficiently.
+- Consolidated Dashboard statistics into a memoized calculation to avoid unnecessary repeated processing.
+- Optimized Dashboard deadline calculations by reusing calculated date values.
+- Memoized Dashboard chart data and optimized chart component rendering using `React.memo`.
+- Optimized Timeline View task lookups by using Maps to avoid repeated searches through task collections.
+- Reused precomputed task conflict information during Timeline View processing.
+- Optimized timeline conflict checking by indexing tasks and dependencies for more efficient lookups.
+- Optimized workload calculations by parsing task timestamps once per task.
+- Reviewed task dependency validation and optimized dependency traversal and task resolution using Maps.
+- Reviewed Supabase query efficiency and pagination to reduce unnecessary data retrieval.
+- Optimized task dependency operations to reuse existing dependency records instead of repeatedly retrieving all dependency records from Supabase.
+- Updated TaskDialog and TimelineView to share dependency state and avoid unnecessary dependency refetching.
+- Reviewed existing database indexes and query execution performance to determine whether additional indexes were necessary.
+- Evaluated the proposed database indexes and determined that additional indexes were not justified by the current query patterns and execution results.
+- Refactored application state into focused contexts for tasks, projects, dependencies, people, profiles and application status.
+- Memoized context values to reduce unnecessary component updates caused by context changes.
+- Migrated application components to use the relevant focused context hooks.
+- Optimized Kanban task rendering using `React.memo` to reduce unnecessary TaskCard re-renders.
+- Simplified TaskCard props to use stable primitive values where appropriate, improving memoization effectiveness.
+- Reviewed KanbanColumn, ChecklistEditor and TaskDialog for unnecessary calculations and rendering work, applying optimizations where justified.
+- Optimized TaskDialog checklist processing by calculating checklist groups and progress in a single memoized pass.
+- Optimized TaskDialog task and dependency lookups by reusing memoized Maps and filtered collections.
+- Reviewed Calendar View event processing and date calculations to avoid unnecessary repeated work.
+- Reused the existing task reference in the Calendar View error handler instead of performing another task lookup.
+- Moved the FullCalendar plugin configuration outside the component to keep the configuration stable between renders.
+- Reviewed CalendarTaskEvents and CalendarPage and determined that additional memoization was unnecessary because they do not perform significant processing.
+- Reviewed the Calendar View event rendering callback and determined that additional callback memoization was not necessary for the current implementation.
+- Verified the optimized application through relevant feature checks, including Dashboard calculations, Timeline dependency handling, Kanban task interactions, TaskDialog checklist and dependency operations and Calendar event interactions.
+- Ran the production build to verify TypeScript compilation and application build compatibility after the optimizations.
+
+**Outcome:**
+Successfully completed the performance optimization review and implemented justified improvements across List View, Dashboard, Timeline View, Supabase operations, React rendering and Calendar View. Reduced unnecessary calculations, repeated data lookups, dependency retrievals and component updates through memoization, efficient data structures and focused application contexts. Reviewed database indexing and component-level optimization opportunities, applying changes only where they were justified by the existing implementation and query patterns. Relevant feature interactions were verified and the production build completed successfully.
+
+**Lessons learned:**
+- Performance optimization should begin by identifying actual bottlenecks rather than applying optimization techniques everywhere.
+- Memoization can reduce repeated calculations, but it should be used where the calculations or rendering work justify it.
+- Maps can improve lookup efficiency when repeatedly accessing tasks and dependencies by their IDs.
+- Reusing existing data can prevent unnecessary database requests and repeated processing.
+- Splitting shared application contexts can reduce unrelated component updates.
+- Stable component props can improve the effectiveness of `React.memo`.
+- Database indexes should be evaluated using actual query patterns and execution results instead of being added unnecessarily.
+- Not every component or callback requires memoization. Keeping lightweight components simple avoids unnecessary complexity.
+- Performance improvements must preserve existing application behaviour and data consistency.
+- Production builds and relevant feature checks help verify that optimization changes have not introduced implementation errors.
+
 ## 5. Verification and Testing
 AI assistance was not treated as a replacement for independent testing.
 
@@ -951,9 +950,9 @@ activities:
 - Testing calendar overdue and upcoming deadline indicators and date boundaries.
 - Testing Calendar View empty, loading and error states.
 - Checking that changes were reflected in other relevant views.
-- Testing Dashboard task statistics, completion progress, overdue and upcoming summaries, and project progress against realistic task data.
+- Testing Dashboard task statistics, completion progress, overdue and upcoming summaries and project progress against realistic task data.
 - Testing Dashboard status and priority distribution charts, including bar and donut presentations, category colours, displayed values and central totals.
-- Checking Dashboard loading, error and empty states, light and dark themes, and responsive layouts on desktop, tablet and mobile.
+- Checking Dashboard loading, error and empty states, light and dark themes and responsive layouts on desktop, tablet and mobile.
 - Running `npm run lint` and verifying that the production build completed successfully, while noting the bundle-size warning.
 - Refreshing the application to verify database persistence.
 - Testing keyboard interactions and responsive layouts.
@@ -999,6 +998,16 @@ activities:
 - Running Prettier checks on the eight notification-related files.
 - Running `npm run lint` and verifying that ESLint completed without errors or warnings.
 - Running `npm run build` and verifying that the production build completed successfully.
+- Reviewing List View filtering, sorting, grouping and rendering performance.
+- Verifying Dashboard statistics, deadline calculations and chart data after memoization.
+- Checking Timeline View task lookups, conflict checking, dependency handling and workload calculations.
+- Reviewing Supabase query efficiency, pagination and dependency retrieval operations.
+- Reviewing existing database indexes and using query execution results to evaluate whether additional indexes were necessary.
+- Verifying focused application contexts and their integration with existing components.
+- Testing Kanban task interactions and TaskCard rendering after applying memoization.
+- Testing TaskDialog checklist updates and dependency operations after optimizing data processing.
+- Verifying Calendar event display, navigation and drag-and-drop rescheduling after the performance changes.
+- Running `npm run build` to verify TypeScript compilation and production build compatibility.
 
 Testing results were reviewed before functionality was considered complete. Manual tests and automated tests were treated as separate verification activities.
 
@@ -1060,3 +1069,9 @@ with AI assistance.
 - Bulk membership changes are easier to review when the affected member names are grouped into one audit entry.
 - Pagination should validate direct user input and reset when filters or search change the result set.
 - Dialogs should have deliberate dismissal behaviour; outside-click, Escape and explicit button actions can be controlled separately.
+- Performance optimization should focus on identifiable bottlenecks and measurable improvements rather than applying techniques without a clear reason.
+- Efficient data structures, memoization and focused state management can reduce unnecessary processing and rendering.
+- Reusing previously retrieved data can reduce unnecessary database requests.
+- Database indexing should be based on query requirements and execution evidence.
+- Reviewing components that do not need further optimization is also part of making appropriate engineering decisions.
+- Optimization should preserve existing functionality while improving the efficiency of the application.

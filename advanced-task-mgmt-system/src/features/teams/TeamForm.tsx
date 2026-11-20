@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import type { Team } from '../../types/team';
 import type { UserListItem } from '../../types/user';
 import type { CreateTeamInput } from '../../api/teamApi';
-import { useAppState } from '../../state/StateContext';
+import { usePeopleState } from '../../state/StateContext';
 
 interface TeamFormProps {
     team: Team | null;
@@ -13,7 +13,7 @@ interface TeamFormProps {
 }
 
 export default function TeamForm({ team, teamMembers, currentUserId, onSubmit, onCancel }: TeamFormProps) {
-    const { users } = useAppState();
+    const { users } = usePeopleState();
     const isCreator = team === null || (currentUserId !== '' && team.created_by === currentUserId);
 
     const [name, setName] = useState<string>('');

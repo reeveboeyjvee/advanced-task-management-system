@@ -16,22 +16,23 @@ export async function getTaskDependencies(): Promise<TaskDependency[]> {
 }
 
 // Create a dependency between two tasks.
-export async function createTaskDependency(taskId: string, dependsOnTaskId: string): Promise<TaskDependency> {
+export async function createTaskDependency(taskId: string, dependsOnTaskId: string,
+    existingDependencies: TaskDependency[]
+): Promise<TaskDependency> {
     // Prevent a task from depending on itself.
     if (taskId === dependsOnTaskId) {
         throw new Error('A task cannot depend on itself.');
     }
 
-    const existingDependencies = await getTaskDependencies();
-
+    // Prevent duplicate dependency relationships.
     if (existingDependencies.some(
-            (dependency) =>
-                dependency.task_id === taskId && dependency.depends_on_task_id === dependsOnTaskId,
+            (dependency) => dependency.task_id === taskId && dependency.depends_on_task_id === dependsOnTaskId
         )
     ) {
         throw new Error('This task dependency already exists.');
     }
 
+    // Prevent circular dependency relationships.
     if (wouldCreateCircularDependency(taskId, dependsOnTaskId, existingDependencies)) {
         throw new Error('This dependency would create a circular relationship.');
     }
@@ -39,15 +40,15 @@ export async function createTaskDependency(taskId: string, dependsOnTaskId: stri
     const { data, error } = await supabase
         .from('task_dependencies')
         .insert({
-            task_id: taskId, // The task that has the dependency.
-            depends_on_task_id: dependsOnTaskId, // The task that must be completed first.
+            task_id: taskId,
+            depends_on_task_id: dependsOnTaskId
         })
-        .select('*') // Return the newly created dependency.
-        .single(); // Expect exactly one returned record.
+        .select('*')
+        .single();
 
-    if (error) throw error; // Stop and pass the database error to the caller.
+    if (error) throw error;
 
-    return data as TaskDependency; // Return the saved dependency with the TaskDependency type.
+    return data as TaskDependency;
 }
 
 // Remove an existing task dependency.

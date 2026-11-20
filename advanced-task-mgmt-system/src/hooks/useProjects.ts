@@ -2,7 +2,7 @@ import { createProject, updateProject, archiveProject, restoreProject, type Crea
     type UpdateProjectInput
 } from '../api/projectApi';
 import type { Project } from '../types/project';
-import { useAppState } from '../state/StateContext';
+import { useProjectState, useAppStatus } from '../state/StateContext';
 import { useToast } from '../state/ToastContext';
 
 interface ProjectActionOptions {
@@ -11,7 +11,8 @@ interface ProjectActionOptions {
 }
 
 export function useProjects() {
-    const { projects, archivedProjects, refreshData, updateProjectArchiveState } = useAppState();
+    const { projects, archivedProjects, updateProjectArchiveState } = useProjectState();
+    const { refreshData } = useAppStatus();
     const { showToast } = useToast();
 
     // Create a project and return its saved database record.
