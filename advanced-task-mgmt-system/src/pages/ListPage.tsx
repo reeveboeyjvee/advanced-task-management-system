@@ -973,6 +973,7 @@ export default function ListPage() {
                     and the filter dropdowns live in FilterBar below the header. */}
                 <div className="task-list-controls">
                     <select
+                        className="filter-select"
                         aria-label="Sort tasks by"
                         value={sortField}
                         onChange={(e) => handleSort(e.target.value as TaskSortField)}

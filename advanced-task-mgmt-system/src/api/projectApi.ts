@@ -77,6 +77,14 @@ export async function updateProject(projectId: string, updates: UpdateProjectInp
     // Identify the changed fields.
     const changes = getProjectChanges(previousProject, updates);
 
+    // Preserve the project's original name for its activity history.
+    if (changes) {
+        changes.entity_name = {
+            old: previousProject.name,
+            new: previousProject.name
+        };
+    }
+
     const { data, error } = await supabase
         .from('projects')
         .update(updates)
@@ -94,7 +102,13 @@ export async function updateProject(projectId: string, updates: UpdateProjectInp
             entity: 'project',
             entityId: projectId,
             action: 'updated',
-            changes
+            changes: {
+                ...changes,
+                entity_name: {
+                    old: previousProject.name,
+                    new: updatedProject.name
+                }
+            }
         });
     }
 

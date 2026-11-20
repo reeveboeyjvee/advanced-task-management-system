@@ -46,6 +46,20 @@ export async function getTeams(): Promise<Team[]> {
     return (data ?? []) as Team[];
 }
 
+// Retrieve specific teams, including soft-deleted records, for activity history.
+export async function getTeamsByIds(teamIds: string[]): Promise<Team[]> {
+    if (teamIds.length === 0) return [];
+
+    const { data, error } = await supabase
+        .from('teams')
+        .select('*')
+        .in('id', teamIds);
+
+    if (error) throw error;
+
+    return (data ?? []) as Team[];
+}
+
 // Create a new team and record the activity.
 export async function createTeam(team: CreateTeamInput): Promise<Team> {
     const { data, error } = await supabase
@@ -88,13 +102,27 @@ export async function updateTeam(teamId: string, updates: UpdateTeamInput): Prom
     const updatedTeam = data as Team;
     const changes = getTeamChanges(previousTeam, updatedTeam);
 
+    // Preserve the team's original name for its activity history.
+    if (changes) {
+        changes.entity_name = {
+            old: previousTeam.name,
+            new: previousTeam.name
+        };
+    }
+
     // Record the update only when something actually changed.
     if (changes) {
         await addAuditLog({
             entity: 'team',
             entityId: teamId,
             action: 'updated',
-            changes
+            changes: {
+                ...changes,
+                entity_name: {
+                    old: previousTeam.name,
+                    new: updatedTeam.name
+                }
+            }
         });
     }
 

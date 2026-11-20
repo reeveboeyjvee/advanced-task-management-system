@@ -82,7 +82,13 @@ export async function updateTag(tagId: string, updates: UpdateTagInput): Promise
             entity: 'tag',
             entityId: tagId,
             action: 'updated',
-            changes
+            changes: {
+                ...changes,
+                entity_name: {
+                    old: previousTag.name,
+                    new: updatedTag.name
+                }
+            }
         });
     }
 

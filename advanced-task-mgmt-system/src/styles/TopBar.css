@@ -181,7 +181,18 @@
 .theme-toggle button:hover,
 .user-menu .profile-button:hover {
     background-color: var(--hover-bg);
-    border-color: var(--sidebar-active-text);
+    border-color: var(--accent);
+}
+
+/* Keyboard accessibility */
+.topbar-create-task:focus-visible,
+.topbar-import-export:focus-visible,
+.notification-bell:focus-visible,
+.theme-toggle button:focus-visible,
+.user-menu .profile-button:focus-visible,
+.dropdown-item:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
 }
 
 /* User dropdown menu */

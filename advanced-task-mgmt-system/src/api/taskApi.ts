@@ -75,6 +75,45 @@ export async function getTasks(): Promise<Task[]> {
     return (data ?? []) as Task[]; // Return an empty array when no tasks are found.
 }
 
+// Retrieve specific tasks and their parent tasks for activity history.
+export async function getTasksByIds(taskIds: string[]): Promise<Task[]> {
+    if (taskIds.length === 0) return [];
+
+    const allTasks: Task[] = [];
+    const retrievedIds = new Set<string>();
+    let pendingIds = [...new Set(taskIds)];
+
+    // Continue retrieving parent tasks until the hierarchy is complete.
+    while (pendingIds.length > 0) {
+        const { data, error } = await supabase
+            .from('tasks')
+            .select('*')
+            .in('id', pendingIds);
+
+        if (error) throw error;
+
+        const retrievedTasks = (data ?? []) as Task[];
+
+        for (const task of retrievedTasks) {
+            if (!retrievedIds.has(task.id)) {
+                allTasks.push(task);
+                retrievedIds.add(task.id);
+            }
+        }
+
+        // Retrieve the parent tasks that have not already been loaded.
+        pendingIds = [
+            ...new Set(
+                retrievedTasks
+                    .map((task) => task.parent_task_id)
+                    .filter((id): id is string => Boolean(id) && !retrievedIds.has(id))
+            )
+        ];
+    }
+
+    return allTasks;
+}
+
 // Check whether a task has already generated its next occurrence.
 export async function getRecurringOccurrence(sourceTaskId: string): Promise<Task | null> {
     const { data, error } = await supabase
@@ -289,6 +328,14 @@ export async function updateTask(taskId: string, updates: UpdateTaskInput): Prom
 
     const changes = getTaskChanges(previousTask, effectiveUpdates);
 
+    // Preserve the task's original title for its activity history.
+    if (changes) {
+        changes.entity_name = {
+            old: previousTask.title,
+            new: previousTask.title
+        };
+    }
+
     // Update the task and all its descendants when assignments change.
     if (assignmentChanged) {
         const { error: assignmentError } = await supabase.rpc(
@@ -346,7 +393,13 @@ export async function updateTask(taskId: string, updates: UpdateTaskInput): Prom
             entity: 'task',
             entityId: taskId,
             action: 'updated',
-            changes
+            changes: {
+                ...changes,
+                entity_name: {
+                    old: previousTask.title,
+                    new: updatedTask.title
+                }
+            }
         });
     }
 

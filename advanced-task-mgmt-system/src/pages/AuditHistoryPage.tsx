@@ -2,7 +2,12 @@ import { useEffect, useState } from 'react';
 import { getAllAuditLogs } from '../api/auditApi';
 import type { Audit } from '../types/audit';
 import type { UserListItem } from '../types/user';
-import { usePeopleState } from '../state/StateContext';
+import type { Project } from '../types/project';
+import { usePeopleState, useProjectState } from '../state/StateContext';
+import { getTasksByIds } from '../api/taskApi';
+import type { Task } from '../types/task';
+import { getTeamsByIds } from '../api/teamApi';
+import type { Team } from '../types/team';
 import '../styles/AuditHistory.css';
 
 // Get the first letter of up to two words in a name to create initials.
@@ -79,7 +84,9 @@ function formatAuditDate(value: unknown) {
 }
 
 // Convert an audit record into a readable description.
-function describeLog(log: Audit, users: UserListItem[]) {
+function describeLog(log: Audit, users: UserListItem[], projects: Project[], archivedProjects: Project[],
+    tasks: Task[], teams: Team[]
+) {
 
     // Capitalise the first letter of the entity name.
     // For example, task becomes Task and project becomes Project.
@@ -95,12 +102,29 @@ function describeLog(log: Audit, users: UserListItem[]) {
         // Return the entity name and filename as a readable description.
         return `${entity} was created:\n${String(fileName)}`;
     }
-
-    // Display task creation with its title.
+        
+    // Display task creation with its title and parent hierarchy.
     if (log.entity === 'task' && log.action === 'created') {
+        const createdTask = tasks.find((task) => task.id === log.entity_id);
 
-        // Get the new task title or use Untitled task if it is missing.
-        return `${entity} was created: ${String(log.changes?.title?.new ?? 'Untitled task')}`;
+        const title = String(log.changes?.title?.new ?? createdTask?.title ?? 'Untitled task');
+
+        // Retrieve the parent task when this is a subtask or checklist item.
+        const parentTask = tasks.find((task) => task.id === createdTask?.parent_task_id);
+
+        // Display a Level 3 checklist item and its complete hierarchy.
+        if (parentTask?.parent_task_id) {
+            const mainTask = tasks.find((task) => task.id === parentTask.parent_task_id);
+            return `Task was created: ${title} (checklist in subtask "${parentTask.title}" in task "${mainTask?.title ?? 'Unknown task'}")`;
+        }
+
+        // Display a Level 2 subtask and its parent task.
+        if (parentTask) {
+            return `Task was created: ${title} (subtask in task "${parentTask.title}")`;
+        }
+
+        // Display a normal task without a parent.
+        return `${entity} was created: ${title}`;
     }
 
     // Display the original and duplicated task titles.
@@ -131,66 +155,113 @@ function describeLog(log: Audit, users: UserListItem[]) {
         return `${entity} was ${log.action}: ${String(title ?? 'Untitled task')}`;
     }
 
-    // Display task updates using readable field names.
-    if (log.entity === 'task' && log.action === 'updated') {
-
-        // Convert database field names into labels that are easier to understand.
-        const fieldLabels: Record<string, string> = {
-            status: 'Status',
-            priority: 'Priority',
-            assignee_id: 'Assignee',
-            title: 'Name',
-            description: 'Description',
-            due_date: 'Due Date',
-            start_date: 'Start Date'
+    // Display updates using readable field names and the affected entity's name.
+    if (log.action === 'updated' &&
+        !log.changes?.member &&
+        !log.changes?.members_added &&
+        !log.changes?.members_removed
+    ) {
+        // Define readable field labels for each entity type.
+        const fieldLabelsByEntity: Record<string, Record<string, string>> = {
+            task: {
+                status: 'Status',
+                priority: 'Priority',
+                assignee_id: 'Assignee',
+                title: 'Name',
+                description: 'Description',
+                due_date: 'Due Date',
+                start_date: 'Start Date'
+            },
+            project: {
+                name: 'Name',
+                description: 'Description',
+                color: 'Color',
+                start_date: 'Start Date',
+                end_date: 'End Date'
+            },
+            tag: {
+                name: 'Name',
+                color: 'Color'
+            },
+            team: {
+                name: 'Name',
+                description: 'Description'
+            }
         };
 
-        // Get all changed fields, remove fields without a display label,
-        // and create a readable description for each remaining change.
-        const descriptions = Object.entries(log.changes ?? {})
-            .filter(([field]) => fieldLabels[field])
-            .map(([field, change]) => {
+        // Get the entity's original name from its audit record.
+        const entityNames: Record<string, string> = {
+            task: String(
+                log.changes?.entity_name?.old ??
+                log.changes?.title?.old ??
+                log.changes?.title?.new ??
+                tasks.find((task) => task.id === log.entity_id)?.title ??
+                'Untitled task'
+            ),
+            project: String(
+                log.changes?.entity_name?.old ??
+                log.changes?.name?.old ??
+                log.changes?.name?.new ??
+                [...projects, ...archivedProjects].find(
+                    (project) => project.id === log.entity_id
+                )?.name ??
+                'Unnamed project'
+            ),
+            tag: String(
+                log.changes?.entity_name?.old ??
+                log.changes?.name?.old ??
+                log.changes?.name?.new ??
+                'Unnamed tag'
+            ),
+            team: String(
+                log.changes?.entity_name?.old ??
+                log.changes?.name?.old ??
+                log.changes?.name?.new ??
+                teams.find((team) => team.id === log.entity_id)?.name ??
+                'Unnamed team'
+            )
+        };
 
-                // Store the previous and updated values of the field.
-                let oldValue = change.old;
-                let newValue = change.new;
+        const fieldLabels = fieldLabelsByEntity[log.entity];
+        const name = entityNames[log.entity];
 
-                // Display the assignee's name instead of their database ID.
-                if (field === 'assignee_id') {
+        if (fieldLabels && name) {
+            // Find recognised changed fields and create their descriptions.
+            const descriptions = Object.entries(log.changes ?? {})
+                .filter(([field]) => fieldLabels[field])
+                .map(([field, change]) => {
+                    let oldValue = change.old;
+                    let newValue = change.new;
 
-                    // Convert an assignee ID into the corresponding user's name.
-                    const formatAssignee = (value: unknown) => {
+                    // Display the assignee's name instead of their database ID.
+                    if (field === 'assignee_id') {
+                        const formatAssignee = (value: unknown) => {
+                            if (!value) return 'Unassigned';
 
-                        // Display Unassigned if no user is assigned.
-                        if (!value) {
-                            return 'Unassigned';
-                        }
+                            const assignedUser = users.find(
+                                (user) => user.id === String(value)
+                            );
 
-                        // Find the user whose ID matches the assignee ID.
-                        const assignedUser = users.find((user) => user.id === String(value));
+                            return assignedUser?.name ?? 'Unknown user';
+                        };
 
-                        // Return the user's name or Unknown user if no match is found.
-                        return assignedUser?.name ?? 'Unknown user';
-                    };
+                        oldValue = formatAssignee(oldValue);
+                        newValue = formatAssignee(newValue);
+                    }
 
-                    // Convert both the previous and updated assignee IDs into names.
-                    oldValue = formatAssignee(oldValue);
-                    newValue = formatAssignee(newValue);
-                }
+                    // Format task and project dates consistently.
+                    if (field === 'start_date' || field === 'due_date' || field === 'end_date') {
+                        oldValue = formatAuditDate(oldValue);
+                        newValue = formatAuditDate(newValue);
+                    }
 
-                // Format task start and due dates consistently.
-                if (field === 'start_date' || field === 'due_date') {
-                    oldValue = formatAuditDate(oldValue);
-                    newValue = formatAuditDate(newValue);
-                }
+                    return `${fieldLabels[field]}: ${String(oldValue ?? 'None')} → ${String(newValue ?? 'None')}`;
+                });
 
-                // Display the field label together with its previous and updated values.
-                return `${fieldLabels[field]}: ${String(oldValue ?? 'None')} → ${String(newValue ?? 'None')}`;
-            });
-
-        // Only return the update description if there are recognised field changes.
-        if (descriptions.length > 0) {
-            return `${entity} was updated:\n${descriptions.join('\n')}`;
+            // Return the entity name and its recognised field changes.
+            if (descriptions.length > 0) {
+                return `${entity} "${name}" was updated:\n${descriptions.join('\n')}`;
+            }
         }
     }
 
@@ -209,125 +280,6 @@ function describeLog(log: Audit, users: UserListItem[]) {
 
         // Return the project action and its name.
         return `${entity} was ${log.action}: ${String(name ?? 'Unnamed project')}`;
-    }
-
-    // Display project updates using readable field names.
-    if (log.entity === 'project' && log.action === 'updated') {
-
-        // Convert database field names into readable labels.
-        const fieldLabels: Record<string, string> = {
-            name: 'Name',
-            description: 'Description',
-            color: 'Color',
-            start_date: 'Start Date',
-            end_date: 'End Date'
-        };
-
-        // Find recognised changed fields and create their descriptions.
-        const descriptions = Object.entries(log.changes ?? {})
-            .filter(([field]) => fieldLabels[field])
-            .map(([field, change]) => {
-
-                // Store the previous and updated values.
-                let oldValue = change.old;
-                let newValue = change.new;
-
-                // Format project dates consistently.
-                if (field === 'start_date' || field === 'end_date') {
-                    oldValue = formatAuditDate(oldValue);
-                    newValue = formatAuditDate(newValue);
-                }
-
-                // Display the field label and its previous and updated values.
-                return `${fieldLabels[field]}: ${String(oldValue ?? 'None')} → ${String(newValue ?? 'None')}`;
-            });
-
-        // Return the description if there are recognised changes.
-        if (descriptions.length > 0) {
-            return `${entity} was updated:\n${descriptions.join('\n')}`;
-        }
-    }
-
-    // Display tag creation and deletion with its name.
-    if (log.entity === 'tag' && (log.action === 'created' || log.action === 'deleted')) {
-
-        // Use the new tag name when created and the old name when deleted.
-        const name = log.action === 'created' ? log.changes?.name?.new : log.changes?.name?.old;
-
-        // Return the tag action and its name.
-        return `${entity} was ${log.action}: ${String(name ?? 'Unnamed tag')}`;
-    }
-
-    // Display tag updates using readable field names.
-    if (log.entity === 'tag' && log.action === 'updated') {
-
-        // Convert database field names into readable labels.
-        const fieldLabels: Record<string, string> = {
-            name: 'Name',
-            color: 'Color'
-        };
-
-        // Find recognised changed fields and create their descriptions.
-        const descriptions = Object.entries(log.changes ?? {})
-            .filter(([field]) => fieldLabels[field])
-            .map(([field, change]) => {
-
-                // Display the field label and its previous and updated values.
-                return `${fieldLabels[field]}: ${String(change.old ?? 'None')} → ${String(change.new ?? 'None')}`;
-            });
-
-        // Return the description if there are recognised changes.
-        if (descriptions.length > 0) {
-            return `${entity} was updated:\n${descriptions.join('\n')}`;
-        }
-    }
-
-    // Display team creation and deletion with the team name and member count.
-    if (log.entity === 'team' && (log.action === 'created' || log.action === 'deleted')) {
-
-        // Use the new team name when created and the old name when deleted.
-        const name = log.action === 'created' ? log.changes?.name?.new : log.changes?.name?.old;
-
-        // Handle team creation separately.
-        if (log.action === 'created') {
-
-            // Get the number of members recorded when the team was created.
-            const memberCount = log.changes?.member_count?.new ?? 0;
-
-            // Display the team name and member count.
-            return `${entity} was created: "${String(name ?? 'Unnamed team')}" with ${String(memberCount)} members`;
-        }
-
-        // Get the member count recorded before the team was deleted.
-        const memberCount = log.changes?.member_count?.old ?? 0;
-
-        // Explain that the team was deleted but its members' accounts were kept.
-        return `${entity} was deleted: "${String(name ?? 'Unnamed team')}" (${String(memberCount)} members kept)`;
-    }
-
-    // Display team updates using readable field names.
-    // Skip this section for membership changes because they have separate descriptions.
-    if (log.entity === 'team' && log.action === 'updated' && !log.changes?.member) {
-
-        // Convert database field names into readable labels.
-        const fieldLabels: Record<string, string> = {
-            name: 'Name',
-            description: 'Description'
-        };
-
-        // Find recognised changed fields and create their descriptions.
-        const descriptions = Object.entries(log.changes ?? {})
-            .filter(([field]) => fieldLabels[field])
-            .map(([field, change]) => {
-
-                // Display the field label and its previous and updated values.
-                return `${fieldLabels[field]}: ${String(change.old ?? 'None')} → ${String(change.new ?? 'None')}`;
-            });
-
-        // Return the description if there are recognised changes.
-        if (descriptions.length > 0) {
-            return `${entity} was updated:\n${descriptions.join('\n')}`;
-        }
     }
 
     // Display multiple added team members together in one audit entry.
@@ -379,9 +331,16 @@ function describeLog(log: Audit, users: UserListItem[]) {
 
 export default function AuditHistoryPage() {
     const { users, avatarColors } = usePeopleState();
+    const { projects, archivedProjects } = useProjectState();
 
     // Store all audit records retrieved from the database.
     const [logs, setLogs] = useState<Audit[]>([]);
+
+    // Store task records used to retrieve names for activity history.
+    const [tasks, setTasks] = useState<Task[]>([]);
+
+    // Store team records used to retrieve names for activity history.
+    const [teams, setTeams] = useState<Team[]>([]);
 
     // Track whether the audit history data is still being loaded.
     const [isLoading, setIsLoading] = useState(true);
@@ -451,9 +410,27 @@ export default function AuditHistoryPage() {
                 // Retrieve audit records and user information at the same time.
                 const auditData = await getAllAuditLogs();
 
+                // Retrieve task records referenced by the audit history.
+                const taskIds = [...new Set(
+                    auditData.filter((log) => log.entity === 'task').map((log) => log.entity_id)
+                )];
+
+                const taskData = await getTasksByIds(taskIds);
+
+                // Retrieve team records referenced by the audit history.
+                const teamIds = [...new Set(
+                    auditData
+                        .filter((log) => log.entity === 'team')
+                        .map((log) => log.entity_id)
+                )];
+
+                const teamData = await getTeamsByIds(teamIds);
+
                 // Only update the state if the page is still active.
                 if (isActive) {
                     setLogs(auditData);
+                    setTasks(taskData);
+                    setTeams(teamData);
                 }
             } catch (error) {
                 // Only update the error state if the page is still active.
@@ -523,7 +500,7 @@ export default function AuditHistoryPage() {
             formatDate(log.changed_at),
 
             // Include the readable audit description.
-            describeLog(log, users),
+            describeLog(log, users, projects, archivedProjects, tasks, teams),
 
             // Convert the changes object into text so its contents can also be searched.
             JSON.stringify(log.changes ?? {})
@@ -708,7 +685,7 @@ export default function AuditHistoryPage() {
 
                                         <td className="audit-history-col-what">
                                             <span style={{ whiteSpace: 'pre-line' }}>
-                                                {describeLog(log, users)}
+                                                {describeLog(log, users, projects, archivedProjects, tasks, teams)}
                                             </span>
                                             {log.changes &&
                                                 !(log.entity === 'task' && (

@@ -10,7 +10,6 @@ import { useToast } from '../state/ToastContext';
 import { useSearchParams, useNavigate } from 'react-router';
 import { getProjectProgress } from '../logic/progressCalculation';
 import { useTeams } from '../hooks/useTeams';
-import AuditHistoryPanel from '../features/projects/AuditHistoryPanel';
 import TagManager from '../features/projects/TagManager';
 
 export default function ProjectPage() {
@@ -27,7 +26,6 @@ export default function ProjectPage() {
 
     const [showForm, setShowForm] = useState(false);
     const [editingProject, setEditingProject] = useState<Project | null>(null);
-    const [activityRefresh, setActivityRefresh] = useState({ projectId: '', key: 0 });
     const showArchived = searchParams.get('view') === 'archived';
     const displayedProjects = showArchived ? archivedProjects : projects;
 
@@ -82,11 +80,6 @@ export default function ProjectPage() {
             showToast(`Unable to save "${projectData.name}". Please try again.`, 'error');
             return null;
         }
-
-        setActivityRefresh((current) => ({
-            projectId: savedProject.id,
-            key: current.key + 1
-        }));
 
         // Keep the saved project selected if section creation needs to be retried.
         if (!editingProject) setEditingProject(savedProject);
@@ -347,18 +340,6 @@ export default function ProjectPage() {
                                         </ul>
                                     )}
                                 </div>
-                                {/* Display activity history for this project */}
-                                <section className="project-activity-history">
-                                    <AuditHistoryPanel
-                                        entity="project"
-                                        entityId={project.id}
-                                        refreshKey={
-                                            activityRefresh.projectId === project.id
-                                                ? activityRefresh.key
-                                                : 0
-                                        }
-                                    />
-                                </section>
                                 <div className="project-card-actions">
                                     {showArchived ? (
                                         <button onClick={() => handleRestore(project)}>
