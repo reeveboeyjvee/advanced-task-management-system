@@ -62,6 +62,16 @@ export default function KanbanBoard() {
     // without waiting for a React state update.
     const dropSlotRef = useRef<DropSlot | null>(null);
 
+    // The scrolling board element, used for edge auto-scroll while dragging.
+    const boardRef = useRef<HTMLDivElement>(null);
+
+    // Current sideways scroll speed (negative = left, positive = right, 0 = stop).
+    const scrollSpeedRef = useRef(0);
+    const scrollFrameRef = useRef<number | null>(null);
+
+    // True while a card is being dragged.
+    const [isDragging, setIsDragging] = useState(false);
+
     // Store the task selected by the user so its details can be opened in the task dialog.
     const [selectedTask, setSelectedTask] = useState<Task | null>(null);
 
@@ -73,6 +83,7 @@ export default function KanbanBoard() {
     const [isLoading, setIsLoading] = useState(true);
     const [tagsError, setTagsError] = useState<string | null>(null);
     const [assignmentsError, setAssignmentsError] = useState<string | null>(null);
+
 
     // Fetch available tags once when the Kanban board is first mounted.
     // This avoids requesting the same tag data again whenever tasks change.
@@ -347,20 +358,75 @@ export default function KanbanBoard() {
         });
     }, [dependenciesByTaskId, taskById]);
 
+    // How close to the edge (px) the pointer must be before the board scrolls,
+    // and the fastest speed (px per frame).
+    const EDGE_SIZE = 80;
+    const MAX_SCROLL_SPEED = 18;
+
+    // Keep scrolling the board every frame while the speed is not 0.
+    const startAutoScroll = useCallback(() => {
+        if (scrollFrameRef.current !== null) return;
+
+        const tick = () => {
+            const board = boardRef.current;
+
+            if (board && scrollSpeedRef.current !== 0) {
+                board.scrollLeft += scrollSpeedRef.current;
+            }
+
+            scrollFrameRef.current = requestAnimationFrame(tick);
+        };
+
+        scrollFrameRef.current = requestAnimationFrame(tick);
+    }, []);
+
+    const stopAutoScroll = useCallback(() => {
+        scrollSpeedRef.current = 0;
+
+        if (scrollFrameRef.current !== null) {
+            cancelAnimationFrame(scrollFrameRef.current);
+            scrollFrameRef.current = null;
+        }
+    }, []);
+
+    // Work out the scroll speed from how close the pointer is to the left or right edge.
+    const updateAutoScroll = useCallback((pointerX: number) => {
+        const board = boardRef.current;
+        if (!board) return;
+
+        const rect = board.getBoundingClientRect();
+        let speed = 0;
+
+        if (pointerX < rect.left + EDGE_SIZE) {
+            // Closer to the edge = faster.
+            const strength = Math.min(1, (rect.left + EDGE_SIZE - pointerX) / EDGE_SIZE);
+            speed = -MAX_SCROLL_SPEED * strength;
+        } else if (pointerX > rect.right - EDGE_SIZE) {
+            const strength = Math.min(1, (pointerX - (rect.right - EDGE_SIZE)) / EDGE_SIZE);
+            speed = MAX_SCROLL_SPEED * strength;
+        }
+
+        scrollSpeedRef.current = speed;
+    }, []);
+
+    // Make sure the scrolling loop stops if the board is removed.
+    useEffect(() => stopAutoScroll, [stopAutoScroll]);
+
     // Clear the previous drop indicator when a drag operation begins.
     const handleDragStart = useCallback(() => {
         updateDropSlot(null);
-    }, [updateDropSlot]);
-
+        setIsDragging(true);
+        startAutoScroll();
+    }, [updateDropSlot, startAutoScroll]);
+    
     // Track the dragged task's position and calculate where it would be placed.
     const handleDragMove = useCallback((event: DragMoveEvent) => {
         const { source, target, position } = event.operation;
 
-        // Make sure the dragged item and target are valid Kanban tasks and columns.
-        // Also check that the target element exists before calculating its drop position.
-        if (
-            !source ||
-            !target ||
+        updateAutoScroll(position.current.x);
+
+        // Make sure the dragged item and target element exist before calculating its drop position.
+        if (!source || !target ||
             typeof source.id !== 'string' ||
             typeof target.id !== 'string' ||
             !TASK_STATUSES.includes(target.id as TaskStatus) ||
@@ -371,19 +437,27 @@ export default function KanbanBoard() {
             return;
         }
 
-        // Calculate the insertion index and vertical position of the drop indicator.
-        const { index, lineTop } = getDropSlot(
+        // Calculate the insertion index and position of the card-shaped placeholder.
+        const { index, placeholderHeight } = getDropSlot(
             target.element,
             source.id,
             position.current.y
         );
 
         // Update the indicator with the target column and calculated insertion position.
-        updateDropSlot({ status: target.id as TaskStatus, index, lineTop });
-    }, [updateDropSlot]);
+        updateDropSlot({
+            status: target.id as TaskStatus,
+            index,
+            draggedTaskId: source.id,
+            placeholderHeight
+        });
+    }, [updateDropSlot, updateAutoScroll]);
 
     // Handle the final task position when the user releases the dragged task.
     const handleDragEnd = useCallback(async (event: DragEndEvent) => {
+        stopAutoScroll();
+        setIsDragging(false);
+
         const slot = dropSlotRef.current;
         updateDropSlot(null);
 
@@ -446,6 +520,7 @@ export default function KanbanBoard() {
             }
         }
     }, [
+        stopAutoScroll,
         updateDropSlot,
         taskById,
         tasksByStatus,
@@ -467,18 +542,36 @@ export default function KanbanBoard() {
                 onDragMove={handleDragMove}
                 onDragEnd={handleDragEnd}
             >
-                <div className="kanban-board">
+                <div 
+                    ref={boardRef}
+                    className={`kanban-board${isDragging ? ' kanban-board-dragging' : ''}`}
+                >
                     {/* Create one Kanban column for each available task status. */}
                     {TASK_STATUSES.map((status) => {
                         // Retrieve the already-grouped and sorted tasks for this column.
                         const statusTasks = tasksByStatus.get(status) ?? [];
 
+                        // Find the dragged task's original position in this column.
+                        const draggedTaskIndex = statusTasks.findIndex(
+                            (task) => task.id === dropSlot?.draggedTaskId
+                        );
+
+                        // Adjust the placeholder index when the dragged task is still in this column.
+                        const placeholderIndex =
+                            dropSlot?.status === status
+                                ? dropSlot.index +
+                                (draggedTaskIndex !== -1 && draggedTaskIndex <= dropSlot.index ? 1 : 0)
+                                : null;
+
                         return (
                             <KanbanColumn
                                 status={status}
                                 key={status}
-                                // Display the drop indicator only in the column currently being targeted.
-                                dropLineTop={dropSlot?.status === status ? dropSlot.lineTop : null}
+                                // Display the drop placeholder only in the column currently being targeted.
+                                dropPlaceholderIndex={placeholderIndex}
+                                dropPlaceholderHeight={
+                                    dropSlot?.status === status ? dropSlot.placeholderHeight : undefined
+                                }
                             >
                                 {/* Render the task cards belonging to the current status. */}
                                 {statusTasks.map((task) => {

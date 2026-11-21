@@ -11,11 +11,17 @@ export function useSections() {
     // Create a section and refresh the shared data
     async function addSection(
         section: CreateSectionInput,
-        options: { notify?: boolean } = {}
+        options: { 
+            notify?: boolean; 
+            recordAudit?: boolean;
+            refresh?: boolean;
+        } = {}
     ): Promise<boolean> {
         try {
-            await createSection(section);
-            await refreshData();
+            await createSection(section, {
+                recordAudit: options?.recordAudit
+            });
+            if (options.refresh !== false) await refreshData();
             if (options.notify !== false) showToast('Section created successfully.', 'success');
             return true;
         } catch (error) {

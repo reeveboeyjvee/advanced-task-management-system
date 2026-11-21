@@ -2955,14 +2955,14 @@ body,
     min-width: 0;
     padding: 0 38px 0 16px;
     background-image:
-        linear-gradient(45deg, transparent 50%, var(--text-secondary) 50%),
-        linear-gradient(135deg, var(--text-secondary) 50%, transparent 50%);
+        linear-gradient(to bottom left, var(--text-secondary) 50%, transparent 50%),
+        linear-gradient(to bottom right, var(--text-secondary) 50%, transparent 50%);
     background-position:
-        calc(100% - 19px) 19px,
-        calc(100% - 14px) 19px;
+        calc(100% - 19px) 50%,
+        calc(100% - 14px) 50%;
     background-size:
-        5px 5px,
-        5px 5px;
+        5px 6px,
+        5px 6px;
     background-repeat: no-repeat;
 }
 
@@ -2996,6 +2996,103 @@ body,
     cursor: not-allowed;
 }
 
+/* Same colours for every option in every filter dropdown list. */
+.filter-select option {
+    background-color: var(--surface-bg);
+    color: var(--text-primary);
+}
+
+/* Disabled items (e.g. "Tags unavailable") stay readable but muted. */
+.filter-select option:disabled {
+    color: var(--text-secondary);
+}
+
+/* Dropdown list: opens directly under the select (flips above if there is
+   no room), has a limited height and scrolls inside itself.
+   Chrome / Edge only. Other browsers keep their normal list. */
+@supports (appearance: base-select) {
+    .filter-select,
+    .filter-select::picker(select) {
+        appearance: base-select;
+    }
+
+    /* Keep the closed select exactly 44px tall with the text centred. */
+    .filter-select {
+        display: flex;
+        align-items: center;
+        box-sizing: border-box;
+        height: 44px;
+        min-height: 44px;
+        padding: 0 14px 0 16px;
+        line-height: 1.2;
+        text-align: left;
+        background-image: none;
+    }
+
+    .task-list-controls select.filter-select {
+        padding: 0 14px 0 16px;
+    }
+
+    /* Keep your own arrow drawn by the gradients above. */
+    .filter-select::picker-icon {
+        content: '▼';
+        margin-inline-start: auto;
+        padding-left: 10px;
+        color: var(--text-secondary);
+        font-size: 11px;
+        line-height: 1;
+    }
+
+    .filter-select:open::picker-icon {
+        content: '▲';
+    }
+
+    /* Arrow points up while the list is open. */
+    .filter-select:open {
+        border-color: var(--accent);
+    }
+
+    .filter-select::picker(select) {
+        /* Always open directly under the select, never flip above it. */
+        position-area: block-end span-inline-end;
+        position-try-fallbacks: none;
+        position-try-order: normal;
+        margin-top: 4px;
+        padding: 0;
+        max-height: min(260px, 40vh);   /* shorter, so it fits below the filters */
+        background-color: var(--surface-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 4px;
+        scrollbar-width: thin;
+        scrollbar-color: var(--border-color) transparent;
+    }
+
+    .filter-select option {
+        padding: 8px 12px;
+        font-size: 15px;
+        cursor: pointer;
+    }
+
+    /* Light-blue highlight, like your second screenshot. */
+    .filter-select option:hover,
+    .filter-select option:focus-visible,
+    .filter-select option:checked {
+        background-color: #a8c7fa;
+        color: #1f1f1f;
+    }
+
+    .filter-select option:disabled {
+        background-color: var(--surface-bg);
+        color: var(--text-secondary);
+        cursor: not-allowed;
+    }
+
+    /* Hide the tick mark that this mode adds. */
+    .filter-select option::checkmark {
+        display: none;
+    }
+}
+
 @media (max-width: 900px) {
     .filter-bar {
         display: grid;
@@ -3020,8 +3117,8 @@ body,
         padding-right: 28px;
         padding-left: 10px;
         background-position:
-            calc(100% - 15px) 19px,
-            calc(100% - 10px) 19px;
+            calc(100% - 15px) 50%,
+            calc(100% - 10px) 50%;
     }
 }
 
@@ -3383,8 +3480,9 @@ video {
     }
 
     .filter-select {
-        min-width: 170px; 
-        max-width: 220px;
+        width: 200px;
+        min-width: 200px; 
+        max-width: 200px;
         text-overflow: ellipsis;
         white-space: nowrap;
     }
@@ -3520,5 +3618,65 @@ video {
     .filter-date-input,
     .task-list-table td button {
         min-height: 44px;
+    }
+}
+
+/* ==============================
+   PRIORITY / STATUS SELECTS IN THE TASK TABLE
+   Same look as .filter-select, sized to fit the text with a small gap
+   before the arrow.
+================================ */
+.task-list-table td select.filter-select {
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    height: 38px;
+    min-height: 38px;
+    padding: 0 28px 0 12px;
+    border-radius: 10px;
+    font-size: 14px;
+    background-position:
+        calc(100% - 14px) 50%,
+        calc(100% - 9px) 50%;
+}
+
+/* Chrome / Edge: the select shrinks to its selected text, the ▼ / ▲ sits 8px after it,
+   and the open list is at least as wide as the select but can grow for longer options. */
+@supports (appearance: base-select) {
+    .task-list-table td select.filter-select {
+        field-sizing: content;
+        width: fit-content;
+        padding: 0 12px;
+    }
+
+    .task-list-table td select.filter-select::picker-icon {
+        margin-inline-start: 8px;
+        padding-left: 0;
+    }
+
+    .task-list-table td select.filter-select::picker(select) {
+        min-width: anchor-size(width);
+        width: max-content;
+        max-width: 90vw;
+    }
+
+    .task-list-table td select.filter-select option {
+        padding: 8px 12px;
+        font-size: 14px;
+    }
+}
+
+/* Easier to tap on touch screens. */
+@media (pointer: coarse) {
+    .task-list-table td select.filter-select {
+        height: 44px;
+        min-height: 44px;
+    }
+}
+
+/* 16px text stops iPhones zooming in when a select is tapped. */
+@media (max-width: 640px) {
+    .task-list-table td select.filter-select {
+        font-size: 16px;
     }
 }

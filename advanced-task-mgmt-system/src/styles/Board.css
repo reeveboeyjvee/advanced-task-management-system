@@ -1,7 +1,6 @@
 /* ========================================
    1. Kanban Board Layout
 ======================================== */
-
 /* The page title (h1) is styled once in App.css (.page-area h1) so Board,
    Dashboard and Tasks all share the same size and position.
    The board therefore starts right below it with no extra top padding. */
@@ -11,7 +10,7 @@
     gap: 16px;
     width: 100%;
     overflow-x: auto;
-    padding: 0 4px 16px;
+    padding: 0 0 16px;
     align-items: start;
 }
 
@@ -20,18 +19,57 @@
     flex-direction: column;
     gap: 12px;
     min-width: 0;
+    height: min(70vh, 760px);
+    min-height: 200px;
     padding: 14px;
     background-color: var(--app-bg);
     border: 1px solid var(--border-color);
     border-radius: 12px;
-    min-height: 200px;
+    position: relative;
 }
 
 .kanban-column h2 {
+    flex-shrink: 0;
     margin: 0 0 4px;
     color: var(--text-primary);
     font-size: 15px;
     font-weight: 600;
+}
+
+/* Allow each Kanban column to scroll through its own task cards. */
+.kanban-column-content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    gap: 12px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-color) transparent;
+    /* Room for the hover lift, shadow and focus outline so they aren't clipped. */
+    padding: 6px;
+    margin: -6px;
+}
+
+/* Style the scrollbar in browsers that support WebKit scrollbar styling. */
+.kanban-column-content::-webkit-scrollbar {
+    width: 6px;
+}
+
+.kanban-column-content::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.kanban-column-content::-webkit-scrollbar-thumb {
+    background-color: var(--border-color);
+    border-radius: 10px;
+}
+
+.kanban-column-content::-webkit-scrollbar-thumb:hover {
+    background-color: var(--text-secondary);
 }
 
 /* Highlight the column currently receiving a dragged task. */
@@ -43,7 +81,6 @@
 /* ========================================
    2. Task Card
 ======================================== */
-
 .kanban-task-card {
     display: flex;
     flex-direction: column;
@@ -91,7 +128,6 @@
 /* ========================================
    3. Project Information
 ======================================== */
-
 .kanban-task-project {
     display: flex;
     align-items: center;
@@ -117,7 +153,6 @@
 /* ========================================
    4. Task Tags
 ======================================== */
-
 .kanban-task-tags {
     display: flex;
     flex-wrap: wrap;
@@ -139,7 +174,6 @@
 /* ========================================
    5. Subtask Progress
 ======================================== */
-
 .kanban-task-progress {
     display: flex;
     align-items: center;
@@ -166,7 +200,6 @@
 /* ========================================
    6. Priority, Due Date and Assignee
 ======================================== */
-
 .kanban-task-details {
     display: flex;
     align-items: center;
@@ -236,7 +269,6 @@
 /* ========================================
    7. Task Dependencies
 ======================================== */
-
 .kanban-task-dependency {
     display: flex;
     align-items: flex-start;
@@ -253,7 +285,6 @@
 /* ========================================
    8. Loading and Error Messages
 ======================================== */
-
 .kanban-loading,
 .kanban-error {
     margin: 12px 4px;
@@ -271,7 +302,6 @@
 /* ========================================
    9. Tablet Layout
 ======================================== */
-
 @media (max-width: 1100px) {
     .kanban-board {
         grid-template-columns: repeat(5, minmax(250px, 1fr));
@@ -286,12 +316,11 @@
 /* ========================================
    10. Mobile Layout
 ======================================== */
-
 @media (max-width: 600px) {
     .kanban-board {
         grid-template-columns: repeat(5, minmax(82vw, 1fr));
         gap: 12px;
-        padding: 0 2px 14px;
+        padding: 0 0 14px;
     }
 
     .kanban-column {
@@ -316,7 +345,6 @@
 /* ========================================
    11. Reduced Motion Accessibility
 ======================================== */
-
 @media (prefers-reduced-motion: reduce) {
     .kanban-task-card,
     .kanban-progress-fill {
@@ -331,7 +359,6 @@
 /* ========================================
    12. Task Card Drag Handle
 ======================================== */
-
 /* Keep the task card and its drag handle together. */
 .kanban-task-wrapper {
     position: relative;
@@ -382,7 +409,6 @@
    Tablet  : columns keep a readable width and the board scrolls sideways.
    Mobile  : each column is almost full width; swiping snaps to a column.
 ======================================== */
-
 @media (max-width: 1100px) {
     .kanban-board {
         scroll-snap-type: x proximity;
@@ -413,40 +439,90 @@
 }
 
 /* ========================================
-   14. Drop Position Indicator
-   A thin line shows where the dragged card will land (top, between two cards
-   or bottom) in whichever of the five columns the card is over.
-   The cards never move when the line appears, because the line is positioned absolutely.
+   14. Drop Position Placeholder
+   A card-shaped placeholder shows where the dragged card will land (top,
+   between two cards or bottom) in whichever of the five columns the card is over.
+   The placeholder is positioned absolutely, so existing cards never move.
 ======================================== */
-
-/* The line is positioned inside the column it belongs to. */
-.kanban-column {
+/* Kanban drop placeholder */
+.kanban-drop-placeholder {
     position: relative;
-}
-
-.kanban-drop-line {
-    position: absolute;
-    left: 14px;
-    right: 14px;
-    z-index: 2;
-    height: 3px;
-    border-radius: 999px;
-    background-color: var(--accent);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+    flex: 0 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+    border: 2px dashed var(--accent);
+    border-radius: 10px;
+    background-color: color-mix(in srgb, var(--accent) 10%, transparent);
     pointer-events: none;
-    transition: top 0.12s ease;
 }
 
-/* Columns use 12px padding on tablet and mobile, so the line follows. */
-@media (max-width: 1100px) {
-    .kanban-drop-line {
-        left: 12px;
-        right: 12px;
-    }
-}
 
+/* Respect reduced-motion preferences when updating the placeholder position. */
 @media (prefers-reduced-motion: reduce) {
-    .kanban-drop-line {
+    .kanban-drop-placeholder {
         transition: none;
     }
+}
+
+/* ========================================
+   15. Touch Dragging and Edge Auto-Scroll
+======================================== */
+/* Stop the browser from scrolling the page when the handle is touched,
+   so the drag starts instead. */
+.kanban-task-drag-handle {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* Scroll snapping fights with auto-scroll, so turn it off while dragging. */
+.kanban-board.kanban-board-dragging {
+    scroll-snap-type: none;
+}
+
+/* ========================================
+   16. Board Page Heading (matches Dashboard)
+======================================== */
+.board-page {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(16px, 2vw, 24px);
+    min-width: 0;
+}
+
+.board-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* Same title spacing as .dashboard-page-title */
+.board-heading .board-page-title {
+    margin: 0;
+    line-height: 1.1;
+}
+
+/* Same caption style as .dashboard-heading p */
+.board-heading > p {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 16px;
+}
+
+/* Tips list: smaller, muted, with neat bullets */
+.board-tips {
+    margin: 4px 0 0;
+    padding-left: 20px;
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.6;
+    list-style: disc;
+}
+
+.board-tips li::marker {
+    color: var(--accent);
+}
+
+.board-tips li + li {
+    margin-top: 2px;
 }

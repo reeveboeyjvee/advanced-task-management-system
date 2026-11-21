@@ -12,6 +12,9 @@ interface TaskTableProps {
     isArchivedView: boolean;
     showProjectColumn: boolean;
 
+    // User
+    currentUserId: string | null;
+
     // Selection
     selectedTaskIds: Set<string>;
     onToggleSelect: (taskId: string) => void;
@@ -47,6 +50,7 @@ function TaskTable({
     tasks,
     isArchivedView,
     showProjectColumn,
+    currentUserId,
     selectedTaskIds,
     onToggleSelect,
     projectNames,
@@ -150,6 +154,7 @@ function TaskTable({
                                 {/* Controlled inputs reflect shared state. Successful saves
                                     dispatch updated records, which changes these values. */}
                                 <select
+                                    className="filter-select"
                                     id={`task-priority-${task.id}`}
                                     name={`task-priority-${task.id}`}
                                     aria-label={`Priority for ${task.title}`}
@@ -168,6 +173,7 @@ function TaskTable({
                             </td>
                             <td>
                                 <select
+                                    className="filter-select"
                                     id={`task-status-${task.id}`}
                                     name={`task-status-${task.id}`}
                                     aria-label={`Status for ${task.title}`}
@@ -213,20 +219,25 @@ function TaskTable({
                                         <button type="button" onClick={() => onArchive(task)}>
                                             Archive
                                         </button>
-                                        <button
-                                            type="button"
-                                            className="task-delete-trigger"
-                                            aria-expanded={pendingDeleteTaskId === task.id}
-                                            aria-controls={`delete-menu-${task.id}`}
-                                            onClick={(e) => onDeleteClick(task, e.currentTarget)}
-                                        >
-                                            Delete
-                                        </button>
+                                        {(
+                                            task.project_id !== null ||
+                                            task.created_by === currentUserId ||
+                                            task.assignee_id === currentUserId) && (
+                                            <button
+                                                type="button"
+                                                className="task-delete-trigger"
+                                                aria-expanded={pendingDeleteTaskId === task.id}
+                                                aria-controls={`delete-menu-${task.id}`}
+                                                onClick={(e) => onDeleteClick(task, e.currentTarget)}
+                                            >
+                                                Delete
+                                            </button>
+                                        )}
                                     </div>
                                 )}
                             </td>
                         </tr>
-                    );
+                    )
                 })}
             </tbody>
         </table>

@@ -18,15 +18,12 @@ export async function getNotifications(userId: string): Promise<Notification[]> 
 }
 
 // Mark one notification as read.
-export async function markNotificationAsRead(
-    notificationId: string,
-    userId: string
-): Promise<Notification> {
+export async function markNotificationAsRead(notificationId: string, userId: string): Promise<Notification> {
     const { data, error } = await supabase
         .from('notifications')
         .update({
             is_read: true,
-            read_at: new Date().toISOString(),
+            read_at: new Date().toISOString()
         })
         .eq('id', notificationId)
         .eq('user_id', userId)
@@ -47,7 +44,7 @@ export async function markAllNotificationsAsRead(userId: string): Promise<Notifi
         .from('notifications')
         .update({
             is_read: true,
-            read_at: new Date().toISOString(),
+            read_at: new Date().toISOString()
         })
         .eq('user_id', userId)
         .eq('is_read', false)

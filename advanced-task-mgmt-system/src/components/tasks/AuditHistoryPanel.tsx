@@ -14,10 +14,16 @@ interface AuditHistoryPanelProps {
     refreshKey?: number;
 }
 
+// Capitalise the first letter, for example "updated" becomes "Updated".
+function capitalize(value: string) {
+    return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
 // Convert database field names into readable labels.
-function getFieldLabel(field: string) {
+function getFieldLabel(field: string, entity: Audit['entity']) {
     const fieldLabels: Record<string, string> = {
-        title: 'Title',
+        // A task's title is shown as "Task Title".
+        title: entity === 'task' ? 'Task Title' : 'Title',
         name: 'Name',
         description: 'Description',
         status: 'Status',
@@ -67,9 +73,23 @@ function formatAuditDate(value: unknown): string {
     return `${Number(day)}/${Number(month)}/${year}`;
 }
 
+// Show recurrence values with a capital first letter.
+function formatRecurrence(value: unknown): string {
+    if (value === null || value === undefined || value === '' || value === 'none') {
+        return 'None';
+    }
+
+    if (typeof value === 'string') {
+        return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+    }
+
+    return JSON.stringify(value);
+}
+
 // Format audit values before displaying them in React.
 function formatAuditValue(field: string, value: unknown, users: { id: string; name: string }[],
-    projects: { id: string; name: string }[]
+    projects: { id: string; name: string }[],
+    sections: { id: string; name: string }[] = []
 ): string {
     // Display Unassigned when no assignee is selected.
     if (field === 'assignee_id') {
@@ -89,6 +109,20 @@ function formatAuditValue(field: string, value: unknown, users: { id: string; na
         );
 
         return project?.name ?? 'Unknown project';
+    }
+
+    // Display the section name instead of its database ID.
+    if (field === 'section_id') {
+        if (!value) return 'None';
+
+        const section = sections.find((item) => item.id === String(value));
+
+        return section?.name ?? 'Unknown section';
+    }
+
+    // Display recurrence as Weekly, Daily or Monthly.
+    if (field === 'recurrence') {
+        return formatRecurrence(value);
     }
 
     // Format task and project dates.
@@ -148,13 +182,13 @@ function getAvatarTextColor(backgroundColor: string) {
         return '#FFFFFF';
     }
 
-    const red = parseInt(hex.substring(0, 2), 16);
-    const green = parseInt(hex.substring(2, 4), 16);
-    const blue = parseInt(hex.substring(4, 6), 16);
+    const red = parseInt(hex.slice(1, 3), 16);
+    const green = parseInt(hex.slice(3, 5), 16);
+    const blue = parseInt(hex.slice(5, 7), 16);
 
-    const brightness = (red * 299 + green * 587 + blue * 114) / 1000;
+    const luminance = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
 
-    return brightness >= 150 ? '#000000' : '#FFFFFF';
+    return luminance > 0.55 ? '#17181d' : '#ffffff';
 }
 
 // Generate readable activity descriptions for subtasks and checklist items.
@@ -245,7 +279,7 @@ function getActivityDescription(
         if (log.action === 'updated') return `Updated subtask: ${taskTitle}`;
     }
 
-    return `${log.action} task`;
+    return `${capitalize(log.action)} Task`;
 }
 
 export default function AuditHistoryPanel({ entity, entityId, refreshKey = 0 }: AuditHistoryPanelProps) {
@@ -270,7 +304,7 @@ export default function AuditHistoryPanel({ entity, entityId, refreshKey = 0 }: 
     // Retrieve user profiles and avatar colours.
     const { users, avatarColors } = usePeopleState();
 
-    const { projects, archivedProjects } = useProjectState();
+    const { projects, archivedProjects, sections } = useProjectState();
 
     // Load activity history only when the panel is expanded.
     useEffect(() => {
@@ -395,6 +429,10 @@ export default function AuditHistoryPanel({ entity, entityId, refreshKey = 0 }: 
                                     'archived',
                                     'restored'
                                 ].includes(log.action);
+                                // Hide the internal entity_name field, which only repeats the task's name.
+                                const visibleChanges = Object.entries(log.changes ?? {}).filter(
+                                    ([field]) => field !== 'entity_name'
+                                );
 
                                 return (
                                     <article
@@ -419,8 +457,8 @@ export default function AuditHistoryPanel({ entity, entityId, refreshKey = 0 }: 
                                                         ? getActivityDescription(log, entityId, tasks, checklistItems, logs)
                                                         : (
                                                             <>
-                                                                {log.action}{' '}
-                                                                {log.entity}
+                                                                {capitalize(log.action)}{' '}
+                                                                {capitalize(log.entity)}
                                                                 {(isSpecialAction || log.action === 'created') && log.changes?.title && (
                                                                     <>
                                                                         :{' '}
@@ -430,7 +468,8 @@ export default function AuditHistoryPanel({ entity, entityId, refreshKey = 0 }: 
                                                                                 ? log.changes.title.old
                                                                                 : log.changes.title.new,
                                                                             users,
-                                                                            [...projects, ...archivedProjects]
+                                                                            [...projects, ...archivedProjects],
+                                                                            sections
                                                                         )}
                                                                     </>
                                                                 )}
@@ -444,50 +483,42 @@ export default function AuditHistoryPanel({ entity, entityId, refreshKey = 0 }: 
                                         </div>
 
                                         {/* Display the previous and updated field values. */}
-                                        {log.changes &&
+                                        {visibleChanges.length > 0 &&
                                             !isSpecialAction &&
                                             log.action !== 'created' &&
-                                            !Object
-                                                .keys(log.changes)
-                                                .some((field) => field.startsWith('checklist_item_')) && (
+                                            !visibleChanges.some(([field]) => field.startsWith('checklist_item_')) && (
                                             <div className="audit-panel-changes">
-                                                {Object.entries(log.changes).map(
-                                                    ([field, change]) => (
-                                                        <div
-                                                            key={field}
-                                                            className="audit-panel-change"
-                                                        >
-                                                            <span className="audit-panel-field">
-                                                                {getFieldLabel(field)}
-                                                            </span>
+                                                {visibleChanges.map(([field, change]) => (
+                                                    <div key={field} className="audit-panel-change">
+                                                        <span className="audit-panel-field">
+                                                            {getFieldLabel(field, log.entity)}
+                                                        </span>
 
-                                                            <div className="audit-panel-values">
-                                                                <span className="audit-panel-old-value">
-                                                                    {formatAuditValue(
-                                                                        field,
-                                                                        change.old,
-                                                                        users,
-                                                                        [...projects, ...archivedProjects]
-                                                                    )}
-                                                                </span>
-                                                                <span
-                                                                    className="audit-panel-arrow"
-                                                                    aria-label="changed to"
-                                                                >
-                                                                    →
-                                                                </span>
-                                                                <span className="audit-panel-new-value">
-                                                                    {formatAuditValue(
-                                                                        field,
-                                                                        change.new,
-                                                                        users,
-                                                                        [...projects, ...archivedProjects]
-                                                                    )}
-                                                                </span>
-                                                            </div>
+                                                        <div className="audit-panel-values">
+                                                            <span className="audit-panel-old-value">
+                                                                {formatAuditValue(
+                                                                    field,
+                                                                    change.old,
+                                                                    users,
+                                                                    [...projects, ...archivedProjects],
+                                                                    sections
+                                                                )}
+                                                            </span>
+                                                            <span className="audit-panel-arrow" aria-label="changed to">
+                                                                →
+                                                            </span>
+                                                            <span className="audit-panel-new-value">
+                                                                {formatAuditValue(
+                                                                    field,
+                                                                    change.new,
+                                                                    users,
+                                                                    [...projects, ...archivedProjects],
+                                                                    sections
+                                                                )}
+                                                            </span>
                                                         </div>
-                                                    )
-                                                )}
+                                                    </div>
+                                                ))}
                                             </div>
                                         )}
                                     </article>

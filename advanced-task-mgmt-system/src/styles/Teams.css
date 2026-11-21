@@ -201,46 +201,71 @@
     line-height: 1.6;
 }
 
-/* Display member avatars and names in a flexible row. */
+/* Creator / Leader and Members: one group under the other. */
 .team-card-members {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px 14px;
+    flex-direction: column;
+    gap: 16px;
     min-width: 0;
     margin-bottom: 18px;
 }
 
-.team-card-member {
-    display: inline-flex;
+/* Each group: the label takes its own line, then the avatars sit side by side
+   and wrap to the next row when the card is narrow. The card width never changes. */
+.team-card-member-group {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 7px;
+    gap: 10px 16px;
     min-width: 0;
 }
 
+.team-card-member-group > p:first-child {
+    flex: 0 0 100%;
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* "Creator information unavailable." / "No other members yet." */
+.team-card-member-group > p:not(:first-child) {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+/* Same spacing as .people-card-header. */
+.team-card-member {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* One avatar style shared by the People and Team cards, so they always match.
+   The initials colour (black or white) is set inline by the component. */
+.people-card-avatar,
 .team-card-avatar {
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 32px;
-    height: 32px;
+    width: 42px;
+    height: 42px;
     border-radius: 50%;
     color: #ffffff;
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 700;
 }
 
+/* Same name style as .people-card-details strong. */
 .team-card-member span {
     color: var(--text-primary);
-    font-size: 12px;
+    font-size: 14px;
+    font-weight: 700;
     overflow-wrap: anywhere;
-}
-
-.team-card-members > p {
-    margin: 0;
-    color: var(--text-secondary);
-    font-size: 12px;
 }
 
 /* Summarise the team's open and overdue tasks. */
@@ -347,18 +372,7 @@
     margin-bottom: 20px;
 }
 
-.people-card-avatar {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    color: #ffffff;
-    font-size: 13px;
-    font-weight: 700;
-}
+/* .people-card-avatar is styled together with .team-card-avatar in section 3. */
 
 .people-card-details {
     display: flex;

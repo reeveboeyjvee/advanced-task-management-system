@@ -1,5 +1,5 @@
 // Define the types of records that can have activity history.
-export type AuditEntity = 'task' | 'project' | 'tag' | 'team' | 'import' | 'export';
+export type AuditEntity = 'task' | 'project' | 'section' | 'tag' | 'team' | 'import' | 'export';
 
 // Define the actions recorded in the activity history.
 export type AuditAction = 'created' | 'updated' | 'deleted' | 'archived' | 'restored' | 'duplicated';

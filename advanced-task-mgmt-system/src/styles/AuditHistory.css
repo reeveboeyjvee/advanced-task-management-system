@@ -15,7 +15,7 @@
     --ah-pad-x: clamp(0.625rem, 1.6vw, 1.125rem);
     --ah-pad-y: clamp(0.5rem, 1vw, 0.6875rem);
     --ah-radius: 10px;
-    --ah-control-h: 2.375rem;
+    --ah-control-h: 2.75rem;
 
     /* Page adapts to its own width, not just the viewport */
     container-type: inline-size;
@@ -687,4 +687,104 @@
     .audit-history-table tr {
         break-inside: avoid;
     }
+}
+
+/* ========================================
+   TOOLBAR LAYOUT FOR .filter-select DROPDOWNS
+   Placed last, with higher specificity, so it wins over .filter-select.
+======================================== */
+@container audit (max-width: 760px) {
+    .audit-history-toolbar .audit-history-filter {
+        flex: 1 1 150px;
+        width: auto;
+        min-width: 0;
+        max-width: 100%;
+    }
+}
+
+@container audit (max-width: 600px) {
+    .audit-history-toolbar .audit-history-filter,
+    .audit-history-toolbar .audit-history-clear {
+        flex: 1 1 calc(50% - 6px);
+        min-width: 0;
+    }
+}
+
+@container audit (max-width: 380px) {
+    .audit-history-toolbar .audit-history-filter,
+    .audit-history-toolbar .audit-history-clear {
+        flex: 1 1 100%;
+    }
+}
+
+/* ========================================
+   TOOLBAR DROPDOWNS: fixed, compact width
+   Placed last, with higher specificity, so it beats the 200px
+   .filter-select width in App.css.
+======================================== */
+.audit-history-toolbar .audit-history-filter {
+    flex: 0 0 auto;
+    width: 160px;
+    min-width: 160px;
+    max-width: 100%;
+    height: var(--ah-control-h);
+    min-height: var(--ah-control-h);
+    padding: 0 30px 0 14px;
+    text-overflow: ellipsis;       /* very long user names get "…" */
+}
+
+/* Chrome / Edge: the arrow stays at the right edge, so only a small gap remains. */
+@supports (appearance: base-select) {
+    .audit-history-toolbar .audit-history-filter {
+        padding: 0 12px 0 14px;
+    }
+}
+
+/* ========================================
+   TOOLBAR: bold Clear text, and hover on Search and Clear
+======================================== */
+.audit-history-toolbar .audit-history-clear {
+    font-weight: 700;
+    border-color: var(--ah-input-border);
+    transition:
+        border-color 0.2s,
+        background-color 0.2s;
+}
+
+.audit-history-toolbar .audit-history-search {
+    transition: border-color 0.2s;
+}
+
+/* Hover only on devices that can hover, so touch screens don't get a stuck hover. */
+@media (hover: hover) {
+    .audit-history-toolbar .audit-history-clear:hover:not(:disabled) {
+        border-color: var(--ah-accent);
+        background: var(--ah-hover);
+    }
+
+    .audit-history-toolbar .audit-history-search:hover:not(:disabled) {
+        border-color: var(--ah-accent);
+    }
+}
+
+/* Keep the accent border while typing in the search box. */
+.audit-history-toolbar .audit-history-search:focus-visible {
+    border-color: var(--ah-accent);
+}
+
+/* ========================================
+   SEARCH BOX FOCUS: same look as the Tasks page search
+   Accent border plus a soft glow instead of the default outline.
+======================================== */
+.audit-history-toolbar .audit-history-search {
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.audit-history-toolbar .audit-history-search:focus,
+.audit-history-toolbar .audit-history-search:focus-visible {
+    border-color: var(--ah-accent);
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ah-accent) 18%, transparent);
 }

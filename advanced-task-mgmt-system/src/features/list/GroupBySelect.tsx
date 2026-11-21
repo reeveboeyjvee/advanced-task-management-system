@@ -20,5 +20,5 @@ export default function GroupBySelect({ value, onChange }: GroupBySelectProps) {
             <option value="project">Group by project</option>
             <option value="assignee">Group by assignee</option>
         </select>
-    );
+    )
 }

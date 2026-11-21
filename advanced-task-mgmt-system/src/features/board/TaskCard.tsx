@@ -6,6 +6,15 @@ import type { Tag } from '../../types/tag';
 import type { UserListItem } from '../../types/user';
 import { useDraggable } from '@dnd-kit/react';
 
+// Choose dark or white initials so they stay readable on any avatar colour.
+function getAvatarTextColor(hex: string): string {
+    const red = parseInt(hex.slice(1, 3), 16);
+    const green = parseInt(hex.slice(3, 5), 16);
+    const blue = parseInt(hex.slice(5, 7), 16);
+    const luminance = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
+    return luminance > 0.55 ? '#17181d' : '#ffffff';
+}
+
 interface TaskCardProps {
     task: Task;
     project: Project | null;
@@ -35,14 +44,7 @@ function TaskCard({ task, project, tags, assignee, assigneeAvatarColor, complete
         : '';
 
     // Calculate the avatar text colour for sufficient contrast.
-    const hex = assigneeAvatarColor.replace('#', '');
-    const red = parseInt(hex.substring(0, 2), 16);
-    const green = parseInt(hex.substring(2, 4), 16);
-    const blue = parseInt(hex.substring(4, 6), 16);
-
-    const brightness = (red * 299 + green * 587 + blue * 114) / 1000;
-    const assigneeTextColor = brightness >= 150 ? '#000000' : '#FFFFFF';
-
+    const assigneeTextColor = getAvatarTextColor(assigneeAvatarColor);
     const formattedDueDate = formatDateOnly(task.due_date);
 
     // Register the task card as a draggable element.
@@ -103,7 +105,7 @@ function TaskCard({ task, project, tags, assignee, assigneeAvatarColor, complete
                         {task.priority}
                     </span>
 
-                    <span className="kanban-task-due-date">{formattedDueDate}</span>
+                    <span className="kanban-task-due-date">Due: {formattedDueDate}</span>
 
                     {assignee ? (
                         <span

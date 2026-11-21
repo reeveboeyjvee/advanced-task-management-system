@@ -71,9 +71,9 @@ export default function ProjectPage() {
         let savedProject: Project | null;
 
         if (editingProject) {
-            savedProject = await editProject(editingProject.id, projectData, { notify: false });
+            savedProject = await editProject(editingProject.id, projectData, { notify: false, refresh: false });
         } else {
-            savedProject = await addProject(projectData, { notify: false });
+            savedProject = await addProject(projectData, { notify: false, refresh: false });
         }
 
         if (!savedProject) {
@@ -127,7 +127,9 @@ export default function ProjectPage() {
                         name: assignment.name,
                         position
                     },
-                    { notify: false }
+                    { 
+                        notify: false,
+                    }
                 );
             } else {
                 success = await addSection(
@@ -136,7 +138,11 @@ export default function ProjectPage() {
                         name: assignment.name,
                         position
                     },
-                    { notify: false }
+                    { 
+                        notify: false,
+                        recordAudit: !isCreatingProject,
+                        refresh: false
+                    }
                 );
             }
 
@@ -156,6 +162,9 @@ export default function ProjectPage() {
                 failedSectionNames.push(section.name);
             }
         }
+
+        // Refresh shared project and section data once after all changes.
+        await refreshData();
 
         if (failedSectionNames.length === 0) {
             setShowForm(false);

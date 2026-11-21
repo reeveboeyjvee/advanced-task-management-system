@@ -106,7 +106,7 @@ export async function getTasksByIds(taskIds: string[]): Promise<Task[]> {
             ...new Set(
                 retrievedTasks
                     .map((task) => task.parent_task_id)
-                    .filter((id): id is string => Boolean(id) && !retrievedIds.has(id))
+                    .filter((id): id is string => id !== null && !retrievedIds.has(id))
             )
         ];
     }
@@ -148,7 +148,9 @@ export async function createTask(
         const currentTasks = (tasksData ?? []) as Task[];
 
         // Find the proposed parent task.
-        const parentTask = currentTasks.find((item) => item.id === task.parent_task_id);
+        const parentTask = currentTasks.find(
+            (item) => item.id === task.parent_task_id
+        );
 
         if (!parentTask) {
             throw new Error('Unable to find the parent task.');
@@ -165,9 +167,31 @@ export async function createTask(
         }
     }
 
-    const { data, error } = await supabase.from('tasks').insert(task).select('*').single();
+    // Generate an ID so the newly inserted task can be retrieved directly.
+    const taskId = crypto.randomUUID();
 
-    if (error) throw error;
+    // Insert the task without requesting the returned row.
+    const { error: insertError } = await supabase
+        .from('tasks')
+        .insert({
+            ...task,
+            id: taskId
+        });
+
+    if (insertError) {
+        throw insertError;
+    }
+
+    // Retrieve the newly created task using its unique ID.
+    const { data, error: selectError } = await supabase
+        .from('tasks')
+        .select('*')
+        .eq('id', taskId)
+        .single();
+
+    if (selectError) {
+        throw selectError;
+    }
 
     const createdTask = data as Task;
 
@@ -226,6 +250,7 @@ function getDescendantInfo(taskId: string, tasks: Task[]): { ids: Set<string>; d
     return { ids: descendants, depth: maxDepth };
 }
 
+
 // Update a task by ID while validating checklist relationships.
 export async function updateTask(taskId: string, updates: UpdateTaskInput): Promise<Task> {
     // Retrieve the task before making changes.
@@ -271,7 +296,9 @@ export async function updateTask(taskId: string, updates: UpdateTaskInput): Prom
 
             const currentTasks = (tasksData ?? []) as Task[];
 
-            const parentTask = currentTasks.find((item) => item.id === updates.parent_task_id);
+            const parentTask = currentTasks.find(
+                (item) => item.id === updates.parent_task_id
+            );
 
             if (!parentTask) {
                 throw new Error('Unable to find the parent task.');
@@ -296,7 +323,7 @@ export async function updateTask(taskId: string, updates: UpdateTaskInput): Prom
             }
         }
     }
-    
+
     // Determine whether the project or section assignment has changed.
     const projectChanged =
         updates.project_id !== undefined &&
@@ -309,7 +336,10 @@ export async function updateTask(taskId: string, updates: UpdateTaskInput): Prom
     const assignmentChanged = projectChanged || sectionChanged;
 
     // Keep the existing section only when the project has not changed.
-    const nextProjectId = updates.project_id ?? previousTask.project_id;
+    const nextProjectId = updates.project_id !== undefined
+        ? updates.project_id
+        : previousTask.project_id;
+
     const nextSectionId =
         updates.section_id !== undefined
             ? updates.section_id
@@ -386,21 +416,33 @@ export async function updateTask(taskId: string, updates: UpdateTaskInput): Prom
 
         updatedTask = data as Task;
     }
-    
-    // Record the update only when something actually changed.
+
+    // Record changes that were not already recorded by the database trigger.
     if (changes) {
-        await addAuditLog({
-            entity: 'task',
-            entityId: taskId,
-            action: 'updated',
-            changes: {
-                ...changes,
-                entity_name: {
-                    old: previousTask.title,
-                    new: updatedTask.title
+        const auditChanges = { ...changes };
+
+        // Standalone task reassignment is already recorded elsewhere.
+        if (previousTask.project_id === null && previousTask.assignee_id !== updatedTask.assignee_id) {
+            delete auditChanges.assignee_id;
+        }
+
+        // Skip logging when only the task name metadata remains.
+        const hasMeaningfulChanges = Object.keys(auditChanges).some((key) => key !== 'entity_name');
+
+        if (hasMeaningfulChanges) {
+            await addAuditLog({
+                entity: 'task',
+                entityId: taskId,
+                action: 'updated',
+                changes: {
+                    ...auditChanges,
+                    entity_name: {
+                        old: previousTask.title,
+                        new: updatedTask.title
+                    }
                 }
-            }
-        });
+            });
+        }
     }
 
     return updatedTask;

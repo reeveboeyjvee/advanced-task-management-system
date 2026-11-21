@@ -3,6 +3,14 @@ import type { UserListItem } from '../../types/user';
 import type { Task } from '../../types/task';
 import { usePeopleState } from '../../state/StateContext';
 
+function getAvatarTextColor(hex: string): string {
+    const red = parseInt(hex.slice(1, 3), 16);
+    const green = parseInt(hex.slice(3, 5), 16);
+    const blue = parseInt(hex.slice(5, 7), 16);
+    const luminance = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
+    return luminance > 0.55 ? '#17181d' : '#ffffff';
+}
+
 interface PeopleListProps {
     users: UserListItem[];
     tasks: Task[];
@@ -56,16 +64,7 @@ export default function PeopleList({ users, tasks }: PeopleListProps) {
                                         className="people-card-avatar"
                                         style={{
                                             backgroundColor: avatarColors[user.id] ?? '#808080',
-                                            color: (() => {
-                                                const hex = (avatarColors[user.id] ?? '#808080').replace('#', '');
-                                                const red = parseInt(hex.substring(0, 2), 16);
-                                                const green = parseInt(hex.substring(2, 4), 16);
-                                                const blue = parseInt(hex.substring(4, 6), 16);
-
-                                                const brightness = (red * 299 + green * 587 + blue * 114) / 1000;
-
-                                                return brightness >= 150 ? '#000000' : '#FFFFFF';
-                                            })()
+                                            color: getAvatarTextColor(avatarColors[user.id] ?? '#808080')
                                         }}
                                     >
                                         {user.name

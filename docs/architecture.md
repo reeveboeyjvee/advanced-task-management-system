@@ -1117,6 +1117,8 @@ src/
 │   └── common.ts
 │
 ├── pages/
+|   ├── AuditHistoryPage.test.tsx
+|   ├── AuditHistoryPage.tsx
 │   ├── LoginPage.tsx
 |   ├── RegisterPage.tsx
 |   ├── ForgotPasswordPage.tsx

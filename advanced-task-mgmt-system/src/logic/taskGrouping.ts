@@ -51,10 +51,12 @@ export function groupTasks(
         // Determine the group key and display label based on the selected option.
         switch (groupBy) {
             case 'section':
-                key = task.section_id ?? 'no-section';
                 label = task.section_id
                     ? (sectionNames?.get(task.section_id) ?? 'Unknown Section')
                     : 'No Section';
+
+                // Group sections with the same name, even across different projects.
+                key = label.toLowerCase();
                 break;
 
             case 'status':
@@ -116,9 +118,15 @@ export function groupTasks(
     // Keep sections in their configured order.
     if (groupBy === 'section') {
         return result.sort((a, b) => {
-            const positionA = sectionPositions?.get(a.key) ?? Number.MAX_SAFE_INTEGER;
-            const positionB = sectionPositions?.get(b.key) ?? Number.MAX_SAFE_INTEGER;
-            return positionA - positionB || a.label.localeCompare(b.label);
+            const getPosition = (group: TaskGroup) => {
+                const positions = group.tasks
+                    .map((task) => task.section_id ? sectionPositions?.get(task.section_id) : undefined)
+                    .filter((position): position is number => position !== undefined);
+
+                return positions.length > 0 ? Math.min(...positions) : Number.MAX_SAFE_INTEGER;
+            };
+
+            return getPosition(a) - getPosition(b) || a.label.localeCompare(b.label);
         });
     }
 

@@ -1,3 +1,4 @@
+import { useAuth } from '../hooks/useAuth';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router';
 import type { Task, TaskPriority, TaskStatus } from '../types/task';
@@ -49,6 +50,7 @@ type BulkChanges = Parameters<ReturnType<typeof useTasks>['bulkEditTasks']>[1];
 // ---------------------------------------------------------------------------
 export default function ListPage() {
     const navigate = useNavigate();
+    const { user } = useAuth();
 
     // Read the optional project filter and task view from the URL so users can
     // bookmark or share a link that opens the list for one project.
@@ -1097,6 +1099,7 @@ export default function ListPage() {
                                         {!isCollapsed && (
                                             <TaskTable
                                                 tasks={group.tasks}
+                                                currentUserId={user?.id ?? null}
                                                 isArchivedView={showArchivedTasks}
                                                 showProjectColumn={!projectId}
                                                 selectedTaskIds={selectedTaskIds}

@@ -32,6 +32,14 @@ interface TeamListProps {
     onDeleteTeam: (team: Team) => void;
 }
 
+function getAvatarTextColor(hex: string): string {
+    const red = parseInt(hex.slice(1, 3), 16);
+    const green = parseInt(hex.slice(3, 5), 16);
+    const blue = parseInt(hex.slice(5, 7), 16);
+    const luminance = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
+    return luminance > 0.55 ? '#17181d' : '#ffffff';
+}
+
 export default function TeamList({ teams, membersByTeam, tasks, currentUserId, onCreateTeam, onViewTeam,
     onEditTeam, onDeleteTeam
 }: TeamListProps) {
@@ -51,6 +59,12 @@ export default function TeamList({ teams, membersByTeam, tasks, currentUserId, o
                     teams.map((team) => {
                         // Get the members belonging to this team.
                         const members = membersByTeam[team.id] ?? [];
+
+                        // Find the creator in the team members.
+                        const creator = members.find((member) => member.id === team.created_by);
+
+                        // Exclude the creator from the ordinary members list.
+                        const ordinaryMembers = members.filter((member) => member.id !== team.created_by);
 
                         // Use the team ID to keep its colour consistent.
                         const teamColor = getTeamColor(team.id);
@@ -97,40 +111,58 @@ export default function TeamList({ teams, membersByTeam, tasks, currentUserId, o
                                     {team.description || 'No description provided.'}
                                 </p>
 
-                                {/* Show member initials and names. */}
+                                {/* Display the creator/leader separately from ordinary members. */}
                                 <div className="team-card-members">
-                                    {members.length > 0 ? (
-                                        members.map((member) => (
-                                            <div className="team-card-member" key={member.id}>
+                                    <div className="team-card-member-group">
+                                        <p>Creator / Leader</p>
+                                        {creator ? (
+                                            <div className="team-card-member" key={creator.id}>
                                                 <div
                                                     className="team-card-avatar"
                                                     style={{
-                                                        backgroundColor: avatarColors[member.id] ?? '#808080',
-                                                        color: (() => {
-                                                            const hex = (avatarColors[member.id] ?? '#808080').replace('#', '');
-                                                            const red = parseInt(hex.substring(0, 2), 16);
-                                                            const green = parseInt(hex.substring(2, 4), 16);
-                                                            const blue = parseInt(hex.substring(4, 6), 16);
-
-                                                            const brightness = (red * 299 + green * 587 + blue * 114) / 1000;
-
-                                                            return brightness >= 150 ? '#000000' : '#FFFFFF';
-                                                        })()
+                                                        backgroundColor: avatarColors[creator.id] ?? '#808080',
+                                                        color: getAvatarTextColor(avatarColors[creator.id] ?? '#808080')
                                                     }}
                                                 >
-                                                    {member.name
+                                                    {creator.name
                                                         .split(' ')
                                                         .filter(Boolean)
                                                         .slice(0, 2)
                                                         .map((part) => part[0].toUpperCase())
                                                         .join('')}
                                                 </div>
-                                                <span>{member.name}</span>
+                                                <span>{creator.name}</span>
                                             </div>
-                                        ))
-                                    ) : (
-                                        <p>No members yet.</p>
-                                    )}
+                                        ) : (
+                                            <p>Creator information unavailable.</p>
+                                        )}
+                                    </div>
+                                    <div className="team-card-member-group">
+                                        <p>Members</p>
+                                        {ordinaryMembers.length > 0 ? (
+                                            ordinaryMembers.map((member) => (
+                                                <div className="team-card-member" key={member.id}>
+                                                    <div
+                                                        className="team-card-avatar"
+                                                        style={{
+                                                            backgroundColor: avatarColors[member.id] ?? '#808080',
+                                                            color: getAvatarTextColor(avatarColors[member.id] ?? '#808080')
+                                                        }}
+                                                    >
+                                                        {member.name
+                                                            .split(' ')
+                                                            .filter(Boolean)
+                                                            .slice(0, 2)
+                                                            .map((part) => part[0].toUpperCase())
+                                                            .join('')}
+                                                    </div>
+                                                    <span>{member.name}</span>
+                                                </div>
+                                            ))
+                                        ) : (
+                                            <p>No other members yet.</p>
+                                        )}
+                                    </div>
                                 </div>
 
                                 {/* Summarise the team's current workload. */}

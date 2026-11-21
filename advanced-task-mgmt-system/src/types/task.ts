@@ -18,6 +18,7 @@ export interface Task {
     section_id: string | null;
     parent_task_id: string | null;
     assignee_id: string | null;
+    created_by: string;
     recurrence_source_id: string | null;
     title: string;
     description: string | null;

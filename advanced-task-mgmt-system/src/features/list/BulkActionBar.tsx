@@ -3,7 +3,7 @@ import {
     TASK_PRIORITIES,
     TASK_STATUSES,
     type TaskPriority,
-    type TaskStatus,
+    type TaskStatus
 } from '../../types/task';
 import type { UserListItem } from '../../types/user';
 
@@ -31,7 +31,7 @@ export default function BulkActionBar({
     onAssigneeChange,
     deleteTriggerRef,
     isDeleteMenuOpen,
-    onDeleteClick,
+    onDeleteClick
 }: BulkActionBarProps) {
     return (
         <div className="bulk-action-toolbar">
@@ -93,7 +93,7 @@ export default function BulkActionBar({
                 ))}
             </select>
 
-            {/* Delete selected tasks after confirmation. */}
+            {/* Delete the selected tasks after confirmation. */}
             <button
                 ref={deleteTriggerRef}
                 type="button"
@@ -101,8 +101,8 @@ export default function BulkActionBar({
                 aria-controls="bulk-delete-menu"
                 onClick={onDeleteClick}
             >
-                Delete selecteds
+                Delete selected
             </button>
         </div>
-    );
+    )
 }

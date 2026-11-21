@@ -12,13 +12,13 @@ interface SavedViewsMenuProps {
 }
 
 // Displays the saved views and their management actions.
-function SavedViewsMenu({
+export default function SavedViewsMenu({
     savedViews,
     onSelectView,
     onOpenSaveDialog,
     onRenameView,
     onEditView,
-    onDeleteView,
+    onDeleteView
 }: SavedViewsMenuProps) {
     // Controls whether the saved views dropdown is open.
     const [isOpen, setIsOpen] = useState(false);
@@ -81,7 +81,5 @@ function SavedViewsMenu({
                 </div>
             )}
         </div>
-    );
+    )
 }
-
-export default SavedViewsMenu;

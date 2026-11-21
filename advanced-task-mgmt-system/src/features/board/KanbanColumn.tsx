@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Children, type ReactNode } from 'react';
 import { useDroppable } from '@dnd-kit/react';
 import type { TaskStatus } from '../../types/task';
 
@@ -6,30 +6,51 @@ import type { TaskStatus } from '../../types/task';
 interface KanbanColumnProps {
     status: TaskStatus;
     children: ReactNode;
-    // Height (in pixels, from the top of the column) of the drop indicator line.
-    // null means no card is being dragged over this column, so no line is shown.
-    dropLineTop?: number | null;
+    // Index in the task list where the card-shaped placeholder should appear.
+    // null means no card is being dragged over this column.
+    dropPlaceholderIndex?: number | null;
+    // Height of the dragged card, used to size the placeholder.
+    dropPlaceholderHeight?: number;
 }
 
 // Display a status column and register it as a valid drag-and-drop destination.
-export default function KanbanColumn({ status, children, dropLineTop = null }: KanbanColumnProps) {
+export default function KanbanColumn({
+    status,
+    children,
+    dropPlaceholderIndex = null,
+    dropPlaceholderHeight = 120
+}: KanbanColumnProps) {
     // Register this column with dnd-kit using its task status as a unique ID.
     // The returned ref connects the column's DOM element to the drop target.
     const { ref, isDropTarget } = useDroppable({ id: status });
 
-    return (
-        <div ref={ref} className={`kanban-column${isDropTarget ? ' kanban-column-over' : ''}`}>
-            <h2>{status}</h2>
-            {children}
+    // Convert the task cards into an array so the placeholder can be inserted between them.
+    const columnItems = Children.toArray(children);
 
-            {/*
-                Thin line showing where the dragged card will land: at the top,
-                between two cards or at the bottom of this column.
-                It is positioned absolutely, so it never moves the cards around.
-            */}
-            {dropLineTop !== null && (
-                <div className="kanban-drop-line" style={{ top: dropLineTop }} aria-hidden="true" />
-            )}
+    if (dropPlaceholderIndex !== null) {
+        // Insert the placeholder at the calculated drop position.
+        columnItems.splice(
+            Math.min(dropPlaceholderIndex, columnItems.length),
+            0,
+            <div
+                key="kanban-drop-placeholder"
+                className="kanban-drop-placeholder"
+                style={{ height: dropPlaceholderHeight }}
+                aria-hidden="true"
+            />
+        );
+    }
+
+    return (
+        <div
+            ref={ref}
+            className={`kanban-column${isDropTarget ? ' kanban-column-over' : ''}`}
+        >
+            <h2>{status}</h2>
+
+            <div className="kanban-column-content">
+                {columnItems}
+            </div>
         </div>
     )
 }

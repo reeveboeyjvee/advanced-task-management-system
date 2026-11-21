@@ -41,6 +41,15 @@ function getTeamColor(teamId: string): string {
 
 const EMPTY_MEMBERS: UserListItem[] = [];
 
+function getAvatarTextColor(hex: string): string {
+    const red = parseInt(hex.slice(1, 3), 16);
+    const green = parseInt(hex.slice(3, 5), 16);
+    const blue = parseInt(hex.slice(5, 7), 16);
+    const luminance = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
+    return luminance > 0.55 ? '#17181d' : '#ffffff';
+}
+
+
 interface TeamOverviewProps {
     team: Team;
     members: UserListItem[];
@@ -180,16 +189,7 @@ function TeamOverview({ team, members, tasks }: TeamOverviewProps) {
                                         className="team-overview-member-avatar"
                                         style={{
                                             backgroundColor: avatarColors[member.id] ?? '#808080',
-                                            color: (() => {
-                                                const hex = (avatarColors[member.id] ?? '#808080').replace('#', '');
-                                                const red = parseInt(hex.substring(0, 2), 16);
-                                                const green = parseInt(hex.substring(2, 4), 16);
-                                                const blue = parseInt(hex.substring(4, 6), 16);
-
-                                                const brightness = (red * 299 + green * 587 + blue * 114) / 1000;
-
-                                                return brightness >= 150 ? '#000000' : '#FFFFFF';
-                                            })()
+                                            color: getAvatarTextColor(avatarColors[member.id] ?? '#808080')
                                         }}
                                     >
                                         {member.name
@@ -329,7 +329,7 @@ export default function TeamsPage() {
         }
 
         if (editingTeam && editingTeam.created_by !== currentUserId) {
-            showToast('Only the team creator can edit team details.', 'error');
+            showToast('Only the team creator/leader can edit team details.', 'error');
             return;
         }
 
@@ -418,22 +418,21 @@ export default function TeamsPage() {
     // Remove a member from this team without deleting their user account.
     async function handleRemoveMember(userId: string) {
         if (selectedTeam?.created_by !== currentUserId) {
-            showToast('Only the team creator can manage team members.', 'error');
+            showToast('Only the team creator/leader can manage team members.', 'error');
             return;
         }
 
         if (!selectedTeam) return;
 
-        // Prevent the team creator from being removed from their own team.
+        // Prevent the team creator/leader from being removed from their own team.
         if (userId === selectedTeam.created_by) {
-            showToast('The team creator cannot be removed.', 'error');
+            showToast('The team creator/leader cannot be removed.', 'error');
             return;
         }
 
         try {
             await removeTeamMember(selectedTeam.id, userId);
             await refreshOneTeam(selectedTeam.id);
-
             showToast('Team member removed successfully.', 'success');
         } catch (error) {
             console.error('Unable to remove team member:', error);
@@ -446,7 +445,7 @@ export default function TeamsPage() {
         if (!teamToDelete) return;
 
         if (teamToDelete.created_by !== currentUserId) {
-            showToast('Only the team creator can delete this team.', 'error');
+            showToast('Only the team creator/leader can delete this team.', 'error');
             setTeamToDelete(null);
             return;
         }

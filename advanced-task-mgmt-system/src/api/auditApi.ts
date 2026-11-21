@@ -67,6 +67,54 @@ export async function getAuditLogs(entity: Audit['entity'], entityId: string): P
     return (data ?? []) as Audit[];
 }
 
+type TaskAuditContextRow = {
+    id: string;
+    title: string;
+    parent_task_id: string | null;
+};
+
+// Retrieve minimal task information for global audit history.
+async function getTaskAuditContext(taskId: string) {
+    try {
+        const taskTitles: string[] = [];
+        let currentTaskId: string | null = taskId;
+
+        // Retrieve the task and its parent hierarchy.
+        while (currentTaskId) {
+            const result: {
+                data: TaskAuditContextRow | null;
+                error: { message: string } | null;
+            } = await supabase
+                .from('tasks')
+                .select('id, title, parent_task_id')
+                .eq('id', currentTaskId)
+                .returns<TaskAuditContextRow[]>()
+                .maybeSingle();
+
+            const data = result.data;
+            const error = result.error;
+
+            if (error || !data) break;
+
+            taskTitles.push(data.title);
+            currentTaskId = data.parent_task_id;
+        }
+
+        if (taskTitles.length === 0) return null;
+
+        return {
+            task_title: taskTitles[0],
+            parent_task_title: taskTitles[1] ?? null,
+            main_task_title: taskTitles.length > 1
+                ? taskTitles[taskTitles.length - 1]
+                : null
+        };
+    } catch {
+        // Do not interrupt audit logging if metadata retrieval fails.
+        return null;
+    }
+}
+
 // Record an action performed by the currently logged-in user.
 export async function addAuditLog(input: CreateAuditInput): Promise<Audit> {
     const { data: authData, error: authError } = await supabase.auth.getUser();
@@ -79,6 +127,21 @@ export async function addAuditLog(input: CreateAuditInput): Promise<Audit> {
         throw new Error('You must be logged in to record activity.');
     }
 
+    // Preserve the existing audit changes.
+    const auditChanges = { ...(input.changes ?? {}) };
+
+    // Retrieve additional display information for task audit records.
+    if (input.entity === 'task') {
+        const taskContext = await getTaskAuditContext(input.entityId);
+
+        if (taskContext) {
+            auditChanges.task_context = {
+                old: null,
+                new: taskContext
+            };
+        }
+    }
+
     const { data, error } = await supabase
         .from('audit_logs')
         .insert({
@@ -86,7 +149,7 @@ export async function addAuditLog(input: CreateAuditInput): Promise<Audit> {
             entity: input.entity,
             entity_id: input.entityId,
             action: input.action,
-            changes: input.changes ?? null
+            changes: Object.keys(auditChanges).length > 0 ? auditChanges : null
         })
         .select()
         .single();

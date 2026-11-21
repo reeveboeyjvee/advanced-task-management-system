@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { getAllAuditLogs } from '../api/auditApi';
 import type { Audit } from '../types/audit';
 import type { UserListItem } from '../types/user';
@@ -8,6 +8,7 @@ import { getTasksByIds } from '../api/taskApi';
 import type { Task } from '../types/task';
 import { getTeamsByIds } from '../api/teamApi';
 import type { Team } from '../types/team';
+import type { Section } from '../types/section';
 import '../styles/AuditHistory.css';
 
 // Get the first letter of up to two words in a name to create initials.
@@ -83,14 +84,112 @@ function formatAuditDate(value: unknown) {
     return `${Number(day)}/${Number(month)}/${year}`;
 }
 
+// Remember every task rename so a parent can be shown with the name it had
+// when each log was written, not the name it has now.
+type TitleHistory = Map<string, { time: number; oldTitle: string }[]>;
+
+function buildTitleHistory(logs: Audit[]): TitleHistory {
+    const history: TitleHistory = new Map();
+
+    logs.forEach((log) => {
+        if (log.entity !== 'task' || log.action !== 'updated') return;
+
+        const titleChange = log.changes?.title;
+        if (!titleChange || titleChange.old === null || titleChange.old === undefined) return;
+
+        const renames = history.get(log.entity_id) ?? [];
+        renames.push({
+            time: new Date(log.changed_at).getTime(),
+            oldTitle: String(titleChange.old)
+        });
+        history.set(log.entity_id, renames);
+    });
+
+    // Oldest rename first.
+    history.forEach((renames) => renames.sort((a, b) => a.time - b.time));
+
+    return history;
+}
+
 // Convert an audit record into a readable description.
 function describeLog(log: Audit, users: UserListItem[], projects: Project[], archivedProjects: Project[],
-    tasks: Task[], teams: Team[]
+    tasks: Task[], teams: Team[], titleHistory: TitleHistory, sections: Section[]
 ) {
+    // Convert project and section IDs into readable names.
+    const getFieldDisplayValue = (field: string, value: unknown): string => {
+        if (value === null || value === undefined || value === '') {
+            return 'None';
+        }
+
+        const id = String(value);
+
+        if (field === 'project_id') {
+            const project = [...projects, ...archivedProjects].find((item) => item.id === id);
+            return project?.name ?? 'Unknown project';
+        }
+
+        if (field === 'section_id') {
+            const section = sections.find((item) => item.id === id);
+            return section?.name ?? 'Unknown section';
+        }
+
+        return String(value);
+    };
 
     // Capitalise the first letter of the entity name.
     // For example, task becomes Task and project becomes Project.
     const entity = log.entity.charAt(0).toUpperCase() + log.entity.slice(1);
+
+    // The time of this log, used to find the names tasks had back then.
+    const logTime = new Date(log.changed_at).getTime();
+
+    // The first rename after this log holds the name the task had at this log's time.
+    // If the task was never renamed afterwards, its current title is still correct.
+    function getTitleAtLogTime(task: Task): string {
+        const laterRename = titleHistory.get(task.id)?.find((rename) => rename.time > logTime);
+        return laterRename?.oldTitle ?? task.title;
+    }
+
+    // Retrieve the parent hierarchy using audit metadata first.
+    function getTaskContext(task: Task | undefined, auditLog: Audit): string {
+        // Use the hierarchy stored in the audit record.
+        // This also works when the viewer cannot access the task through task RLS.
+        const context = auditLog.changes?.task_context?.new as {
+            task_title?: unknown;
+            parent_task_title?: unknown;
+            main_task_title?: unknown;
+        } | undefined;
+
+        const parentTitle =typeof context?.parent_task_title === 'string' ? context.parent_task_title : null;
+        const mainTitle = typeof context?.main_task_title === 'string' ? context.main_task_title : null;
+
+        // Display the hierarchy using the stored audit metadata.
+        if (parentTitle) {
+            // A checklist item belongs to a subtask inside a main task.
+            if (mainTitle && mainTitle !== parentTitle) {
+                return ` (checklist in subtask "${parentTitle}" in task "${mainTitle}")`;
+            }
+
+            // A subtask belongs directly to a main task.
+            return ` (subtask in task "${parentTitle}")`;
+        }
+
+        // Fall back to existing task records for older audit entries.
+        if (!task?.parent_task_id) return '';
+
+        const parentTask = tasks.find((item) => item.id === task.parent_task_id);
+
+        if (!parentTask) return '';
+
+        if (parentTask.parent_task_id) {
+            const mainTask = tasks.find((item) => item.id === parentTask.parent_task_id);
+            const mainTitle = mainTask ? getTitleAtLogTime(mainTask) : 'Unknown task';
+
+            return ` (checklist in subtask "${getTitleAtLogTime(parentTask)}" in task "${mainTitle}")`;
+        }
+
+        return ` (subtask in task "${getTitleAtLogTime(parentTask)}")`;
+    }
 
     // Display import and export records with their filenames.
     if ((log.entity === 'import' || log.entity === 'export') && log.action === 'created') {
@@ -107,52 +206,103 @@ function describeLog(log: Audit, users: UserListItem[], projects: Project[], arc
     if (log.entity === 'task' && log.action === 'created') {
         const createdTask = tasks.find((task) => task.id === log.entity_id);
 
-        const title = String(log.changes?.title?.new ?? createdTask?.title ?? 'Untitled task');
+        const title = String(
+            log.changes?.title?.new ??
+            createdTask?.title ??
+            'Untitled task'
+        );
 
-        // Retrieve the parent task when this is a subtask or checklist item.
-        const parentTask = tasks.find((task) => task.id === createdTask?.parent_task_id);
-
-        // Display a Level 3 checklist item and its complete hierarchy.
-        if (parentTask?.parent_task_id) {
-            const mainTask = tasks.find((task) => task.id === parentTask.parent_task_id);
-            return `Task was created: ${title} (checklist in subtask "${parentTask.title}" in task "${mainTask?.title ?? 'Unknown task'}")`;
-        }
-
-        // Display a Level 2 subtask and its parent task.
-        if (parentTask) {
-            return `Task was created: ${title} (subtask in task "${parentTask.title}")`;
-        }
-
-        // Display a normal task without a parent.
-        return `${entity} was created: ${title}`;
+        return `Task created: ${title}${getTaskContext(createdTask, log)}`;
     }
 
-    // Display the original and duplicated task titles.
+    // Display the original and duplicated task titles with their hierarchy.
     if (log.entity === 'task' && log.action === 'duplicated') {
+        const duplicatedTask = tasks.find((task) => task.id === log.entity_id);
 
-        // Get the original task title.
         const oldTitle = log.changes?.title?.old ?? 'Unknown task';
+        const newTitle = log.changes?.title?.new ?? duplicatedTask?.title ?? 'Unknown task';
 
-        // Get the new duplicated task title.
-        const newTitle = log.changes?.title?.new ?? 'Unknown task';
-
-        // Display both titles to show which task was duplicated.
-        return `Task was duplicated:\nTitle: ${String(oldTitle)} → ${String(newTitle)}`;
+        return `Task "${String(oldTitle)}" duplicated${getTaskContext(duplicatedTask, log)}:\nTitle: ${String(oldTitle)} → ${String(newTitle)}`;
     }
 
-    // Display task deletion, archiving and restoration with its title.
+    // Display task deletion, archiving and restoration with its hierarchy.
     if (log.entity === 'task' && (
         log.action === 'deleted' ||
         log.action === 'archived' ||
         log.action === 'restored'
     )) {
+        const affectedTask = tasks.find((task) => task.id === log.entity_id);
 
-        // For deleted tasks, get the old title because the task is being removed.
-        // For archived or restored tasks, get the new title.
-        const title = log.action === 'deleted' ? log.changes?.title?.old : log.changes?.title?.new;
+        const title = log.action === 'deleted'
+            ? log.changes?.title?.old ?? affectedTask?.title
+            : log.changes?.title?.new ?? affectedTask?.title;
 
-        // Return the task action and its title.
-        return `${entity} was ${log.action}: ${String(title ?? 'Untitled task')}`;
+        const taskTitle = String(title ?? 'Untitled task');
+
+        return `${entity} ${log.action}: ${taskTitle}${getTaskContext(affectedTask, log)}`;
+    }
+
+    // Display team creation and deletion with its name.
+    if (log.entity === 'team' &&
+        (log.action === 'created' || log.action === 'deleted')) {
+
+        const name = log.action === 'created'
+            ? log.changes?.name?.new
+            : log.changes?.name?.old;
+
+        return `Team ${log.action}: ${String(name ?? 'Unknown team')}`;
+    }
+
+    // Display individual team membership changes with the affected user's name.
+    if (log.entity === 'team' && log.changes?.member) {
+        const memberChange = log.changes.member;
+        const memberId = String(memberChange.new ?? memberChange.old ?? '');
+        const memberName = users.find((user) => user.id === memberId)?.name ?? 'Unknown user';
+        const teamName = teams.find((team) => team.id === log.entity_id)?.name ?? 'Unknown team';
+        const membershipAction = memberChange.new === null ? 'removed from' : 'added to';
+
+        return `Team member ${membershipAction}: ${memberName} ${teamName}`;
+    }
+
+    // Display tag creation and deletion with its name.
+    if (log.entity === 'tag' &&
+        (log.action === 'created' || log.action === 'deleted')) {
+
+        const name = log.action === 'created'
+            ? log.changes?.name?.new
+            : log.changes?.name?.old;
+
+        return `Tag ${log.action}: ${String(name ?? 'Unknown tag')}`;
+    }
+
+    // Display section changes under the affected project's update entry.
+    if (log.entity === 'project' && log.action === 'updated') {
+        const projectName = String(
+            log.changes?.entity_name?.old ??
+            log.changes?.entity_name?.new ??
+            log.changes?.name?.old ??
+            log.changes?.name?.new ??
+            'Unnamed project'
+        );
+
+        if (log.changes?.section_added) {
+            const sectionName = String(log.changes.section_added.new ?? 'Unknown section');
+
+            return `Project "${projectName}" updated:\nSection "${sectionName}" added in Project "${projectName}"`;
+        }
+
+        if (log.changes?.section_removed) {
+            const sectionName = String(log.changes.section_removed.old ?? 'Unknown section');
+
+            return `Project "${projectName}" updated:\nSection "${sectionName}" removed in Project "${projectName}"`;
+        }
+
+        if (log.changes?.section_name) {
+            const oldName = String(log.changes.section_name.old ?? 'None');
+            const newName = String(log.changes.section_name.new ?? 'None');
+
+            return `Project "${projectName}" updated:\nSection: ${oldName} → ${newName}`;
+        }
     }
 
     // Display updates using readable field names and the affected entity's name.
@@ -166,6 +316,8 @@ function describeLog(log: Audit, users: UserListItem[], projects: Project[], arc
             task: {
                 status: 'Status',
                 priority: 'Priority',
+                project_id: 'Project',
+                section_id: 'Section',
                 assignee_id: 'Assignee',
                 title: 'Name',
                 description: 'Description',
@@ -236,7 +388,9 @@ function describeLog(log: Audit, users: UserListItem[], projects: Project[], arc
                     // Display the assignee's name instead of their database ID.
                     if (field === 'assignee_id') {
                         const formatAssignee = (value: unknown) => {
-                            if (!value) return 'Unassigned';
+                            if (value === null || value === undefined || value === '') {
+                                return 'Unassigned';
+                            }
 
                             const assignedUser = users.find(
                                 (user) => user.id === String(value)
@@ -247,6 +401,12 @@ function describeLog(log: Audit, users: UserListItem[], projects: Project[], arc
 
                         oldValue = formatAssignee(oldValue);
                         newValue = formatAssignee(newValue);
+                    }
+
+                    // Display project and section names instead of their database IDs.
+                    if (field === 'project_id' || field === 'section_id') {
+                        oldValue = getFieldDisplayValue(field, oldValue);
+                        newValue = getFieldDisplayValue(field, newValue);
                     }
 
                     // Format task and project dates consistently.
@@ -260,7 +420,11 @@ function describeLog(log: Audit, users: UserListItem[], projects: Project[], arc
 
             // Return the entity name and its recognised field changes.
             if (descriptions.length > 0) {
-                return `${entity} "${name}" was updated:\n${descriptions.join('\n')}`;
+                const affectedTask = log.entity === 'task'
+                    ? tasks.find((task) => task.id === log.entity_id)
+                    : undefined;
+
+                return `${entity} "${name}" updated${getTaskContext(affectedTask, log)}:\n${descriptions.join('\n')}`;
             }
         }
     }
@@ -279,7 +443,7 @@ function describeLog(log: Audit, users: UserListItem[], projects: Project[], arc
             : log.changes?.name?.old;
 
         // Return the project action and its name.
-        return `${entity} was ${log.action}: ${String(name ?? 'Unnamed project')}`;
+        return `${entity} ${log.action}: ${String(name ?? 'Unnamed project')}`;
     }
 
     // Display multiple added team members together in one audit entry.
@@ -300,7 +464,7 @@ function describeLog(log: Audit, users: UserListItem[], projects: Project[], arc
         const teamName = addedMembers?.team_name ?? 'Unknown team';
 
         // Display the added member names and the team they joined.
-        return `${entity} was updated: ${names} added in "${teamName}" team`;
+        return `${entity} updated: ${names} added in "${teamName}" team`;
     }
 
     // Display multiple removed team members together in one audit entry.
@@ -322,16 +486,24 @@ function describeLog(log: Audit, users: UserListItem[], projects: Project[], arc
         const teamName = removedMembers?.team_name ?? 'Unknown team';
 
         // Display the removed member names and the team they left.
-        return `${entity} was updated: ${names} removed from "${teamName}" team`;
+        return `${entity} updated: ${names} removed from "${teamName}" team`;
     }
 
     // Use a general description for audit actions that do not have a special format.
-    return `${entity} was ${log.action}`;
+    return `${entity} ${log.action}`;
+}
+
+function getAvatarTextColor(hex: string): string {
+    const red = parseInt(hex.slice(1, 3), 16);
+    const green = parseInt(hex.slice(3, 5), 16);
+    const blue = parseInt(hex.slice(5, 7), 16);
+    const luminance = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
+    return luminance > 0.55 ? '#17181d' : '#ffffff';
 }
 
 export default function AuditHistoryPage() {
     const { users, avatarColors } = usePeopleState();
-    const { projects, archivedProjects } = useProjectState();
+    const { projects, archivedProjects, sections } = useProjectState();
 
     // Store all audit records retrieved from the database.
     const [logs, setLogs] = useState<Audit[]>([]);
@@ -459,6 +631,9 @@ export default function AuditHistoryPage() {
     // An empty dependency array means this effect runs when the component first mounts.
     }, []);
 
+    // Rebuild the rename history only when the audit records change.
+    const titleHistory = useMemo(() => buildTitleHistory(logs), [logs]);
+
     // Filter audit records according to the selected filters and search text.
     const filteredLogs = logs.filter((log) => {
 
@@ -500,7 +675,7 @@ export default function AuditHistoryPage() {
             formatDate(log.changed_at),
 
             // Include the readable audit description.
-            describeLog(log, users, projects, archivedProjects, tasks, teams),
+            describeLog(log, users, projects, archivedProjects, tasks, teams, titleHistory, sections),
 
             // Convert the changes object into text so its contents can also be searched.
             JSON.stringify(log.changes ?? {})
@@ -550,6 +725,13 @@ export default function AuditHistoryPage() {
         setSearchQuery('');
     }
 
+    // The Clear button is only useful when at least one filter or search is active.
+    const hasActiveFilters =
+        selectedUser !== 'Everyone' ||
+        selectedAction !== 'All Changes' ||
+        selectedEntity !== 'All Entities' ||
+        searchQuery !== '';
+
     if (isLoading) {
         return (
             <div className="audit-history-page">
@@ -580,7 +762,7 @@ export default function AuditHistoryPage() {
 
                 {/* Filter audit records by user */}
                 <select
-                    className="audit-history-filter"
+                    className="filter-select audit-history-filter"
                     aria-label="Filter by user"
                     value={selectedUser}
                     onChange={(e) => setSelectedUser(e.target.value)}
@@ -593,7 +775,7 @@ export default function AuditHistoryPage() {
 
                 {/* Filter audit records by action */}
                 <select
-                    className="audit-history-filter"
+                    className="filter-select audit-history-filter"
                     aria-label="Filter by action"
                     value={selectedAction}
                     onChange={(e) => setSelectedAction(e.target.value)}
@@ -608,7 +790,7 @@ export default function AuditHistoryPage() {
 
                 {/* Filter audit records by entity */}
                 <select
-                    className="audit-history-filter"
+                    className="filter-select audit-history-filter"
                     aria-label="Filter by type"
                     value={selectedEntity}
                     onChange={(e) => handleEntityChange(e.target.value)}
@@ -633,7 +815,14 @@ export default function AuditHistoryPage() {
                 />
 
                 {/* Clear all filters */}
-                <button className="audit-history-clear" type="button" onClick={handleClear}>Clear</button>
+                <button 
+                    className="audit-history-clear" 
+                    type="button" 
+                    onClick={handleClear}
+                    disabled={!hasActiveFilters}
+                >
+                    Clear
+                </button>
             </div>
 
             {/* Display audit records */}
@@ -664,16 +853,9 @@ export default function AuditHistoryPage() {
                                                     className="audit-history-avatar"
                                                     style={{
                                                         backgroundColor: (log.user_id ? avatarColors[log.user_id] : undefined) ?? '#808080',
-                                                        color: (() => {
-                                                            const hex = ((log.user_id ? avatarColors[log.user_id] : undefined) ?? '#808080').replace('#', '');
-                                                            const red = parseInt(hex.substring(0, 2), 16);
-                                                            const green = parseInt(hex.substring(2, 4), 16);
-                                                            const blue = parseInt(hex.substring(4, 6), 16);
-
-                                                            const brightness = (red * 299 + green * 587 + blue * 114) / 1000;
-
-                                                            return brightness >= 150 ? '#000000' : '#FFFFFF';
-                                                        })()
+                                                        color: getAvatarTextColor(
+                                                            (log.user_id ? avatarColors[log.user_id] : undefined) ?? '#808080'
+                                                        )
                                                     }}
                                                     aria-hidden="true"
                                                 >
@@ -685,7 +867,7 @@ export default function AuditHistoryPage() {
 
                                         <td className="audit-history-col-what">
                                             <span style={{ whiteSpace: 'pre-line' }}>
-                                                {describeLog(log, users, projects, archivedProjects, tasks, teams)}
+                                                {describeLog(log, users, projects, archivedProjects, tasks, teams, titleHistory, sections)}
                                             </span>
                                             {log.changes &&
                                                 !(log.entity === 'task' && (
