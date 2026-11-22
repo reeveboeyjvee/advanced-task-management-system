@@ -3,8 +3,17 @@ import type { UserListItem } from '../types/user';
 import { addAuditLog } from './auditApi';
 import type { AuditChange } from '../types/audit';
 
-// Retrieve all users who belong to a specific team.
+// Retrieve all users who belong to a specific team, including the team creator.
 export async function getTeamMembers(teamId: string): Promise<UserListItem[]> {
+    const { data: team, error: teamError } = await supabase
+        .from('teams')
+        .select('created_by')
+        .eq('id', teamId)
+        .is('deleted_at', null)
+        .single();
+
+    if (teamError) throw teamError;
+
     const { data, error } = await supabase
         .from('team_members')
         .select('users (id, name, email)')
@@ -12,8 +21,22 @@ export async function getTeamMembers(teamId: string): Promise<UserListItem[]> {
 
     if (error) throw error;
 
-    // Return the user profiles instead of the membership records.
-    return data.map((member) => member.users as unknown as UserListItem);
+    const members = data.map((member) => member.users as unknown as UserListItem);
+
+    // Include the team creator if they are not already in the member list.
+    if (team.created_by && !members.some((member) => member.id === team.created_by)) {
+        const { data: creator, error: creatorError } = await supabase
+            .from('users')
+            .select('id, name, email')
+            .eq('id', team.created_by)
+            .single();
+
+        if (creatorError) throw creatorError;
+
+        members.push(creator as UserListItem);
+    }
+
+    return members;
 }
 
 // Add an existing user to a team.

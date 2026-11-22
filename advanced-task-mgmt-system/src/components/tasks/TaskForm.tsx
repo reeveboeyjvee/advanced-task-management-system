@@ -17,9 +17,7 @@ import { getUsers } from '../../api/userApi';
 import type { UserListItem } from '../../types/user';
 import TagSelect from './TagSelect';
 import { getTaskTagIds } from '../../api/tagApi';
-import { getTeams } from '../../api/teamApi';
 import { getTeamMembers } from '../../api/teamMemberApi';
-import type { Team } from '../../types/team';
 
 export type TaskFormSubmitData = CreateTaskInput & { tagIds: string[] };
 
@@ -123,87 +121,68 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
     // Store the registered user profiles available for task assignment.
     const [users, setUsers] = useState<UserListItem[]>([]);
 
-    // Keep the complete registered-user list for the All Users filter.
-    const [allUsers, setAllUsers] = useState<UserListItem[]>([]);
-
-    // Store the active teams available for filtering task assignees.
-    const [teams, setTeams] = useState<Team[]>([]);
-
-    // Track the selected team in the assignee filter.
-    // An empty string means all registered users.
-    const [selectedTeamId, setSelectedTeamId] = useState<string>('');
-
     // Track whether user profiles are still being retrieved.
     const [isLoadingUsers, setIsLoadingUsers] = useState<boolean>(true);
 
     // Store an error if retrieving user profiles fails.
     const [userLoadError, setUserLoadError] = useState<string | null>(null);
 
-    // Retrieve registered users when the task form is opened.
+    const selectedProjectTeamId = 
+        projects.find((project) => project.id === formValues.projectId)?.team_id ?? null;
+
+    // Retrieve users who are eligible for assignment based on the selected project.
     useEffect(() => {
         let isActive = true;
 
-        async function loadUsers() {
+        async function loadEligibleUsers() {
+            setIsLoadingUsers(true);
+            setUserLoadError(null);
+
             try {
-                const userProfiles = await getUsers(); // Retrieves registered profiles from Supabase.
-                const availableTeams = await getTeams(); // Retrieve active teams for the assignee filter.
+
+                let eligibleUsers: UserListItem[];
+
+                if (selectedProjectTeamId) {
+                    // Team projects allow their creator and team members.
+                    eligibleUsers = await getTeamMembers(selectedProjectTeamId);
+                } else {
+                    // Personal projects and tasks without a project
+                    // can only be assigned to the logged-in user.
+                    const registeredUsers = await getUsers();
+                    eligibleUsers = registeredUsers.filter((profile) => profile.id === user?.id);
+                }
+
                 if (isActive) {
-                    setUsers(userProfiles); // Stores the retrieved profiles.
-                    setAllUsers(userProfiles);
-                    setTeams(availableTeams);
+                    setUsers(eligibleUsers);
+
+                    // Clear the assignee if they are no longer eligible.
+                    setFormValues((currentValues) => ({
+                        ...currentValues,
+                        assigneeId: eligibleUsers.some(
+                            (eligibleUser) => eligibleUser.id === currentValues.assigneeId
+                        )
+                            ? currentValues.assigneeId
+                            : ''
+                    }));
                 }
             } catch (error) {
                 if (isActive) {
-                    setUserLoadError('Unable to load registered users.');
-                    console.error('Unable to load users:', error);
+                    setUserLoadError('Unable to load eligible assignees.');
+                    console.error('Unable to load eligible assignees:', error);
                 }
             } finally {
                 if (isActive) {
-                    // To stop the loading indicator whether the request succeeds or fails.
                     setIsLoadingUsers(false);
                 }
             }
         }
 
-        loadUsers();
-
-        // Prevent state updates if the form is closed before loading finishes.
-        return () => {
-            isActive = false;
-        };
-    }, []);
-
-    // Retrieve members when a specific team is selected.
-    useEffect(() => {
-        let isActive = true;
-
-        async function loadTeamMembers() {
-            // Show all registered users when no team is selected.
-            if (!selectedTeamId) {
-                setUsers(allUsers);
-                return;
-            }
-
-            try {
-                const members = await getTeamMembers(selectedTeamId);
-
-                if (isActive) {
-                    setUsers(members);
-                }
-            } catch (error) {
-                if (isActive) {
-                    setUserLoadError('Unable to load team members.');
-                    console.error('Unable to load team members:', error);
-                }
-            }
-        }
-
-        loadTeamMembers();
+        loadEligibleUsers();
 
         return () => {
             isActive = false;
         };
-    }, [selectedTeamId, allUsers]);
+    }, [formValues.projectId, selectedProjectTeamId, user?.id]);
 
     // Retrieve previously assigned tags when editing an existing task.
     useEffect(() => {
@@ -427,7 +406,7 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
                     id="task-project"
                     value={formValues.projectId}
                     onChange={(e) => {
-                        updateFormValues({ projectId: e.target.value, sectionId: '' });
+                        updateFormValues({ projectId: e.target.value, sectionId: '', assigneeId: '' });
                     }}
                 >
                     <option value="">No Project</option>
@@ -474,21 +453,6 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
                     <option value="In Progress">In Progress</option>
                     <option value="In Review">In Review</option>
                     <option value="Done">Done</option>
-                </select>
-                <label htmlFor="assignee-team-filter">Filter by Team</label>
-                <select
-                    id="assignee-team-filter"
-                    value={selectedTeamId}
-                    onChange={(e) => setSelectedTeamId(e.target.value)}
-                    disabled={isLoadingUsers || !!userLoadError}
-                >
-                    <option value="">All Users</option>
-
-                    {teams.map((team) => (
-                        <option key={team.id} value={team.id}>
-                            {team.name}
-                        </option>
-                    ))}
                 </select>
                 <label htmlFor="task-assignee">Assignee</label>
                 <select
