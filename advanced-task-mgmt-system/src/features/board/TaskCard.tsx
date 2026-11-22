@@ -1,5 +1,7 @@
 import { memo } from 'react';
-import { formatDateOnly } from '../../utils/dateUtils';
+import { addDays, isWithinInterval, startOfDay } from 'date-fns';
+import { formatDateOnly, parseDateOnly } from '../../utils/dateUtils';
+import { isTaskOverdue } from '../../logic/taskFilters';
 import type { Task } from '../../types/task';
 import type { Project } from '../../types/project';
 import type { Tag } from '../../types/tag';
@@ -13,6 +15,36 @@ function getAvatarTextColor(hex: string): string {
     const blue = parseInt(hex.slice(5, 7), 16);
     const luminance = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
     return luminance > 0.55 ? '#17181d' : '#ffffff';
+}
+
+// Choose dark or white text so tag names stay readable against their background colour.
+function getTagTextColor(hex: string): string {
+    const red = parseInt(hex.slice(1, 3), 16);
+    const green = parseInt(hex.slice(3, 5), 16);
+    const blue = parseInt(hex.slice(5, 7), 16);
+    const luminance = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
+
+    return luminance > 0.55 ? '#17181d' : '#ffffff';
+}
+
+// Number of days ahead that count as "due soon". This matches the
+// "Upcoming tasks (Due in the next 7 days)" card on the Dashboard.
+const DUE_SOON_DAYS = 7;
+
+type DueDateState = 'overdue' | 'upcoming' | null;
+
+// Decide how the due date should be highlighted:
+// red for overdue, amber for due within the next 7 days, none otherwise.
+// Finished tasks and tasks without a due date are never highlighted.
+function getDueDateState(task: Task, today: Date): DueDateState {
+    if (task.status === 'Done' || !task.due_date) return null;
+
+    if (isTaskOverdue(task)) return 'overdue';
+
+    const dueDate = parseDateOnly(task.due_date);
+    if (!dueDate) return null;
+
+    return isWithinInterval(dueDate, { start: today, end: addDays(today, DUE_SOON_DAYS) }) ? 'upcoming' : null;
 }
 
 interface TaskCardProps {
@@ -46,6 +78,7 @@ function TaskCard({ task, project, tags, assignee, assigneeAvatarColor, complete
     // Calculate the avatar text colour for sufficient contrast.
     const assigneeTextColor = getAvatarTextColor(assigneeAvatarColor);
     const formattedDueDate = formatDateOnly(task.due_date);
+    const dueDateState = getDueDateState(task, startOfDay(new Date()));
 
     // Register the task card as a draggable element.
     const { ref, handleRef, isDragging } = useDraggable({ id: task.id });
@@ -75,7 +108,10 @@ function TaskCard({ task, project, tags, assignee, assigneeAvatarColor, complete
                             <span
                                 className="kanban-task-tag"
                                 key={tag.id}
-                                style={{ backgroundColor: tag.color ?? '#808080' }}
+                                style={{
+                                    backgroundColor: tag.color ?? '#808080',
+                                    color: getTagTextColor(tag.color ?? '#808080')
+                                }}
                             >
                                 {tag.name}
                             </span>
@@ -105,7 +141,25 @@ function TaskCard({ task, project, tags, assignee, assigneeAvatarColor, complete
                         {task.priority}
                     </span>
 
-                    <span className="kanban-task-due-date">Due: {formattedDueDate}</span>
+                    {/* Only the date is coloured. The "Due:" label keeps its normal colour. */}
+                    <span className="kanban-task-due-date">
+                        Due:{' '}
+                        <span
+                            className={
+                                dueDateState
+                                    ? `kanban-due-date-value kanban-due-date-${dueDateState}`
+                                    : 'kanban-due-date-value'
+                            }
+                        >
+                            {formattedDueDate}
+                        </span>
+                        {dueDateState === 'overdue' && (
+                            <span className="visually-hidden"> (overdue)</span>
+                        )}
+                        {dueDateState === 'upcoming' && (
+                            <span className="visually-hidden"> (due within the next 7 days)</span>
+                        )}
+                    </span>
 
                     {assignee ? (
                         <span

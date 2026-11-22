@@ -5,6 +5,7 @@ import type { AuditChange } from '../types/audit';
 import { canAddChecklistItem, getTaskDepth, MAX_CHECKLIST_DEPTH,
     validateChecklistTitle
 } from '../logic/checklistRules';
+import { getTaskTagIds, saveTaskTagIds } from './tagApi';
 
 // Fields that can be supplied when creating a task.
 export type CreateTaskInput = Pick<Task, 'title' | 'priority' | 'status'> &
@@ -114,17 +115,112 @@ export async function getTasksByIds(taskIds: string[]): Promise<Task[]> {
     return allTasks;
 }
 
-// Check whether a task has already generated its next occurrence.
+
+// Check whether an active task has already generated its next occurrence.
 export async function getRecurringOccurrence(sourceTaskId: string): Promise<Task | null> {
     const { data, error } = await supabase
         .from('tasks')
         .select('*')
         .eq('recurrence_source_id', sourceTaskId)
+        .is('deleted_at', null)
         .maybeSingle();
 
-    if (error) throw error; // Return the database error if the request fails.
+    if (error) throw error;
 
     return data as Task | null;
+}
+
+type RecurringTaskNode = {
+    task: Task;
+    children: RecurringTaskNode[];
+}
+
+
+// Create the next recurring task and copy its tags and subtask hierarchy.
+export async function createRecurringOccurrence(
+    sourceTask: Task,
+    nextTask: CreateTaskInput
+): Promise<Task> {
+    // Retrieve all active tasks to identify the complete subtask hierarchy.
+    const { data, error } = await supabase
+        .from('tasks')
+        .select('*')
+        .is('deleted_at', null);
+
+    if (error) throw error;
+
+    const activeTasks = (data ?? []) as Task[];
+
+    // Build a map of subtasks belonging to each parent.
+    const childrenByParent = new Map<string, Task[]>();
+
+    for (const task of activeTasks) {
+        if (task.parent_task_id === null) continue;
+
+        const children = childrenByParent.get(task.parent_task_id) ?? [];
+        children.push(task);
+        childrenByParent.set(task.parent_task_id, children);
+    }
+
+    // Collect all descendants while preserving their hierarchy.
+    function buildSubtaskTree(parentId: string, visited: Set<string>): RecurringTaskNode[] {
+        const children = childrenByParent.get(parentId) ?? [];
+
+        return children.map((child) => {
+            if (visited.has(child.id)) {
+                throw new Error('Circular subtask relationship detected.');
+            }
+
+            const nextVisited = new Set(visited);
+            nextVisited.add(child.id);
+
+            return {
+                task: child,
+                children: buildSubtaskTree(child.id, nextVisited)
+            };
+        });
+    }
+
+    const subtaskTree = buildSubtaskTree(sourceTask.id, new Set([sourceTask.id]));
+
+    // Create the next main task.
+    const createdTask = await createTask(nextTask);
+
+    // Copy the original task's tags.
+    const sourceTagIds = await getTaskTagIds(sourceTask.id);
+    await saveTaskTagIds(createdTask.id, sourceTagIds);
+
+    // Copy each subtask under its corresponding new parent.
+    async function copySubtasks(nodes: RecurringTaskNode[], newParentId: string): Promise<void> {
+        for (const node of nodes) {
+            const original = node.task;
+
+            const copiedSubtask = await createTask({
+                title: original.title,
+                description: original.description,
+                priority: original.priority,
+                status: 'To Do',
+                project_id: original.project_id,
+                section_id: original.section_id,
+                parent_task_id: newParentId,
+                assignee_id: original.assignee_id,
+                start_date: null,
+                due_date: null,
+                recurrence: original.recurrence,
+                position: original.position
+            });
+
+            // Preserve the original subtask's tag assignments.
+            const subtaskTagIds = await getTaskTagIds(original.id);
+            await saveTaskTagIds(copiedSubtask.id, subtaskTagIds);
+
+            await copySubtasks(node.children, copiedSubtask.id);
+        }
+    }
+
+    await copySubtasks(subtaskTree, createdTask.id);
+
+    return createdTask;
 }
 
 // Insert a new task and return the created database record.
@@ -573,27 +669,85 @@ export async function restoreTask(taskId: string): Promise<Task[]> {
 
 // Create a duplicate task using the original task's details.
 export async function duplicateTask(task: Task): Promise<Task> {
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+
+    if (userError) throw userError;
+
+    if (!user) {
+        throw new Error('You must be logged in to duplicate a task.');
+    }
+
+    const tagIds = await getTaskTagIds(task.id);
+
+    // Default to the current user for standalone and personal tasks.
+    let assigneeId: string | null = user.id;
+
+    if (task.project_id !== null) {
+        const { data: project, error: projectError } = await supabase
+            .from('projects')
+            .select('team_id')
+            .eq('id', task.project_id)
+            .single();
+
+        if (projectError) throw projectError;
+
+        if (project.team_id !== null) {
+            // Preserve the original assignee if they are eligible.
+            const { data: team, error: teamError } = await supabase
+                .from('teams')
+                .select('created_by')
+                .eq('id', project.team_id)
+                .single();
+
+            if (teamError) throw teamError;
+
+            const { data: membership, error: membershipError } = await supabase
+                .from('team_members')
+                .select('user_id')
+                .eq('team_id', project.team_id)
+                .eq('user_id', task.assignee_id ?? '')
+                .maybeSingle();
+
+            if (membershipError) throw membershipError;
+
+            const originalAssigneeEligible =
+                task.assignee_id === null ||
+                task.assignee_id === team.created_by ||
+                membership !== null;
+
+            if (originalAssigneeEligible) {
+                assigneeId = task.assignee_id;
+            }
+        }
+    }
+
+    // Append (Copy) to the current task title.
+    const duplicateTitle = `${task.title} (Copy)`;
+
     const duplicate: CreateTaskInput = {
-        title: `${task.title} (1)`,
+        title: duplicateTitle,
         priority: task.priority,
         status: task.status,
         project_id: task.project_id,
         section_id: task.section_id,
         parent_task_id: task.parent_task_id,
-        assignee_id: task.assignee_id,
+        assignee_id: assigneeId,
         description: task.description,
         start_date: task.start_date,
         due_date: task.due_date,
         recurrence: task.recurrence
     };
 
-    // Create the duplicate and record both task titles.
-    return createTask(duplicate, 'duplicated', {
+    const duplicatedTask = await createTask(duplicate, 'duplicated', {
         title: {
             old: task.title,
-            new: duplicate.title
+            new: duplicateTitle
         }
     });
+
+    await saveTaskTagIds(duplicatedTask.id, tagIds);
+
+    return duplicatedTask;
 }
 
 // Archive a task and record the activity.

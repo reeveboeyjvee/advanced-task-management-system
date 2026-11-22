@@ -51,22 +51,68 @@ describe('Audit API', () => {
     });
 
     it('retrieves audit logs for a specific entity', async () => {
-        const order = vi.fn().mockResolvedValue({
+        const taskRows = [
+            { id: 'task-002', parent_task_id: 'task-001' },
+            { id: 'task-003', parent_task_id: 'task-002' }
+        ];
+
+        const taskIn = vi.fn()
+            .mockResolvedValueOnce({
+                data: [taskRows[0]],
+                error: null
+            })
+            .mockResolvedValueOnce({
+                data: [taskRows[1]],
+                error: null
+            })
+            .mockResolvedValueOnce({
+                data: [],
+                error: null
+            });
+
+        const auditOrder = vi.fn().mockResolvedValue({
             data: [mockAudit],
             error: null
         });
 
-        const secondEq = vi.fn().mockReturnValue({ order });
-        const firstEq = vi.fn().mockReturnValue({ eq: secondEq });
-        const select = vi.fn().mockReturnValue({ eq: firstEq });
+        const auditIn = vi.fn().mockReturnValue({
+            order: auditOrder
+        });
+
+        const auditEq = vi.fn().mockReturnValue({
+            in: auditIn
+        });
+
+        const auditSelect = vi.fn().mockReturnValue({
+            eq: auditEq
+        });
+
+        const taskSelect = vi.fn().mockReturnValue({
+            in: taskIn
+        });
+
         const from = vi.mocked(supabase.from);
 
-        from.mockReturnValue({ select } as never);
+        from.mockImplementation(((table: string) => {
+            if (table === 'tasks') {
+                return { select: taskSelect } as never;
+            }
+
+            return { select: auditSelect } as never;
+        }) as typeof supabase.from);
 
         const result = await getAuditLogs('task', 'task-001');
 
-        expect(firstEq).toHaveBeenCalledWith('entity', 'task');
-        expect(secondEq).toHaveBeenCalledWith('entity_id', 'task-001');
+        expect(taskIn).toHaveBeenNthCalledWith(1, 'parent_task_id', ['task-001']);
+        expect(taskIn).toHaveBeenNthCalledWith(2, 'parent_task_id', ['task-002']);
+        expect(taskIn).toHaveBeenNthCalledWith(3, 'parent_task_id', ['task-003']);
+
+        expect(auditEq).toHaveBeenCalledWith('entity', 'task');
+        expect(auditIn).toHaveBeenCalledWith(
+            'entity_id',
+            ['task-001', 'task-002', 'task-003']
+        );
+
         expect(result).toEqual([mockAudit]);
     });
 

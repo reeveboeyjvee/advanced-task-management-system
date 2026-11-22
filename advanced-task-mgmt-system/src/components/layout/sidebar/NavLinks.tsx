@@ -98,7 +98,7 @@ function NavLinks({ isCollapsed }: { isCollapsed: boolean }) {
                             title="Team"
                             className={({ isActive }) => (isActive ? 'active' : '')}
                         >
-                            <span className="nav-icon">👥</span>
+                            <span className="nav-icon">👨‍👩‍👧‍👦</span>
                             {!isCollapsed && <span className="nav-label">Team</span>}
                         </NavLink>
                     </li>

@@ -736,7 +736,7 @@ export default function AuditHistoryPage() {
         return (
             <div className="audit-history-page">
                 <h1>Audit history</h1>
-                <p>Who changed what, and when.</p>
+                <p>Who changed what and when.</p>
                 <p className="audit-history-message">Loading audit history...</p>
             </div>
         )
@@ -746,7 +746,7 @@ export default function AuditHistoryPage() {
         return (
             <div className="audit-history-page">
                 <h1>Audit history</h1>
-                <p>Who changed what, and when.</p>
+                <p>Who changed what and when.</p>
                 <p className="audit-history-error" role="alert">{error}</p>
             </div>
         )
@@ -755,7 +755,7 @@ export default function AuditHistoryPage() {
     return (
         <div className="audit-history-page">
             <h1>Audit history</h1>
-            <p>Who changed what, and when.</p>
+            <p>Who changed what and when.</p>
 
             {/* Filter and search controls */}
             <div className="audit-history-toolbar">
@@ -825,12 +825,21 @@ export default function AuditHistoryPage() {
                 </button>
             </div>
 
-            {/* Display audit records */}
-            <div className="audit-history-table-wrap">
+            {/* Display audit records. When the table is wider than the screen it scrolls
+                sideways, so it is a labelled region that keyboard users can focus. */}
+            <div
+                className="audit-history-table-wrap"
+                {...(filteredLogs.length > 0
+                    ? { role: 'region', 'aria-label': 'Audit history entries', tabIndex: 0 }
+                    : {})}
+            >
                 {filteredLogs.length === 0 ? (
                     <p className="audit-history-empty">No audit records found. Try clearing the filters.</p>
                 ) : (
                     <table className="audit-history-table">
+                        <caption className="visually-hidden">
+                            Audit history: who changed what and when
+                        </caption>
                         <thead>
                             <tr>
                                 <th className="audit-history-col-when">When</th>
@@ -866,7 +875,7 @@ export default function AuditHistoryPage() {
                                         </td>
 
                                         <td className="audit-history-col-what">
-                                            <span style={{ whiteSpace: 'pre-line' }}>
+                                            <span className="audit-history-description">
                                                 {describeLog(log, users, projects, archivedProjects, tasks, teams, titleHistory, sections)}
                                             </span>
                                             {log.changes &&
@@ -918,8 +927,8 @@ export default function AuditHistoryPage() {
                     </table>
                 )}
             </div>
-            <div className="audit-history-pagination">
-                <p className="audit-history-count">
+            <nav className="audit-history-pagination" aria-label="Audit history pages">
+                <p className="audit-history-count" aria-live="polite">
                     Showing {filteredLogs.length === 0 ? 0 : startIndex + 1}–{Math.min(startIndex + pageSize, filteredLogs.length)} of {filteredLogs.length} entries
                 </p>
                 <div className="audit-history-pagination-buttons">
@@ -979,7 +988,7 @@ export default function AuditHistoryPage() {
                         Next
                     </button>
                 </div>
-            </div>
+            </nav>
         </div>
     )
 }

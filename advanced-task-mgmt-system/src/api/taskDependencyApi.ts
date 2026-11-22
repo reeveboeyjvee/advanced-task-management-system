@@ -24,6 +24,37 @@ export async function createTaskDependency(taskId: string, dependsOnTaskId: stri
         throw new Error('A task cannot depend on itself.');
     }
 
+    // Retrieve both tasks to validate their project and hierarchy.
+    const { data: taskRecords, error: taskError } = await supabase
+        .from('tasks')
+        .select('id, project_id, parent_task_id, archived_at, deleted_at')
+        .in('id', [taskId, dependsOnTaskId]);
+
+    if (taskError) throw taskError;
+
+    const currentTask = taskRecords?.find((item) => item.id === taskId);
+    const prerequisiteTask = taskRecords?.find((item) => item.id === dependsOnTaskId);
+
+    if (!currentTask || !prerequisiteTask) {
+        throw new Error('Unable to find both tasks for this dependency.');
+    }
+
+    // Dependencies are only allowed between active main tasks.
+    if (currentTask.parent_task_id !== null ||
+        prerequisiteTask.parent_task_id !== null ||
+        currentTask.archived_at !== null ||
+        prerequisiteTask.archived_at !== null ||
+        currentTask.deleted_at !== null ||
+        prerequisiteTask.deleted_at !== null
+    ) {
+        throw new Error('Dependencies can only be created between active main tasks.');
+    }
+
+    // Both tasks must belong to the same project, including standalone tasks.
+    if (currentTask.project_id !== prerequisiteTask.project_id) {
+        throw new Error('Tasks must belong to the same project to create a dependency.');
+    }
+
     // Prevent duplicate dependency relationships.
     if (existingDependencies.some(
             (dependency) => dependency.task_id === taskId && dependency.depends_on_task_id === dependsOnTaskId

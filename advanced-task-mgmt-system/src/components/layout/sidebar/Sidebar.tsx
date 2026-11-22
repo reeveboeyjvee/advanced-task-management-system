@@ -1,14 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
 import NavLinks from './NavLinks';
-import ProjectSwitcher from './ProjectSwitcher';
 import '../../../styles/Sidebar.css';
-import type { Project } from '../../../types/project';
-
-interface SidebarProps {
-    projects: Project[];
-    isLoading: boolean;
-}
 
 // Browser storage key used to remember the sidebar's collapsed state.
 const SIDEBAR_STORAGE_KEY = 'taskhub-sidebar-collapsed';
@@ -44,7 +37,7 @@ function useMediaQuery(query: string): boolean {
 
 // Desktop, tablet and landscape phone: side sidebar that can collapse.
 // Portrait phone: top bar with a dropdown menu.
-function Sidebar({ projects, isLoading }: SidebarProps) {
+export default function Sidebar() {
     const isMobilePortrait = useMediaQuery(MOBILE_PORTRAIT_QUERY);
 
     // Saved side sidebar state (ignored on portrait phones).
@@ -131,11 +124,8 @@ function Sidebar({ projects, isLoading }: SidebarProps) {
                 className={`sidebar-content${isMobilePortrait && isMobileOpen ? ' open' : ''}`}
                 onClick={handleContentClick}
             >
-                {!showCollapsed && <ProjectSwitcher projects={projects} isLoading={isLoading} />}
                 <NavLinks isCollapsed={showCollapsed} />
             </div>
         </aside>
     )
 }
-
-export default Sidebar

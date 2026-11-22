@@ -4,7 +4,7 @@ import { useGlobalSearch } from '../../../hooks/useGlobalSearch';
 import type { GlobalSearchCategory } from '../../../types/globalSearch';
 import '../../../styles/GlobalSearch.css';
 
-function GlobalSearch() {
+export default function GlobalSearch() {
     // Store the text entered by the user.
     const [search, setSearch] = useState<string>('');
 
@@ -25,7 +25,7 @@ function GlobalSearch() {
         'Dependency',
         'Comment',
         'Activity',
-        'Page',
+        'Page'
     ];
 
     // Group matching results according to their category.
@@ -54,7 +54,7 @@ function GlobalSearch() {
                 <mark key={index}>{part}</mark>
             ) : (
                 part
-            ),
+            )
         );
     }
 
@@ -74,6 +74,16 @@ function GlobalSearch() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
             />
+            {search.length > 0 && (
+                <button
+                    type="button"
+                    className="global-search-clear"
+                    onClick={() => setSearch('')}
+                    aria-label="Clear search"
+                >
+                    ×
+                </button>
+            )}
             {/* Display search results when a keyword is entered. */}
             {search.trim() && (
                 <div className="global-search-results">
@@ -114,7 +124,5 @@ function GlobalSearch() {
                 </div>
             )}
         </div>
-    );
+    )
 }
-
-export default GlobalSearch;

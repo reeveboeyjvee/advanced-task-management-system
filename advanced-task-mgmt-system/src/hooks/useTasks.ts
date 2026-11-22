@@ -1,6 +1,8 @@
 import { createTask, getTasks, updateTask, deleteTask, restoreTask, duplicateTask as duplicateTaskApi,
-    archiveTask as archiveTaskApi, restoreArchivedTask as restoreArchivedTaskApi,
+    archiveTask as archiveTaskApi, restoreArchivedTask as restoreArchivedTaskApi, getRecurringOccurrence,
+    createRecurringOccurrence
 } from '../api/taskApi';
+import { getNextRecurrenceDate } from '../logic/recurrenceRules';
 import type { CreateTaskInput, UpdateTaskInput } from '../api/taskApi';
 import type { Task, TaskDependency } from '../types/task';
 import { useTaskState, useAppStatus } from '../state/StateContext';
@@ -63,12 +65,15 @@ export function useTasks() {
     }, [addTaskWithResult]);
 
     // Update an existing task by using its ID and the fields that need to change
-    const editTask = useCallback(async (taskId: string, updates: UpdateTaskInput,
+    const editTask = useCallback(async (
+        taskId: string,
+        updates: UpdateTaskInput,
         options: {
             refresh?: boolean;
             showToast?: boolean;
             completedDependencyTaskIds?: ReadonlySet<string>;
-        } = {}): Promise<boolean> => {
+        } = {}
+    ): Promise<boolean> => {
         const currentTask = tasks.find((task) => task.id === taskId);
         const taskTitle = updates.title ?? currentTask?.title ?? 'Task';
 
@@ -88,7 +93,6 @@ export function useTasks() {
                         (task) => task.id === dependency.depends_on_task_id
                     );
 
-                    // A missing or unfinished dependency is considered unresolved.
                     return !requiredTask || requiredTask.status !== 'Done';
                 });
 
@@ -110,9 +114,91 @@ export function useTasks() {
                     return false;
                 }
             }
-            // Send the task ID and updated information to the API.
+
+            // Save the task changes.
             const updatedTask = await updateTask(taskId, updates);
             dispatch({ type: 'UPDATE_TASK', payload: updatedTask });
+
+            // Generate the next occurrence only when the task first becomes Done.
+            const newlyCompleted = currentTask?.status !== 'Done' && updatedTask.status === 'Done';
+
+            if (newlyCompleted && updatedTask.recurrence) {
+                try {
+                    // Prevent generating the same occurrence more than once.
+                    const existingOccurrence = await getRecurringOccurrence(updatedTask.id);
+
+                    if (!existingOccurrence) {
+                        // Retrieve the latest task records to find the original recurrence.
+                        const allTasks = await getTasks();
+                        let originalTask = updatedTask;
+
+                        while (originalTask.recurrence_source_id) {
+                            const parentTask = allTasks.find(
+                                (task) => task.id === originalTask.recurrence_source_id
+                            );
+                            if (!parentTask) break;
+                            originalTask = parentTask;
+                        }
+
+                        // Calculate exactly one scheduled recurrence interval ahead.
+                        const nextStartDate = updatedTask.start_date
+                            ? getNextRecurrenceDate(
+                                updatedTask.start_date,
+                                updatedTask.recurrence,
+                                originalTask.start_date
+                                    ? Number(originalTask.start_date.slice(8, 10))
+                                    : undefined
+                            )
+                            : null;
+
+                        const nextDueDate = updatedTask.due_date
+                            ? getNextRecurrenceDate(
+                                updatedTask.due_date,
+                                updatedTask.recurrence,
+                                originalTask.due_date
+                                    ? Number(originalTask.due_date.slice(8, 10))
+                                    : undefined
+                            )
+                            : null;
+
+                        const nextOccurrence: CreateTaskInput = {
+                            title: updatedTask.title,
+                            description: updatedTask.description,
+                            priority: updatedTask.priority,
+                            status: 'To Do',
+                            project_id: updatedTask.project_id,
+                            section_id: updatedTask.section_id,
+                            assignee_id: updatedTask.assignee_id,
+                            start_date: nextStartDate,
+                            due_date: nextDueDate,
+                            recurrence: updatedTask.recurrence,
+                            recurrence_source_id: updatedTask.id
+                        };
+                        
+                        const createdOccurrence = await createRecurringOccurrence(
+                            updatedTask,
+                            nextOccurrence
+                        );
+
+                        dispatch({
+                            type: 'PREPEND_TASK',
+                            payload: createdOccurrence
+                        });
+                    }
+                } catch (recurrenceError) {
+                    console.error(
+                        'Unable to create the next recurring task:',
+                        recurrenceError
+                    );
+
+                    if (options.showToast !== false) {
+                        showToast(
+                            'Task completed, but its next recurring occurrence could not be created.',
+                            'error'
+                        );
+                    }
+                }
+            }
 
             if (options.refresh !== false) {
                 await refreshData();
@@ -125,9 +211,11 @@ export function useTasks() {
             return true;
         } catch (error) {
             console.error('Unable to update task:', error);
+
             if (options.showToast !== false) {
                 showToast(`Failed to update "${taskTitle}".`, 'error');
             }
+
             return false;
         }
     }, [tasks, dispatch, refreshData, showToast]);
@@ -165,7 +253,7 @@ export function useTasks() {
             const duplicatedTask = await duplicateTaskApi(task);
             dispatch({ type: 'PREPEND_TASK', payload: duplicatedTask });
 
-            showToast(`"${duplicatedTask.title}" duplicated successfully.`, 'success');
+            showToast(`"${task.title}" duplicated successfully.`, 'success');
             return true;
         } catch (error) {
             console.error('Unable to duplicate task:', error);

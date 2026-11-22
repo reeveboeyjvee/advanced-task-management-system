@@ -9,260 +9,67 @@
     font-family: 'Figtree', sans-serif;
 }
 
-/* Main application layout containing the sidebar and page content */
-.app-layout {
-    display: flex;
-    width: 100%;
-    height: 100vh;
-    height: 100dvh;
-    min-height: 0;
-    background-color: var(--app-bg);
-    color: var(--text-primary);
-    overflow: hidden;
-}
-
-/* Main content wrapper containing the TopBar and PageArea */
-.app-content {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-width: 0;
-    height: 100vh;
-    height: 100dvh;
-    min-height: 0;
-}
-
-/* Responsive layout for smaller screens */
-@media (max-width: 768px) {
-    .app-layout {
-        width: 100%;
-    }
-
-    .app-content {
-        min-width: 0;
-    }
-}
-
-/* Main content area.
-   flex: 1 allows it to occupy the remaining horizontal space
-   after the sidebar has taken its width. */
-main {
-    flex: 1;
-    min-width: 0;
-    padding: 24px;
-}
-
 /* ==============================
-   SHARED PAGE TITLE
-   One h1 style for every page (Dashboard, Projects, Tasks, Board, ...).
-   Because it targets the h1 inside .page-area, it works no matter which
-   wrapper class a page uses. Do not restyle h1 in page-specific CSS.
+   DESIGN TOKENS
+   Change a value here and the whole app follows.
+   (Colour variables such as --accent, --surface-bg come from your theme file.)
 ================================ */
-.page-area h1 {
-    margin: 0 0 8px;
-    color: var(--text-primary);
-    font-size: 2rem;
-    font-weight: 700;
-    line-height: 1.2;
-    text-align: left;
+:root {
+    /* Shape and size */
+    --control-radius: 10px;
+    --card-radius: 12px;
+    --control-height: 44px;
+    --dialog-width: min(600px, calc(100% - 32px));
+
+    /* Task table column widths (wide layout only).
+       Every column except the checkbox is a PERCENTAGE of the table, so when
+       there is extra room it is shared between ALL columns instead of piling
+       up as one huge gap in the Task column. At the smallest wide size
+       (1140px) each percentage is still big enough for its content:
+         Task 186px, Project 79px, Priority 113px, Status 132px, Assignee 124px,
+         Dates 92px each, Actions 270px (four buttons in one row).
+       The percentages plus the 44px checkbox column must stay at or below 100%
+       (they are 96.1% + 44px). If you change them, update the container query
+       "@container task-group (max-width: 1139px)" in the TASK TABLE section. */
+    --col-select: 44px;
+    --col-task: 16.3%;
+    --col-project: 6.9%;
+    --col-priority: 9.9%;
+    --col-status: 11.6%;
+    --col-assignee: 10.9%;
+    --col-date: 8.1%;
+    --col-actions: 23.7%; /* Edit, Duplicate, Archive, Delete in ONE row */
+
+    /* Page spacing (changes per screen size below) */
+    --page-pad-x: 32px;
+    --page-pad-y: 28px;
+
+    /* Dropdown option highlight */
+    --option-hover-bg: #a8c7fa;
+    --option-hover-text: #1f1f1f;
+
+    /* Focus ring used by every interactive element */
+    --focus-ring: 2px solid var(--accent);
 }
 
-/* Subtitle directly under the title (e.g. "View and manage your tasks.")
-   Same size on every page, left aligned with the title. */
-.page-area h1 + p {
-    margin: 0;
-    color: var(--text-secondary);
-    font-size: 16px;
-    line-height: 1.5;
-    text-align: left;
-}
-
-/* A title with no subtitle gets the same gap below it that a title + subtitle
-   header gets, so the content always starts at the same height. */
-.page-area h1:not(:has(+ p)) {
-    margin-bottom: 24px;
-}
-
-.counter {
-    font-size: 16px;
-    padding: 5px 10px;
-    border-radius: 5px;
-    color: var(--accent);
-    background: var(--accent-bg);
-    border: 2px solid transparent;
-    transition: border-color 0.3s;
-    margin-bottom: 24px;
-
-    &:hover {
-        border-color: var(--accent-border);
-    }
-    &:focus-visible {
-        outline: 2px solid var(--accent);
-        outline-offset: 2px;
-    }
-}
-
-.hero {
-    position: relative;
-
-    .base,
-    .framework,
-    .vite {
-        inset-inline: 0;
-        margin: 0 auto;
-    }
-
-    .base {
-        width: 170px;
-        position: relative;
-        z-index: 0;
-    }
-
-    .framework,
-    .vite {
-        position: absolute;
-    }
-
-    .framework {
-        z-index: 1;
-        top: 34px;
-        height: 28px;
-        transform: perspective(2000px) rotateZ(300deg) rotateX(44deg) rotateY(39deg) scale(1.4);
-    }
-
-    .vite {
-        z-index: 0;
-        top: 107px;
-        height: 26px;
-        width: auto;
-        transform: perspective(2000px) rotateZ(300deg) rotateX(40deg) rotateY(39deg) scale(0.8);
+@media (max-width: 1024px) {
+    :root {
+        --page-pad-x: 20px;
+        --page-pad-y: 20px;
     }
 }
 
-#center {
-    display: flex;
-    flex-direction: column;
-    gap: 25px;
-    place-content: center;
-    place-items: center;
-    flex-grow: 1;
-
-    @media (max-width: 1024px) {
-        padding: 32px 20px 24px;
-        gap: 18px;
+@media (max-width: 640px) {
+    :root {
+        --page-pad-x: 14px;
+        --page-pad-y: 16px;
     }
 }
 
-#next-steps {
-    display: flex;
-    border-top: 1px solid var(--border);
-    text-align: left;
-
-    & > div {
-        flex: 1 1 0;
-        padding: 32px;
-        @media (max-width: 1024px) {
-            padding: 24px 20px;
-        }
-    }
-
-    .icon {
-        margin-bottom: 16px;
-        width: 22px;
-        height: 22px;
-    }
-
-    @media (max-width: 1024px) {
-        flex-direction: column;
-        text-align: center;
-    }
-}
-
-#docs {
-    border-right: 1px solid var(--border);
-
-    @media (max-width: 1024px) {
-        border-right: none;
-        border-bottom: 1px solid var(--border);
-    }
-}
-
-#next-steps ul {
-    list-style: none;
-    padding: 0;
-    display: flex;
-    gap: 8px;
-    margin: 32px 0 0;
-
-    .logo {
-        height: 18px;
-    }
-
-    a {
-        color: var(--text-h);
-        font-size: 16px;
-        border-radius: 6px;
-        background: var(--social-bg);
-        display: flex;
-        padding: 6px 12px;
-        align-items: center;
-        gap: 8px;
-        text-decoration: none;
-        transition: box-shadow 0.3s;
-
-        &:hover {
-            box-shadow: var(--shadow);
-        }
-        .button-icon {
-            height: 18px;
-            width: 18px;
-        }
-    }
-
-    @media (max-width: 1024px) {
-        margin-top: 20px;
-        flex-wrap: wrap;
-        justify-content: center;
-
-        li {
-            flex: 1 1 calc(50% - 8px);
-        }
-
-        a {
-            width: 100%;
-            justify-content: center;
-            box-sizing: border-box;
-        }
-    }
-}
-
-#spacer {
-    height: 88px;
-    border-top: 1px solid var(--border);
-    @media (max-width: 1024px) {
-        height: 48px;
-    }
-}
-
-.ticks {
-    position: relative;
-    width: 100%;
-
-    &::before,
-    &::after {
-        content: '';
-        position: absolute;
-        top: -4.5px;
-        border: 5px solid transparent;
-    }
-
-    &::before {
-        left: 0;
-        border-left-color: var(--border);
-    }
-    &::after {
-        right: 0;
-        border-right-color: var(--border);
+@media (max-width: 380px) {
+    :root {
+        --page-pad-x: 10px;
+        --page-pad-y: 12px;
     }
 }
 
@@ -271,36 +78,162 @@ html,
 body,
 #root {
     width: 100%;
+    min-width: 320px;
     min-height: 100%;
     margin: 0;
 }
 
-/* Ensures the main content can shrink within the layout */
-.app-layout,
-.app-content {
-    min-width: 0;
+html,
+body {
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
 }
 
-/* Responsive layout for tablet screens */
+img,
+svg,
+video {
+    max-width: 100%;
+}
+
+/* ==============================
+   ACCESSIBILITY BASICS
+================================ */
+
+/* One focus ring for everything. :where() keeps it easy to override. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+}
+
+/* Checkboxes and radios use the theme accent colour */
+input[type='checkbox'],
+input[type='radio'] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+/* For screen-reader-only text */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Disabled controls look and behave the same everywhere */
+:where(button, input, select, textarea):disabled {
+    cursor: not-allowed;
+}
+
+/* Respect "reduce motion" */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* Windows High Contrast mode: keep controls visible */
+@media (forced-colors: active) {
+    button,
+    input,
+    select,
+    textarea {
+        border: 1px solid ButtonText;
+    }
+
+    .task-list-table th,
+    .task-list-table td {
+        border-bottom: 1px solid CanvasText;
+    }
+}
+
+/* ==============================
+   APP LAYOUT
+================================ */
+
+/* Main application layout containing the sidebar and page content */
+.app-layout {
+    display: flex;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    min-width: 0;
+    min-height: 0;
+    background-color: var(--app-bg);
+    color: var(--text-primary);
+    overflow: hidden;
+
+    /* Default look for fields (dialogs switch to --app-bg below) */
+    --field-bg: var(--surface-bg);
+}
+
+/* Main content wrapper containing the TopBar and PageArea */
+.app-content {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    min-height: 0;
+}
+
+/* The page area is the part that scrolls. The padding respects phone notches
+   and the home bar in portrait AND landscape. */
+main,
+.page-area {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    padding:
+        var(--page-pad-y)
+        max(var(--page-pad-x), env(safe-area-inset-right, 0px))
+        calc(var(--page-pad-y) + env(safe-area-inset-bottom, 0px))
+        max(var(--page-pad-x), env(safe-area-inset-left, 0px));
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+}
+
+/* Keep content readable on very wide monitors (left aligned) */
+@media (min-width: 1025px) {
+    main.page-area {
+        width: 100%;
+        max-width: 1600px;
+        margin-inline: 0;
+    }
+}
+
+/* Phones in portrait: stack the layout */
+@media (max-width: 640px) {
+    .app-layout {
+        flex-direction: column;
+    }
+}
+
+/* Topbar spacing */
 @media (max-width: 768px) {
     .topbar {
         padding: 0 16px;
     }
-
-    .page-area {
-        padding: 18px;
-    }
 }
 
-/* Responsive layout for mobile screens */
 @media (max-width: 480px) {
     .topbar {
         padding: 0 10px;
         gap: 6px;
-    }
-
-    .page-area {
-        padding: 12px;
     }
 
     .global-search {
@@ -308,7 +241,272 @@ body,
     }
 }
 
-/* Page heading and refresh button */
+/* ==============================
+   SHARED PAGE TITLE
+   One h1 style for every page. Do not restyle h1 in page-specific CSS.
+================================ */
+.page-area h1 {
+    margin: 0 0 8px;
+    color: var(--text-primary);
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.page-area h1 + p {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 16px;
+    line-height: 1.5;
+    text-align: left;
+}
+
+.page-area h1:not(:has(+ p)) {
+    margin-bottom: 24px;
+}
+
+@media (max-width: 640px) {
+    .page-area h1 {
+        font-size: clamp(1.5rem, 7vw, 2rem);
+    }
+}
+
+/* ==============================
+   DROPDOWNS (every <select> in the app)
+   One look everywhere:
+   - the arrow always sits INSIDE the box, on the right
+   - same border, radius, colours, hover and focus
+   - same option list in Chrome / Edge
+   Sizes are controlled with variables, so a compact area (table, toolbar)
+   only changes variables instead of redefining the select:
+     --select-h   height
+     --select-fs  font size
+     --select-pl  left padding
+     --arrow-r    distance of the arrow from the right edge
+   Rule of thumb: never set "display" on a select outside this section.
+================================ */
+.app-layout select:not([multiple]) {
+    appearance: none;
+    box-sizing: border-box;
+    max-width: 100%;
+    height: var(--select-h, var(--control-height));
+    min-height: var(--select-h, var(--control-height));
+    padding: 0 calc(var(--arrow-r, 12px) + 24px) 0 var(--select-pl, 14px);
+    border: 1px solid var(--border-color);
+    border-radius: var(--control-radius);
+    background-color: var(--field-bg, var(--surface-bg));
+    /* Arrow drawn with two triangles, so it follows the theme colour */
+    background-image:
+        linear-gradient(to bottom left, var(--text-secondary) 50%, transparent 50%),
+        linear-gradient(to bottom right, var(--text-secondary) 50%, transparent 50%);
+    background-repeat: no-repeat;
+    background-size: 5px 6px, 5px 6px;
+    background-position:
+        calc(100% - (var(--arrow-r, 12px) + 10px)) 50%,
+        calc(100% - (var(--arrow-r, 12px) + 5px)) 50%;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: var(--select-fs, 15px);
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        border-color 0.2s,
+        background-color 0.2s;
+}
+
+.app-layout select:not([multiple]):hover:not(:disabled) {
+    border-color: var(--accent);
+    background-color: var(--hover-bg);
+}
+
+.app-layout select:not([multiple]):focus-visible {
+    border-color: var(--accent);
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+}
+
+.app-layout select:not([multiple]):disabled {
+    opacity: 0.6;
+}
+
+/* Options (browsers that use the normal list) */
+.app-layout select option {
+    background-color: var(--surface-bg);
+    color: var(--text-primary);
+}
+
+.app-layout select option:disabled {
+    color: var(--text-secondary);
+}
+
+/* Where the area is compact, only the variables change */
+.task-list-table {
+    --select-h: 38px;
+    --select-fs: 13px;
+    --select-pl: 10px;
+    --arrow-r: 9px;
+}
+
+.bulk-action-toolbar {
+    --select-h: 38px;
+    --select-fs: 14px;
+    --select-pl: 12px;
+    --arrow-r: 9px;
+}
+
+.task-pagination-size {
+    --select-h: 40px;
+    --select-fs: 14px;
+    --select-pl: 12px;
+    --arrow-r: 10px;
+}
+
+/* Dialog fields: slightly shorter, darker background like the text inputs */
+.task-dialog,
+.project-form-dialog,
+.save-view-dialog {
+    --field-bg: var(--app-bg);
+    --select-h: 42px;
+    --select-fs: 14px;
+}
+
+.tag-select-controls {
+    --select-h: 44px;
+}
+
+/* Touch screens: bigger tap targets everywhere (portrait and landscape) */
+@media (pointer: coarse) {
+    .task-list-table,
+    .bulk-action-toolbar,
+    .task-pagination-size,
+    .task-dialog,
+    .project-form-dialog,
+    .save-view-dialog,
+    .tag-select-controls {
+        --select-h: 44px;
+    }
+}
+
+/* iPhones zoom into fields under 16px, so phones use 16px */
+@media (max-width: 640px) {
+    .app-layout,
+    .task-list-table,
+    .bulk-action-toolbar,
+    .task-pagination-size,
+    .task-dialog,
+    .project-form-dialog,
+    .save-view-dialog {
+        --select-fs: 16px;
+    }
+}
+
+/* High Contrast mode: let the system draw the select and its arrow */
+@media (forced-colors: active) {
+    .app-layout select:not([multiple]) {
+        appearance: auto;
+        padding-right: 12px;
+        background-image: none;
+    }
+}
+
+/* Chrome / Edge: custom arrow INSIDE the box + matching dropdown list.
+   Other browsers keep the gradient arrow above. */
+@supports (appearance: base-select) {
+    .app-layout select:not([multiple]),
+    .app-layout select:not([multiple])::picker(select) {
+        appearance: base-select;
+    }
+
+    .app-layout select:not([multiple]) {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 var(--arrow-r, 12px) 0 var(--select-pl, 14px);
+        background-image: none;
+        text-align: left;
+    }
+
+    .app-layout select:not([multiple])::picker-icon {
+        content: '▼';
+        flex: 0 0 auto;
+        margin-inline-start: auto;
+        color: var(--text-secondary);
+        font-size: 11px;
+        line-height: 1;
+        transition: rotate 0.2s;
+    }
+
+    .app-layout select:not([multiple]):open {
+        border-color: var(--accent);
+    }
+
+    .app-layout select:not([multiple]):open::picker-icon {
+        rotate: 180deg;
+    }
+
+    /* The list opens under the select, as wide as the select at least, and
+       flips above it only when there is no room below (small landscape phones). */
+    .app-layout select:not([multiple])::picker(select) {
+        position-area: block-end span-inline-end;
+        position-try-fallbacks: flip-block;
+        min-width: anchor-size(width);
+        width: max-content;
+        max-width: min(90vw, 360px);
+        max-height: min(260px, 40dvh);
+        margin-block: 4px;
+        padding: 4px;
+        border: 1px solid var(--border-color);
+        border-radius: var(--control-radius);
+        background-color: var(--surface-bg);
+        box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+        scrollbar-width: thin;
+        scrollbar-color: var(--border-color) transparent;
+    }
+
+    /* FILTER BAR: the option list ALWAYS opens BELOW the dropdown, never above.
+       - no vertical flip (flip-inline only moves it sideways near the right edge)
+       - when there is less than 260px of room below, the list gets shorter and
+         scrolls inside itself, instead of jumping above the dropdown. */
+    .filter-bar select:not([multiple])::picker(select) {
+        position-try-fallbacks: flip-inline;
+        max-height: min(260px, 100%);
+    }
+
+    .app-layout select:not([multiple]) option {
+        display: flex;
+        align-items: center;
+        min-height: 38px;
+        padding: 8px 12px;
+        border-radius: 6px;
+        font-size: var(--select-fs, 15px);
+        cursor: pointer;
+    }
+
+    .app-layout select:not([multiple]) option:hover,
+    .app-layout select:not([multiple]) option:focus-visible,
+    .app-layout select:not([multiple]) option:checked {
+        background-color: var(--option-hover-bg);
+        color: var(--option-hover-text);
+    }
+
+    .app-layout select:not([multiple]) option:disabled {
+        background-color: transparent;
+        color: var(--text-secondary);
+        cursor: not-allowed;
+    }
+
+    .app-layout select:not([multiple]) option::checkmark {
+        display: none;
+    }
+}
+
+/* ==============================
+   PROJECT PAGE
+================================ */
 .project-page-header {
     display: flex;
     justify-content: space-between;
@@ -322,8 +520,6 @@ body,
     margin: 0;
 }
 
-/* Title and subtitle stacked on the left, same as the Dashboard heading
-   (.dashboard-heading): 8px apart, no extra margins, left aligned. */
 .project-page-header .project-page-heading {
     display: flex;
     flex-direction: column;
@@ -345,36 +541,38 @@ body,
 
 .project-page-header-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
 }
 
-/* Project cards layout */
 .project-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
     gap: 20px;
 }
 
-/* Individual project card */
 .project-card {
+    min-width: 0;
     padding: 20px;
-    border: 2px solid var(--border-color, #cccccc);
-    border-radius: 10px;
+    border: 1px solid var(--border-color, #cccccc);
+    border-radius: var(--card-radius);
     background-color: var(--surface-bg);
 }
 
-/* Project information */
 .project-card-header {
     display: flex;
     justify-content: space-between;
     gap: 12px;
+    min-width: 0;
 }
 
 .project-card-header h2 {
     margin-top: 0;
+    overflow-wrap: anywhere;
 }
 
 .project-sections {
+    min-width: 0;
     margin-top: 12px;
 }
 
@@ -393,18 +591,23 @@ body,
     padding-left: 18px;
 }
 
+.project-details {
+    min-width: 0;
+}
+
 .project-details p {
     display: flex;
     align-items: center;
     gap: 8px;
+    overflow-wrap: anywhere;
 }
 
 .project-card-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
-    margin-top: 20px;
     min-width: 0;
+    margin-top: 20px;
 }
 
 .project-card-actions > div {
@@ -418,12 +621,13 @@ body,
 .project-card-actions button {
     flex: 1 1 100px;
     min-width: 0;
-    padding: 11px 8px;
+    min-height: 44px;
+    padding: 10px 8px;
     border: 1px solid var(--border-color);
-    border-radius: 12px;
+    border-radius: var(--control-radius);
     background: transparent;
     color: var(--text-primary);
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 600;
     cursor: pointer;
     transition:
@@ -436,12 +640,6 @@ body,
     border-color: var(--text-secondary);
 }
 
-.project-card-actions button:focus-visible {
-    outline: 2px solid var(--sidebar-active-text);
-    outline-offset: 2px;
-}
-
-/* Project colour indicator */
 .project-color {
     width: 16px;
     height: 16px;
@@ -449,27 +647,74 @@ body,
     display: inline-block;
 }
 
-/* Empty state */
 .project-empty-state {
-    text-align: center;
     padding: 48px 20px;
+    text-align: center;
 }
 
-/* Smaller screens */
-@media (max-width: 600px) {
+.project-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.project-progress-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.project-progress-bar {
+    width: 100%;
+    height: 10px;
+    accent-color: var(--primary-color, #4f46e5);
+}
+
+@media (max-width: 640px) {
     .project-page-header {
-        align-items: flex-start;
+        align-items: stretch;
         flex-direction: column;
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+
+    .project-page-header-actions {
+        width: 100%;
+    }
+
+    .project-page-header-actions button {
+        flex: 1 1 140px;
+    }
+
+    .project-card {
+        padding: 16px;
+    }
+
+    .project-list {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
     }
 }
 
-/* Project form container */
-.project-form-dialog {
+@media (max-width: 420px) {
+    .project-card-actions button {
+        flex-basis: 100%;
+    }
+}
+
+/* ==============================
+   DIALOGS (project form, task form, saved views)
+   Same width, border, radius, shadow and padding everywhere.
+================================ */
+.project-form-dialog,
+.task-dialog {
     position: fixed;
     top: 50%;
     left: 50%;
-    width: min(600px, calc(100% - 32px));
+    width: var(--dialog-width);
     max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
     margin: 0;
     padding: 0;
     overflow: visible;
@@ -479,18 +724,46 @@ body,
     transform: translate(-50%, -50%);
 }
 
-.project-form-dialog::backdrop {
+.save-view-dialog {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    box-sizing: border-box;
+    width: var(--dialog-width);
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    margin: 0;
+    padding: 24px;
+    overflow-y: auto;
+    border: 1px solid var(--border-color, #cccccc);
+    border-radius: var(--card-radius);
+    background-color: var(--surface-bg);
+    color: var(--text-primary);
+    box-shadow: 0 24px 70px rgb(0 0 0 / 30%);
+    transform: translate(-50%, -50%);
+}
+
+.project-form-dialog::backdrop,
+.task-dialog::backdrop,
+.save-view-dialog::backdrop {
     background: rgb(12 13 22 / 65%);
     backdrop-filter: blur(3px);
 }
 
-.project-form-dialog .project-form {
+.project-form-dialog .project-form,
+.task-dialog .task-form {
+    box-sizing: border-box;
     width: 100%;
     max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
     margin: 0;
+    padding: 24px;
     overflow-y: auto;
+    border: 1px solid var(--border-color, #cccccc);
+    border-radius: var(--card-radius);
     background-color: var(--surface-bg);
     box-shadow: 0 24px 70px rgb(0 0 0 / 30%);
+    overscroll-behavior: contain;
 }
 
 .project-form {
@@ -500,54 +773,74 @@ body,
     margin-bottom: 24px;
     background-color: var(--card-bg);
     border: 1px solid var(--border-color, #cccccc);
-    border-radius: 12px;
+    border-radius: var(--card-radius);
 }
 
-/* Form heading */
-.project-form-title {
+.project-form-title,
+.task-form-title {
     margin-bottom: 24px;
     color: var(--text-primary);
 }
 
-/* Individual form fields */
-.project-form-group {
+.saved-view-dialog-header {
+    margin-bottom: 24px;
+}
+
+.saved-view-dialog-header h2 {
+    margin: 0 0 8px;
+    color: var(--text-primary);
+}
+
+.saved-view-dialog-header .saved-view-dialog-description {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 14px;
+}
+
+/* Form groups */
+.project-form-group,
+.task-form-group,
+.save-view-form-group {
     display: flex;
     flex-direction: column;
     gap: 8px;
     margin-bottom: 18px;
 }
 
-.project-form-group label {
+.project-form-group label,
+.task-form-group label,
+.save-view-form-group label {
+    color: var(--text-primary);
     font-size: 14px;
     font-weight: 600;
-    color: var(--text-primary);
 }
 
-/* Text inputs and textarea */
+/* Text inputs and textareas (dropdowns are styled in the DROPDOWNS section) */
 .project-form-group input:not([type='color']),
-.project-form-group textarea {
+.project-form-group textarea,
+.task-form-group input:not([type='checkbox']):not([type='radio']),
+.task-form-group textarea,
+.save-view-form-group input {
+    box-sizing: border-box;
     width: 100%;
-    padding: 11px 12px;
+    min-height: 42px;
+    padding: 10px 12px;
     border: 1px solid var(--border-color, #cccccc);
     border-radius: 7px;
     background-color: var(--app-bg);
     color: var(--text-primary);
+    font-family: inherit;
     font-size: 14px;
     outline: none;
+    transition: border-color 0.2s;
 }
 
-.project-form-group textarea {
+.project-form-group textarea,
+.task-form-group textarea {
     min-height: 100px;
     resize: vertical;
 }
 
-/* Input focus */
-.project-form-group input:focus,
-.project-form-group textarea:focus {
-    border-color: var(--accent);
-}
-
-/* Color picker */
 .project-form-group input[type='color'] {
     width: 65px;
     height: 40px;
@@ -557,644 +850,91 @@ body,
     cursor: pointer;
 }
 
-/* Text inputs, textareas and dropdowns */
-.project-form-group input:not([type='color']),
-.project-form-group textarea,
-.project-form-group select {
-    width: 100%;
-    padding: 11px 12px;
-    border: 1px solid var(--border-color, #cccccc);
-    border-radius: 7px;
-    background-color: var(--app-bg);
-    color: var(--text-primary);
-    font-family: inherit;
-    font-size: 14px;
-    outline: none;
-}
-
-/* Dropdown appearance */
-.project-form-group select {
-    min-height: 42px;
-    cursor: pointer;
-}
-
-/* Input and dropdown focus */
 .project-form-group input:focus-visible,
 .project-form-group textarea:focus-visible,
-.project-form-group select:focus-visible {
+.task-form-group input:focus-visible,
+.task-form-group textarea:focus-visible,
+.save-view-form-group input:focus-visible {
     border-color: var(--accent);
-    outline: 2px solid var(--accent);
+    outline: var(--focus-ring);
     outline-offset: 2px;
 }
 
-/* Validation error */
-.project-form-error {
+.project-form-error,
+.task-form-error {
     margin-bottom: 16px;
     color: #dc2626;
     font-size: 13px;
 }
 
-/* Form buttons */
-.project-form-actions {
+/* Dialog buttons */
+.project-form-actions,
+.task-form-actions,
+.save-view-form-actions {
     display: flex;
     justify-content: flex-end;
     gap: 12px;
     margin-top: 24px;
 }
 
-.project-form-actions button {
-    padding: 14px 18px;
+.project-form-actions button,
+.task-form-actions button,
+.save-view-form-actions button {
+    min-height: 44px;
+    padding: 12px 18px;
     border: 1px solid transparent;
-    border-radius: 12px;
-    font-size: 18px;
+    border-radius: var(--control-radius);
+    font-size: 14px;
     font-weight: 600;
     cursor: pointer;
-    transition:
-        opacity 0.2s,
-        background-color 0.2s,
-        border-color 0.2s;
+    transition: opacity 0.2s;
 }
 
-.project-form-actions .project-form-submit {
-    border-radius: 12px;
+.project-form-actions .project-form-submit,
+.task-form-actions .task-form-submit,
+.save-view-form-actions .save-view-submit {
     background-color: var(--primary-button-bg);
     color: var(--primary-button-text);
 }
 
-.project-form-actions .project-form-cancel {
+.project-form-actions .project-form-cancel,
+.task-form-actions .task-form-cancel,
+.save-view-form-actions .save-view-cancel {
     border-color: var(--border-color);
     background-color: transparent;
     color: var(--text-primary);
 }
 
-.project-form-actions button:hover {
+.project-form-actions button:hover:not(:disabled),
+.task-form-actions button:hover:not(:disabled),
+.save-view-form-actions button:hover:not(:disabled) {
     opacity: 0.85;
 }
 
-.project-form-actions button:disabled {
+.project-form-actions button:disabled,
+.task-form-actions button:disabled,
+.save-view-form-actions button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
 
-/* Mobile form layout */
-@media (max-width: 480px) {
-    .project-form {
-        padding: 18px;
-    }
-
-    .project-form-actions {
-        flex-direction: column;
-    }
-
-    .project-form-actions button {
-        width: 100%;
-    }
-}
-
-/* ==============================
-   TASK LIST PAGE
-================================ */
-/* Page heading and Create Task button */
-/* Stacked layout: title, subtitle, full-width search, then saved views + controls. */
-.list-page-header {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 16px;
-    row-gap: 16px;
-    align-items: start;
-    margin-bottom: 24px;
-}
-
-/* Everything in the header takes the full width by default (left column spans both) */
-.list-page-header > * {
-    grid-column: 1 / -1;
-}
-
-/* Title block stays on the left of row 1 */
-.list-page-header > .list-page-heading {
-    grid-column: 1;
-    grid-row: 1;
-}
-
-/* The 3 controls go to the top right of row 1, side by side */
-.list-page-header > .task-list-controls {
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: end;
-    flex-wrap: nowrap;
-}
-
-.task-search-bar {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    max-width: 380px;
-    min-height: 48px;
-    padding: 0 16px;
-    border: 1px solid var(--border-color);
-    border-radius: 12px;
-    background-color: var(--surface-bg);
-    transition:
-        border-color 0.2s ease,
-        box-shadow 0.2s ease;
-}
-
-.task-search-bar:focus-within {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
-}
-
-.task-search-icon {
-    flex: 0 0 18px;
-    width: 18px;
-    height: 18px;
-    color: var(--text-secondary);
-}
-
-.task-search-input {
-    flex: 1;
-    width: 100%;
-    min-width: 0;
-    min-height: 46px;
-    border: 0;
-    outline: 0;
-    background: transparent;
-    color: var(--text-primary);
-    font: inherit;
-    font-size: 16px;
-}
-
-.task-search-input::placeholder {
-    color: var(--text-secondary);
-    opacity: 0.8;
-}
-
-.task-search-input::-webkit-search-cancel-button {
-    display: none;
-}
-
-.task-search-clear {
-    display: grid;
-    flex: 0 0 28px;
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    place-items: center;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    color: var(--text-secondary);
-    font-size: 20px;
-    line-height: 1;
-    cursor: pointer;
-}
-
-.task-search-clear:hover {
-    background-color: var(--accent-bg);
-    color: var(--text-primary);
-    opacity: 1;
-}
-
-.task-list-controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px;
-}
-
-/* Style the tag filter dropdown in the task list controls. */
-.task-list-controls select {
-    min-width: 150px;
-    min-height: 40px;
-    padding: 8px 12px;
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    background-color: var(--surface-bg);
-    color: var(--text-primary);
-    font-size: 14px;
-    cursor: pointer;
-}
-
-/* Highlight the dropdown when users interact with it. */
-.task-list-controls select:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-}
-
-/* Sort dropdown reuses the FilterBar look. The extra specificity beats the
-   generic ".task-list-controls select" rule above. */
-.task-list-controls select.filter-select {
-    min-width: 0;
-    height: 44px;
-    min-height: 44px;
-    padding: 0 38px 0 16px;
-    border-radius: 12px;
-    font-size: 15px;
-}
-
-/* Ascending / Archived Tasks buttons: same look as "+ Save current view".
-   The extra .list-page-header class beats the generic ".list-page-header button" rule. */
-.list-page-header .task-list-controls > button {
-    min-height: 40px;
-    padding: 9px 14px;
-    border: 1px solid transparent;
-    border-radius: 8px;
-    background-color: var(--primary-button-bg);
-    color: var(--primary-button-text);
-    font-size: 14px;
-    font-weight: 600;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: opacity 0.2s;
-}
-
-.list-page-header .task-list-controls > button:hover {
-    opacity: 0.85;
-}
-
-.list-page-header .task-list-controls > button:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-}
-
-/* Display assigned task tags as small, readable labels. */
-.task-tags {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin-top: 6px;
-}
-
-/* Individual tag label displayed beside a task. */
-.task-tag {
-    display: inline-flex;
-    align-items: center;
-    max-width: 100%;
-    padding: 3px 8px;
-    border: 1px solid var(--border-color);
-    border-radius: 6px;
-    font-size: 12px;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-}
-
-.bulk-action-toolbar {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px;
-    width: 100%;
-    max-width: 100%;
-    padding: 8px;
-    border: 1px solid var(--border-color);
-    border-radius: 12px;
-    background: var(--accent-bg);
-    color: var(--sidebar-active-text);
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 1.4;
-    box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
-    transition:
-        background-color 160ms ease,
-        border-color 160ms ease,
-        box-shadow 160ms ease;
-}
-
-.bulk-action-toolbar > span {
-    flex: 0 0 auto;
-    padding: 0 8px;
-}
-
-.bulk-action-toolbar select,
-.bulk-action-toolbar button {
-    min-width: 0;
-    min-height: 38px;
-    padding: 6px 10px;
-    border: 1px solid var(--border-color);
-    border-radius: 9px;
-    background: var(--surface-bg);
-    color: var(--text-primary);
-    font: inherit;
-    transition:
-        background-color 160ms ease,
-        border-color 160ms ease,
-        box-shadow 160ms ease;
-}
-
-.bulk-action-toolbar select {
-    flex: 0 1 170px;
-    width: auto;
-    max-width: 100%;
-    cursor: pointer;
-}
-
-.bulk-action-toolbar button {
-    flex: 0 0 auto;
-    cursor: pointer;
-}
-
-.bulk-action-toolbar select:hover,
-.bulk-action-toolbar button:hover {
-    border-color: var(--accent);
-    background: var(--hover-bg);
-}
-
-.bulk-action-toolbar select:focus-visible,
-.bulk-action-toolbar button:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-}
-
-@media (max-width: 480px) {
-    .bulk-action-toolbar > span {
-        flex-basis: 100%;
-        padding: 2px 6px;
-    }
-
-    .bulk-action-toolbar select {
-        flex: 0 1 160px;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .bulk-action-toolbar {
-        transition: none;
-    }
-
-    .bulk-action-toolbar select,
-    .bulk-action-toolbar button {
-        transition: none;
-    }
-}
-
-.list-page-header button,
-.project-page-header button,
-.list-page-empty button,
-.topbar-create-task {
-    padding: 12px 18px;
-    border: 1px solid transparent;
-    border-radius: 10px;
-    background-color: var(--primary-button-bg);
-    color: var(--primary-button-text);
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: opacity 0.2s;
-}
-
-.list-page-header button:hover,
-.project-page-header button:hover,
-.list-page-empty button:hover,
-.topbar-create-task:hover {
-    opacity: 0.85;
-}
-
-/* Task table container allows horizontal scrolling on smaller screens */
-.task-list-container {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    width: 100%;
-    min-width: 0;
-    /* overflow-x: auto;
-    border: 1px solid var(--border-color, #cccccc);
-    border-radius: 10px; */
-}
-
-.task-list-table {
-    width: 100%;
-    min-width: 850px;
-    border-collapse: collapse;
-    text-align: left;
-}
-
-.task-list-table th,
-.task-list-table td {
-    padding: 15px 16px;
-    border-bottom: 1px solid var(--border-color, #cccccc);
-    font-size: 14px;
-}
-
-.task-list-table th {
-    background-color: var(--card-bg);
-    color: var(--text-secondary);
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-.task-list-table td {
-    color: var(--text-primary);
-}
-
-.task-list-table tbody tr:last-child td {
-    border-bottom: none;
-}
-
-.task-list-table tbody tr:hover {
-    background-color: var(--hover-bg);
-}
-
-.task-list-table td p {
-    margin-top: 5px;
-    color: var(--text-secondary);
-    font-size: 13px;
-}
-
-.task-blocked-indicator {
-    display: inline-block;
-    margin-left: 8px;
-    cursor: default;
-    vertical-align: middle;
-}
-
-/* Display the task due date and overdue label together. */
-.task-overdue-indicator {
-    display: inline-flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    color: #dc2626;
-}
-
-/* Task action buttons */
-.task-list-table td button {
-    margin-right: 8px;
-    padding: 8px 12px;
-    border: 2.5px solid var(--border-color);
-    border-radius: 8px;
-    background-color: transparent;
-    color: var(--text-primary);
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    transition:
-        background-color 0.16s ease,
-        border-color 0.16s ease,
-        color 0.16s ease,
-        box-shadow 0.16s ease,
-        transform 0.12s ease;
-}
-
-.task-list-table td button:hover:not(:disabled) {
-    border-color: var(--accent);
-    background-color: var(--accent-bg);
-    color: var(--sidebar-active-text);
-    box-shadow: 0 2px 6px rgb(0 0 0 / 10%);
-    transform: translateY(-1px);
-}
-
-.task-list-table td button:active:not(:disabled) {
-    box-shadow: none;
-    transform: translateY(0) scale(0.97);
-}
-
-.task-list-table td button:focus-visible {
-    outline: 2px solid var(--sidebar-active-text);
-    outline-offset: 2px;
-}
-
-.task-list-table td button:disabled {
-    cursor: not-allowed;
-    opacity: 0.6;
-}
-
-.task-list-table td .task-delete-trigger:hover:not(:disabled),
-.task-delete-menu .dropdown-item.delete-menu-confirm:hover {
-    border-color: #b42318;
-    background-color: #fef2f2;
-    color: #b42318;
-}
-
-[data-theme='dark'] .task-list-table td .task-delete-trigger:hover:not(:disabled),
-[data-theme='dark'] .task-delete-menu .dropdown-item.delete-menu-confirm:hover {
-    border-color: #ffaaa3;
-    background-color: #422b2b;
-    color: #ffaaa3;
-}
-
-.task-list-table td.task-actions-cell {
-    position: relative;
-    white-space: nowrap;
-}
-
-.task-delete-menu {
-    width: min(180px, calc(100vw - 16px));
-    padding: 6px;
-}
-
-.task-delete-menu .dropdown-item {
-    display: block;
-    width: 100%;
-    margin: 0;
-    padding: 11px 12px;
-    border: none;
-    border-radius: 6px;
-    background-color: transparent;
-    color: var(--text-primary);
-    text-align: left;
-    font-size: 14px;
-    font-weight: 400;
-    cursor: pointer;
-    transition:
-        background-color 0.2s ease,
-        color 0.2s ease,
-        transform 0.12s ease;
-}
-
-.task-delete-menu .dropdown-item:hover {
-    background-color: var(--hover-bg);
-    color: var(--sidebar-active-text);
-}
-
-.task-delete-menu .dropdown-item:active {
-    transform: scale(0.98);
-}
-
-.task-delete-menu .dropdown-item.delete-menu-confirm {
-    color: #b42318;
-}
-
-[data-theme='dark'] .task-delete-menu .dropdown-item.delete-menu-confirm {
-    color: #ffaaa3;
-}
-
-.task-delete-menu .dropdown-item:focus-visible,
-.task-list-table td .task-delete-trigger:focus-visible {
-    outline: 2px solid var(--sidebar-active-text);
-    outline-offset: 2px;
-}
-
-/* Empty, loading and error states */
-.list-page-empty,
-.list-page-loading {
-    padding: 48px 20px;
-    text-align: center;
-    color: var(--text-secondary);
-}
-
-.list-page-empty button {
-    margin-top: 16px;
-}
-
-.list-page-error {
-    margin-bottom: 16px;
-    color: #dc2626;
-    font-size: 14px;
-}
-
-/* ==============================
-   TASK DIALOG AND FORM
-================================ */
-
-/* Dialog positioning and background overlay */
-.task-dialog {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    width: min(600px, calc(100% - 32px));
-    max-height: calc(100vh - 32px);
-    margin: 0;
-    padding: 0;
-    overflow: visible;
-    border: 0;
-    background: transparent;
-    color: var(--text-primary);
-    transform: translate(-50%, -50%);
-}
-
-.task-dialog::backdrop {
-    background: rgb(12 13 22 / 65%);
-    backdrop-filter: blur(3px);
-}
-
-/* Form container inside the dialog */
-.task-dialog .task-form {
-    box-sizing: border-box;
-    width: 100%;
-    max-height: calc(100vh - 32px);
-    padding: 24px;
-    overflow-y: auto;
-    border: 1px solid var(--border-color, #cccccc);
-    border-radius: 12px;
-    background-color: var(--surface-bg);
-    box-shadow: 0 24px 70px rgb(0 0 0 / 30%);
-}
-
-/* Subtask checklist section */
-.task-dialog-subtasks {
+/* Subtasks / checklist */
+.task-dialog-subtasks,
+.task-dialog-comments,
+.task-dialog-dependencies {
     margin-top: 24px;
     padding-top: 20px;
     border-top: 1px solid var(--border-color);
 }
 
-.task-dialog-subtasks h3 {
+.task-dialog-subtasks h3,
+.task-dialog-dependencies h3 {
     margin-bottom: 12px;
     color: var(--text-primary);
 }
 
-.subtask-input-group {
+.subtask-input-group,
+.dependency-input-group {
     display: flex;
     gap: 8px;
     margin-bottom: 12px;
@@ -1203,6 +943,7 @@ body,
 .subtask-input-group input {
     flex: 1;
     min-width: 0;
+    min-height: 42px;
     padding: 10px 12px;
     border: 1px solid var(--border-color);
     border-radius: 7px;
@@ -1210,16 +951,24 @@ body,
     color: var(--text-primary);
 }
 
-.subtask-input-group button {
+.dependency-input-group select {
+    flex: 1;
+    min-width: 0;
+}
+
+.subtask-input-group button,
+.dependency-input-group button {
+    min-height: 42px;
     padding: 10px 16px;
-    border: none;
+    border: 1px solid transparent;
     border-radius: 7px;
     background: var(--primary-button-bg);
     color: var(--primary-button-text);
     cursor: pointer;
 }
 
-.subtask-input-group button:disabled {
+.subtask-input-group button:disabled,
+.dependency-input-group button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
@@ -1231,7 +980,6 @@ body,
     list-style: none;
 }
 
-/* Keep each checklist item and its nested content in a vertical layout. */
 .subtask-list li {
     display: flex;
     flex-direction: column;
@@ -1240,7 +988,6 @@ body,
     color: var(--text-primary);
 }
 
-/* Align the checkbox and checklist item title. */
 .checklist-item {
     display: flex;
     align-items: center;
@@ -1248,7 +995,6 @@ body,
     min-width: 0;
 }
 
-/* Arrange checklist titles and action buttons in a row. */
 .checklist-item > div {
     display: flex;
     align-items: center;
@@ -1263,7 +1009,6 @@ body,
     overflow-wrap: anywhere;
 }
 
-/* Shared checklist action button styling. */
 .checklist-action-button {
     flex-shrink: 0;
     padding: 6px 12px;
@@ -1286,7 +1031,6 @@ body,
     cursor: not-allowed;
 }
 
-/* Save button. */
 .checklist-save-button {
     border-color: var(--primary-button-bg);
     background: var(--primary-button-bg);
@@ -1298,7 +1042,6 @@ body,
     background: var(--primary-button-bg);
 }
 
-/* Delete button. */
 .checklist-delete-button {
     color: #dc3545;
     border-color: #dc3545;
@@ -1309,7 +1052,6 @@ body,
     border-color: #dc3545;
 }
 
-/* Editing input. */
 .checklist-item input[type='text'] {
     flex: 1;
     min-width: 0;
@@ -1320,7 +1062,6 @@ body,
     color: var(--text-primary);
 }
 
-/* Indent nested checklist items under their parent subtask. */
 .nested-checklist-list {
     display: flex;
     flex-direction: column;
@@ -1331,25 +1072,9 @@ body,
     list-style: none;
 }
 
-/* Keep nested item titles readable. */
-.checklist-item span {
-    overflow-wrap: anywhere;
-}
-
-/* Add spacing between a subtask and its nested checklist input. */
-.nested-input-group {
-    margin-left: 26px;
-}
-
-/* Keep nested progress visually separate from the parent item. */
+.nested-input-group,
 .nested-progress {
     margin-left: 26px;
-}
-
-.subtask-list input[type='checkbox'] {
-    width: 16px;
-    height: 16px;
-    cursor: pointer;
 }
 
 .subtask-list input[type='checkbox']:checked + span {
@@ -1357,12 +1082,7 @@ body,
     text-decoration: line-through;
 }
 
-.task-dialog-comments {
-    margin-top: 24px;
-    padding-top: 20px;
-    border-top: 1px solid var(--border-color);
-}
-
+/* Comments */
 .task-comments-list h3 {
     margin: 0 0 16px;
     color: var(--text-primary);
@@ -1380,7 +1100,8 @@ body,
     margin-bottom: 20px;
 }
 
-.comment-form textarea {
+.comment-form textarea,
+.comment-edit-form textarea {
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
@@ -1394,15 +1115,16 @@ body,
     resize: vertical;
 }
 
-.comment-form textarea:focus {
+.comment-form textarea:focus-visible,
+.comment-edit-form textarea:focus-visible {
     border-color: var(--accent);
-    outline: none;
 }
 
 .comment-form button {
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
+    min-height: 42px;
     padding: 9px 14px;
     border: 1px solid transparent;
     border-radius: 8px;
@@ -1460,7 +1182,6 @@ body,
     overflow-wrap: anywhere;
 }
 
-/* Comment edit and delete actions */
 .comment-actions {
     display: flex;
     flex-wrap: wrap;
@@ -1470,6 +1191,7 @@ body,
 
 .comment-actions button,
 .comment-edit-form button {
+    min-height: 36px;
     padding: 6px 12px;
     border: 1px solid var(--border-color);
     border-radius: 6px;
@@ -1483,7 +1205,7 @@ body,
         opacity 0.2s ease;
 }
 
-/* Edit and Cancel buttons */
+/* Edit and Cancel */
 .comment-actions button:first-child,
 .comment-edit-form button:last-child {
     background-color: var(--app-bg);
@@ -1496,7 +1218,7 @@ body,
     background-color: var(--hover-bg, var(--app-bg));
 }
 
-/* Delete button */
+/* Delete */
 .comment-actions button:last-child {
     border-color: #dc2626;
     background-color: transparent;
@@ -1508,7 +1230,7 @@ body,
     color: #ffffff;
 }
 
-/* Save button */
+/* Save */
 .comment-edit-form button:first-of-type {
     border-color: transparent;
     background-color: var(--primary-button-bg);
@@ -1519,14 +1241,12 @@ body,
     opacity: 0.85;
 }
 
-/* Disabled buttons */
 .comment-actions button:disabled,
 .comment-edit-form button:disabled {
     cursor: not-allowed;
     opacity: 0.5;
 }
 
-/* Comment editing form */
 .comment-edit-form {
     display: grid;
     grid-template-columns: repeat(2, max-content);
@@ -1535,83 +1255,11 @@ body,
 }
 
 .comment-edit-form textarea {
-    box-sizing: border-box;
     grid-column: 1 / -1;
-    width: 100%;
-    min-width: 0;
     min-height: 80px;
-    padding: 10px 12px;
-    border: 1px solid var(--border-color);
-    border-radius: 7px;
-    background-color: var(--app-bg);
-    color: var(--text-primary);
-    font: inherit;
-    resize: vertical;
 }
 
-.comment-edit-form textarea:focus {
-    border-color: var(--accent);
-    outline: none;
-}
-
-/* Keyboard accessibility */
-.comment-actions button:focus-visible,
-.comment-edit-form button:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-}
-
-.task-form-title {
-    margin-bottom: 24px;
-    color: var(--text-primary);
-}
-
-/* Arrange task fields vertically */
-.task-form-group {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-bottom: 18px;
-}
-
-.task-form-group label {
-    color: var(--text-primary);
-    font-size: 14px;
-    font-weight: 600;
-}
-
-/* Text inputs, dropdowns and description */
-.task-form-group input,
-.task-form-group textarea,
-.task-form-group select {
-    width: 100%;
-    padding: 11px 12px;
-    border: 1px solid var(--border-color, #cccccc);
-    border-radius: 7px;
-    background-color: var(--app-bg);
-    color: var(--text-primary);
-    font-size: 14px;
-    outline: none;
-}
-
-.task-form-group textarea {
-    min-height: 100px;
-    resize: vertical;
-}
-
-.task-form-group input:focus,
-.task-form-group textarea:focus,
-.task-form-group select:focus {
-    border-color: var(--accent);
-}
-
-/* Validation error message */
-.task-form-error {
-    margin-bottom: 16px;
-    color: #dc2626;
-    font-size: 13px;
-}
-
+/* Schedule warning */
 .task-schedule-warning {
     display: flex;
     flex-direction: column;
@@ -1640,6 +1288,7 @@ body,
 
 .task-schedule-warning button {
     align-self: flex-start;
+    min-height: 40px;
     padding: 8px 12px;
     border: 1px solid var(--border-color);
     border-radius: 7px;
@@ -1653,156 +1302,404 @@ body,
     opacity: 0.6;
 }
 
-/* Cancel and submit buttons */
-.task-form-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 12px;
-    margin-top: 24px;
+/* Dependencies list */
+.task-dialog-dependencies > p {
+    margin: 12px 0;
+    color: var(--text-secondary);
 }
 
-.task-form-actions button {
+.task-dialog-dependencies > .task-form-error {
+    color: #dc2626;
+}
+
+.dependency-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 12px 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dependency-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background-color: var(--app-bg);
+}
+
+.dependency-list li div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.dependency-list li strong {
+    overflow-wrap: anywhere;
+    color: var(--text-primary);
+}
+
+.dependency-list li span {
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.dependency-list li button {
+    flex-shrink: 0;
+    min-height: 36px;
+    padding: 7px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    background-color: transparent;
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+.dependency-list li button:hover {
+    border-color: var(--accent);
+}
+
+/* Tablet and phone: dialogs never touch the screen edges */
+@media (max-width: 640px) {
+    :root {
+        --dialog-width: calc(100% - 16px);
+    }
+
+    .project-form-dialog,
+    .task-dialog,
+    .save-view-dialog {
+        max-height: calc(100vh - 16px);
+        max-height: calc(100dvh - 16px);
+    }
+
+    .project-form-dialog .project-form,
+    .task-dialog .task-form {
+        max-height: calc(100vh - 16px);
+        max-height: calc(100dvh - 16px);
+        padding: 18px;
+    }
+
+    .save-view-dialog {
+        padding: 18px;
+    }
+
+    .project-form-actions,
+    .task-form-actions,
+    .save-view-form-actions {
+        flex-direction: column-reverse;
+    }
+
+    .project-form-actions button,
+    .task-form-actions button,
+    .save-view-form-actions button {
+        width: 100%;
+    }
+
+    .dependency-input-group {
+        flex-direction: column;
+    }
+
+    .dependency-input-group button {
+        align-self: flex-end;
+    }
+}
+
+/* ==============================
+   TASK LIST PAGE HEADER
+================================ */
+.list-page-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+    row-gap: 16px;
+    align-items: start;
+    margin-bottom: 24px;
+}
+
+.list-page-header > * {
+    grid-column: 1 / -1;
+}
+
+.list-page-header > .list-page-heading {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.list-page-header > .task-list-controls {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    flex-wrap: nowrap;
+}
+
+/* Search */
+.task-search-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 380px;
+    min-height: var(--control-height);
+    padding: 0 16px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--control-radius);
+    background-color: var(--surface-bg);
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.task-search-bar:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.task-search-icon {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    color: var(--text-secondary);
+}
+
+.task-search-input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 16px;
+}
+
+.task-search-input::placeholder {
+    color: var(--text-secondary);
+    opacity: 0.8;
+}
+
+.task-search-input::-webkit-search-cancel-button {
+    display: none;
+}
+
+.task-search-clear {
+    display: grid;
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.task-search-clear:hover {
+    background-color: var(--accent-bg);
+    color: var(--text-primary);
+}
+
+/* Sort dropdown + Ascending + Archived buttons */
+.task-list-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.task-list-controls select {
+    min-width: 160px;
+}
+
+.list-page-header .task-list-controls > button {
+    min-height: var(--control-height);
+    padding: 9px 16px;
+    border: 1px solid transparent;
+    border-radius: var(--control-radius);
+    background-color: var(--primary-button-bg);
+    color: var(--primary-button-text);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+
+.list-page-header .task-list-controls > button:hover {
+    opacity: 0.85;
+}
+
+.list-page-header button,
+.project-page-header button,
+.list-page-empty button,
+.topbar-create-task {
     padding: 12px 18px;
     border: 1px solid transparent;
-    border-radius: 10px;
+    border-radius: var(--control-radius);
+    background-color: var(--primary-button-bg);
+    color: var(--primary-button-text);
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
     transition: opacity 0.2s;
 }
 
-.task-form-actions .task-form-submit {
-    background-color: var(--primary-button-bg);
-    color: var(--primary-button-text);
-}
-
-.task-form-actions .task-form-cancel {
-    border-color: var(--border-color);
-    background-color: transparent;
-    color: var(--text-primary);
-}
-
-.task-form-actions button:hover {
+.list-page-header button:hover,
+.project-page-header button:hover,
+.list-page-empty button:hover,
+.topbar-create-task:hover {
     opacity: 0.85;
 }
 
-.task-form-actions button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-/* Responsive task layout */
-@media (max-width: 600px) {
-    .list-page-header {
-        align-items: flex-start;
-        flex-direction: column;
-    }
-
-    .task-dialog .task-form {
-        padding: 18px;
-    }
-
-    .task-form-actions {
-        flex-direction: column;
-    }
-
-    .task-form-actions button {
-        width: 100%;
-    }
-}
-
-.task-section-scroll-wrapper {
+/* Tags */
+.task-tags {
     display: flex;
-    flex-direction: column;
-    gap: 4px;
-    width: 100%;
-    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
 }
 
-.task-section-scroll-controls {
+.task-tags:empty {
+    display: none;
+}
+
+.task-tag {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    padding: 3px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+/* ==============================
+   BULK ACTION TOOLBAR
+================================ */
+.bulk-action-toolbar {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 8px;
     width: 100%;
-    min-height: 28px;
-}
-
-.task-section-scroll-controls button {
-    display: grid;
-    flex: 0 0 28px;
-    width: 28px;
-    height: 24px;
-    padding: 0;
-    place-items: center;
+    max-width: 100%;
+    padding: 8px;
     border: 1px solid var(--border-color);
-    border-radius: 4px;
-    background-color: var(--surface-bg);
-    color: var(--text-primary);
-    font-size: 16px;
-    line-height: 1;
-    cursor: pointer;
+    border-radius: var(--card-radius);
+    background: var(--accent-bg);
+    color: var(--sidebar-active-text);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
 }
 
-.task-section-scroll-controls button:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
+.bulk-action-toolbar > span {
+    flex: 0 0 auto;
+    padding: 0 8px;
+    white-space: nowrap;
 }
 
-.task-section-scroll-controls input[type='range'] {
-    flex: 1;
+.bulk-action-toolbar select {
+    flex: 0 1 170px;
+    width: auto;
     min-width: 0;
-    height: 18px;
-    margin: 0;
-    appearance: none;
-    border-radius: 999px;
+}
+
+.bulk-action-toolbar button {
+    flex: 0 0 auto;
+    min-width: 0;
+    min-height: 38px;
+    padding: 6px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 9px;
+    background: var(--surface-bg);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 14px;
     cursor: pointer;
+    transition:
+        background-color 0.16s ease,
+        border-color 0.16s ease;
 }
 
-.task-section-scroll-controls input[type='range']::-webkit-slider-runnable-track {
-    height: 4px;
-    background: transparent;
+.bulk-action-toolbar button:hover {
+    border-color: var(--accent);
+    background: var(--hover-bg);
 }
 
-.task-section-scroll-controls input[type='range']::-webkit-slider-thumb {
-    width: 18px;
-    height: 18px;
-    margin-top: -7px;
-    appearance: none;
-    border: 0;
-    border-radius: 50%;
-    background: var(--accent);
+@media (max-width: 480px) {
+    .bulk-action-toolbar > span {
+        flex-basis: 100%;
+        padding: 2px 6px;
+    }
+
+    .bulk-action-toolbar select {
+        flex: 1 1 140px;
+    }
 }
 
-.task-section-scroll-controls input[type='range']::-moz-range-track {
-    height: 4px;
-    background: transparent;
+@media (pointer: coarse) {
+    .bulk-action-toolbar button {
+        min-height: 44px;
+    }
 }
 
-.task-section-scroll-controls input[type='range']::-moz-range-thumb {
-    width: 18px;
-    height: 18px;
-    border: 0;
-    border-radius: 50%;
-    background: var(--accent);
-}
+/* ==============================
+   TASK TABLE  (no scrollbar, ever)
 
-.task-section-group {
+   Two layouts, chosen by the width of the group box itself (a container
+   query), NOT by the screen width. That is why it behaves the same whether
+   the sidebar is open or collapsed:
+
+   1. WIDE  (box 1140px or wider): a normal table. All columns grow together
+      (percentage widths), so a task with no description does not leave a
+      huge empty gap, and every column keeps enough room for its content.
+   2. NARROW (box under 1140px): every row becomes a card. Each value gets a
+      small label above it, and Priority / Status dropdowns fill the card.
+================================ */
+.task-list-container {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
     width: 100%;
     min-width: 0;
-    overflow-x: auto;
+}
+
+/* One box per group. It measures itself for the container query below. */
+.task-section-group {
+    container-type: inline-size;
+    container-name: task-group;
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
     border: 1px solid var(--border-color, #cccccc);
-    border-radius: 10px;
+    border-radius: var(--card-radius);
     background-color: var(--surface-bg);
 }
 
 .task-section-content {
-    display: inline-block;
-    width: max-content;
-    min-width: 100%;
-    vertical-align: top;
+    display: block;
+    width: 100%;
+    min-width: 0;
 }
 
-/* Task group heading */
 .task-section-header {
     display: block;
     width: 100%;
@@ -1811,13 +1708,13 @@ body,
     background-color: var(--accent-bg);
 }
 
-/* Clickable task group heading */
 .task-section-header button {
     display: flex;
     align-items: center;
     gap: 8px;
     width: 100%;
-    padding: 14px 16px;
+    min-height: 48px;
+    padding: 12px 16px;
     border: none;
     border-radius: 0;
     background-color: transparent;
@@ -1832,280 +1729,705 @@ body,
         color 0.2s ease;
 }
 
-/* Hover effect */
 .task-section-header button:hover {
     background-color: var(--hover-bg);
     color: var(--accent);
 }
 
-/* Keyboard accessibility */
 .task-section-header button:focus-visible {
-    outline: 2px solid var(--accent);
     outline-offset: -3px;
 }
 
-/* Respect reduced-motion preferences */
-@media (prefers-reduced-motion: reduce) {
-    .task-section-header button {
-        transition: none;
-    }
-}
-
-/* Keep application content within the available viewport at every breakpoint. */
-html,
-body,
-#root {
-    min-width: 320px;
-}
-
-.app-layout {
-    height: 100vh;
-    height: 100dvh;
-    min-height: 0;
-    overflow: hidden;
-}
-
-.app-content {
-    height: 100%;
-    min-height: 0;
-}
-
-.project-list {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-}
-
-.project-card,
-.project-card-header,
-.project-details,
-.project-sections {
-    min-width: 0;
-}
-
-.project-card-header h2,
-.project-details p {
-    overflow-wrap: anywhere;
-}
-
-.task-list-container {
-    min-width: 0;
-}
-
-.task-section-group {
-    max-width: 100%;
-    overscroll-behavior-x: contain;
-    touch-action: pan-x pan-y;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-}
-
-.task-section-group::-webkit-scrollbar {
-    display: none;
-}
-
-.task-section-content {
-    display: block;
-    width: max-content;
-    min-width: 100%;
-}
-
+/* ----- WIDE layout: the table ----- */
 .task-list-table {
-    min-width: 760px;
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    color: var(--text-primary);
 }
 
 .task-list-table th,
 .task-list-table td {
-    padding: 13px 12px;
+    padding: 12px 8px;
+    text-align: left;
+    vertical-align: middle;
+    min-width: 0;
+    overflow-wrap: break-word;
+    font-size: 12px;
 }
 
-.task-list-table td select {
-    max-width: 100%;
-    min-height: 38px;
+.task-list-table th:first-child,
+.task-list-table td:first-child {
+    padding-left: 12px;
 }
 
-.project-form-dialog,
-.task-dialog {
-    max-height: calc(100vh - 32px);
-    max-height: calc(100dvh - 32px);
+.task-list-table th:last-child,
+.task-list-table td:last-child {
+    padding-right: 12px;
 }
 
-.project-form-dialog .project-form,
-.task-dialog .task-form {
-    max-height: calc(100vh - 32px);
-    max-height: calc(100dvh - 32px);
+/* Header cells never break a word in the middle */
+.task-list-table th {
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    font-weight: 700;
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: none;
 }
 
-@media (max-width: 900px) {
-    main.page-area {
-        padding: 20px;
+.task-list-table td {
+    border-bottom: 1px solid var(--border-color);
+}
+
+/* Column widths (see the tokens at the top of this file). */
+.task-list-table .task-select-column   { width: var(--col-select); }
+.task-list-table .task-title-column    { width: var(--col-task); }
+.task-list-table .task-project-column  { width: var(--col-project); }
+.task-list-table .task-priority-column { width: var(--col-priority); }
+.task-list-table .task-status-column   { width: var(--col-status); }
+.task-list-table .task-assignee-column { width: var(--col-assignee); }
+.task-list-table .task-date-column     { width: var(--col-date); }
+.task-list-table .task-actions-column  { width: var(--col-actions); }
+
+.task-list-table td strong {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.task-list-table td p {
+    margin-top: 5px;
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.task-list-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.task-list-table tbody tr:hover,
+.task-list-table tbody tr:focus-within {
+    background-color: var(--hover-bg);
+}
+
+/* Dropdowns fill their cell, so the text and the arrow are always inside the
+   box. Only the width is set here. "display" is left to the DROPDOWNS section. */
+.task-list-table td select:not([multiple]) {
+    width: 100%;
+    min-width: 0;
+}
+
+.task-blocked-indicator {
+    display: inline-block;
+    margin-left: 8px;
+    cursor: default;
+    vertical-align: middle;
+}
+
+.task-overdue-indicator {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    color: #dc2626;
+    font-weight: inherit;
+}
+
+/* Due within the next 7 days: amber, same weight as every other date.
+   Darker amber on light themes for readable contrast. */
+.task-due-soon-indicator {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+    color: #b45309;
+    font-weight: inherit;
+}
+
+[data-theme='dark'] .task-due-soon-indicator {
+    color: #fbbf24;
+}
+
+/* Overdue red: a lighter red on the dark theme, same as the Dashboard. */
+[data-theme='dark'] .task-overdue-indicator {
+    color: #f87171;
+}
+
+/* Action buttons: a tidy 2 x 2 grid that fits the Actions column */
+.task-list-table td button {
+    margin-right: 0;
+    padding: 6px 4px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background-color: transparent;
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        background-color 0.16s ease,
+        border-color 0.16s ease,
+        color 0.16s ease,
+        box-shadow 0.16s ease,
+        transform 0.12s ease;
+}
+
+.task-list-table td.task-actions-cell {
+    position: relative;
+}
+
+/* Edit, Duplicate, Archive and Delete sit side by side in ONE row. Each
+   button is as wide as its own text, and the extra space is shared. */
+.task-list-table .task-actions-cell > div {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 4px;
+}
+
+.task-list-table .task-actions-cell > div > button {
+    flex: 1 1 auto;
+    padding: 6px 6px;
+}
+
+.task-list-table .task-actions-cell > button {
+    width: 100%;
+}
+
+.task-list-table td button:hover:not(:disabled) {
+    border-color: var(--accent);
+    background-color: var(--accent-bg);
+    color: var(--sidebar-active-text);
+    box-shadow: 0 2px 6px rgb(0 0 0 / 10%);
+    transform: translateY(-1px);
+}
+
+.task-list-table td button:active:not(:disabled) {
+    box-shadow: none;
+    transform: translateY(0) scale(0.97);
+}
+
+.task-list-table td button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.task-list-table td .task-delete-trigger:hover:not(:disabled),
+.task-delete-menu .dropdown-item.delete-menu-confirm:hover {
+    border-color: #b42318;
+    background-color: #fef2f2;
+    color: #b42318;
+}
+
+[data-theme='dark'] .task-list-table td .task-delete-trigger:hover:not(:disabled),
+[data-theme='dark'] .task-delete-menu .dropdown-item.delete-menu-confirm:hover {
+    border-color: #ffaaa3;
+    background-color: #422b2b;
+    color: #ffaaa3;
+}
+
+/* Assignee name, Start Date and Due Date always stay on ONE line.
+   The columns are wide enough for normal names; a very long name is cut
+   with "…" instead of wrapping. */
+.task-list-table td[data-label='Assignee'],
+.task-list-table td[data-label='Start Date'],
+.task-list-table td[data-label='Due Date'] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.task-list-table .task-overdue-indicator {
+    flex-wrap: nowrap;
+}
+
+/* ----- NARROW layout: every row becomes a card -----
+   1140px = the smallest width where every percentage column still fits its
+   content (Actions needs 270px for its four buttons in one row).
+   If you change the --col-* tokens, change this number to match. */
+@container task-group (max-width: 1139px) {
+    .task-list-table,
+    .task-list-table tbody {
+        display: block;
+        width: 100%;
     }
 
-    .list-page-header,
-    .project-page-header {
-        align-items: flex-start;
+    .task-list-table colgroup {
+        display: none;
     }
 
-    .task-list-controls,
-    .project-page-header-actions {
-        flex-wrap: wrap;
+    /* Column headings are replaced by the labels inside each card.
+       Kept in the page for screen readers. */
+    .task-list-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
     }
 
-    .project-list {
-        gap: 16px;
+    .task-list-table tbody tr {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        align-items: start;
+        gap: 12px 16px;
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--border-color);
     }
 
-    .task-list-table {
-        min-width: 700px;
+    .task-list-table tbody tr:last-child {
+        border-bottom: none;
     }
 
-    .task-list-table th,
-    .task-list-table td {
-        padding: 12px 10px;
+    .task-list-table tbody td,
+    .task-list-table tbody td:first-child,
+    .task-list-table tbody td:last-child {
+        display: block;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        font-size: 13px;
+    }
+
+    /* The small label above each value */
+    .task-list-table td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 4px;
+        color: var(--text-secondary);
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .task-list-table td p {
+        font-size: 13px;
+    }
+
+    /* Title and actions use the whole card width */
+    .task-list-table td.task-cell-title,
+    .task-list-table td.task-actions-cell {
+        grid-column: 1 / -1;
+    }
+
+    .task-list-table td.task-cell-title {
+        padding-right: 36px;
+        font-size: 15px;
+    }
+
+    /* The checkbox sits in the top right corner of the card */
+    .task-list-table td.task-cell-select {
+        position: absolute;
+        top: 14px;
+        right: 16px;
+    }
+
+    .task-list-table .task-actions-cell > div {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+        gap: 8px;
+    }
+
+    .task-list-table .task-actions-cell > div > button {
+        flex: none;
+        padding: 8px 10px;
+    }
+
+    .task-list-table .task-actions-cell > button {
+        width: auto;
+        min-width: 100px;
+    }
+
+    .task-list-table td button {
+        min-height: 40px;
+        padding: 8px 10px;
+        font-size: 13px;
+    }
+}
+
+/* Empty, loading and error states */
+.list-page-empty,
+.list-page-loading {
+    padding: 48px 20px;
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+.list-page-empty button {
+    margin-top: 16px;
+}
+
+.list-page-error {
+    margin-bottom: 16px;
+    color: #dc2626;
+    font-size: 14px;
+}
+
+@media (pointer: coarse) {
+    .task-list-table td button {
+        min-height: 40px;
+    }
+
+    .task-list-table input[type='checkbox'] {
+        width: 22px;
+        height: 22px;
+    }
+}
+
+/* Delete confirmation menu (opened from a row or from the bulk toolbar) */
+.task-delete-menu {
+    width: min(180px, calc(100vw - 16px));
+    padding: 6px;
+}
+
+.task-delete-menu .dropdown-item {
+    display: block;
+    width: 100%;
+    min-height: 40px;
+    margin: 0;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 6px;
+    background-color: transparent;
+    color: var(--text-primary);
+    text-align: left;
+    font-size: 14px;
+    font-weight: 400;
+    cursor: pointer;
+    transition:
+        background-color 0.2s ease,
+        color 0.2s ease,
+        transform 0.12s ease;
+}
+
+.task-delete-menu .dropdown-item:hover {
+    background-color: var(--hover-bg);
+    color: var(--sidebar-active-text);
+}
+
+.task-delete-menu .dropdown-item:active {
+    transform: scale(0.98);
+}
+
+.task-delete-menu .dropdown-item.delete-menu-confirm {
+    color: #b42318;
+}
+
+[data-theme='dark'] .task-delete-menu .dropdown-item.delete-menu-confirm {
+    color: #ffaaa3;
+}
+
+/* ==============================
+   FILTER BAR
+================================ */
+.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    margin-bottom: 20px;
+}
+
+.filter-bar-end {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Date inputs and Clear button match the dropdowns */
+.filter-date-input,
+.filter-clear-button {
+    flex: 0 0 auto;
+    height: var(--control-height);
+    padding: 0 14px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--control-radius);
+    background-color: var(--surface-bg);
+    color: var(--text-primary);
+    font-size: 15px;
+    cursor: pointer;
+    transition:
+        border-color 0.2s,
+        background-color 0.2s;
+}
+
+.filter-clear-button {
+    font-weight: 600;
+    white-space: nowrap;
+    margin-left: auto;
+}
+
+.filter-date-input:hover,
+.filter-clear-button:hover {
+    border-color: var(--accent);
+    background-color: var(--hover-bg);
+}
+
+/* Filter dropdowns have the same width on desktop */
+@media (min-width: 1025px) {
+    .filter-bar .filter-select {
+        width: 200px;
+        min-width: 200px;
+        max-width: 200px;
+    }
+}
+
+/* Tablet and below: filters wrap into an even grid */
+@media (max-width: 1024px) {
+    .filter-bar {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+        gap: 8px;
+    }
+
+    .filter-bar > * {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .filter-bar .filter-select {
+        width: 100%;
+    }
+
+    .filter-bar-end {
+        display: contents;
+    }
+
+    .filter-clear-button {
+        grid-column: auto;
+        margin-left: 0;
+    }
+
+    .filter-date-input,
+    .filter-clear-button {
+        font-size: 14px;
     }
 }
 
 @media (max-width: 640px) {
-    .app-layout {
-        flex-direction: column;
+    .filter-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    main.page-area {
-        padding: 16px;
-        overflow-x: hidden;
+    .filter-clear-button {
+        grid-column: 1 / -1;
     }
 
-    .list-page-header,
-    .project-page-header {
-        align-items: stretch;
-        flex-direction: column;
-        gap: 14px;
-        margin-bottom: 20px;
-    }
-
-    .page-area h1 {
-        font-size: clamp(1.5rem, 7vw, 2rem);
-        overflow-wrap: anywhere;
-    }
-
-    .task-list-controls,
-    .project-page-header-actions {
-        width: 100%;
-    }
-
-    .task-list-controls > button,
-    .project-page-header-actions > button {
-        flex: 1 1 140px;
-        min-height: 44px;
-    }
-
-    .project-card {
-        padding: 16px;
-    }
-
-    .project-card-actions button,
-    .list-page-empty button {
-        min-height: 44px;
-    }
-
-    .project-form-dialog,
-    .task-dialog {
-        width: calc(100% - 24px);
-        max-height: calc(100vh - 24px);
-        max-height: calc(100dvh - 24px);
-    }
-
-    .project-form-dialog .project-form,
-    .task-dialog .task-form {
-        max-height: calc(100vh - 24px);
-        max-height: calc(100dvh - 24px);
-        padding: 18px;
-    }
-
-    .project-form-actions,
-    .task-form-actions {
-        flex-wrap: wrap;
-    }
-
-    .project-form-actions button,
-    .task-form-actions button {
-        flex: 1 1 120px;
+    .filter-date-input {
+        padding-right: 6px;
+        padding-left: 6px;
+        font-size: 16px;
     }
 }
 
-@media (max-width: 420px) {
-    main.page-area {
-        padding: 12px;
+@media (max-width: 380px) {
+    .filter-bar {
+        grid-template-columns: minmax(0, 1fr);
     }
 
-    .task-list-table {
-        min-width: 660px;
-    }
-
-    .task-list-table th,
-    .task-list-table td {
-        padding: 10px 8px;
-        font-size: 13px;
-    }
-
-    .task-list-table td button {
-        margin-right: 4px;
-        padding: 7px 9px;
-    }
-
-    .list-page-header,
-    .project-page-header {
-        gap: 12px;
-    }
-
-    .project-card-actions button {
-        flex-basis: 100%;
-    }
-
-    .project-form-actions,
-    .task-form-actions {
-        flex-direction: column;
-    }
-
-    .project-form-actions button,
-    .task-form-actions button {
-        width: 100%;
+    .filter-clear-button {
+        grid-column: auto;
     }
 }
 
-/* Arrange the progress label and percentage on one row. */
-.project-progress {
+/* ==============================
+   SAVED VIEWS MENU
+================================ */
+.saved-views-menu {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    margin-bottom: 16px;
+}
+
+.saved-views-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.saved-views-toolbar button {
+    min-height: 44px;
+    padding: 9px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--control-radius);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+        background-color 0.2s,
+        border-color 0.2s;
+}
+
+.saved-views-toolbar button:hover {
+    border-color: var(--accent);
+}
+
+.saved-views-toolbar .saved-views-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    background: var(--sidebar-active-bg);
+    color: var(--sidebar-active-text);
+    border-color: var(--border-color);
+}
+
+.saved-views-toolbar .saved-views-toggle span {
+    font-size: 11px;
+    color: var(--text-secondary);
+}
+
+.saved-views-toolbar .saved-views-toggle:hover,
+.saved-views-toolbar .saved-views-toggle[aria-expanded='true'] {
+    border-color: var(--accent);
+}
+
+.saved-views-save-button {
+    border-color: transparent !important;
+    background: var(--primary-button-bg);
+    color: var(--primary-button-text);
+}
+
+.saved-views-toolbar .saved-views-save-button {
+    transition: opacity 0.2s;
+}
+
+.saved-views-toolbar .saved-views-save-button:hover {
+    opacity: 0.85;
+}
+
+.saved-views-list {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    margin-top: 8px;
+    width: fit-content;
+    max-width: 100%;
+    margin-top: 10px;
+    padding: 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--card-radius);
+    background: var(--surface-bg);
+    box-shadow: 0 4px 14px rgb(0 0 0 / 6%);
 }
 
-.project-progress-label {
+.saved-view-item {
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    min-width: 0;
+    padding: 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--app-bg);
 }
 
-/* Use the browser's native progress bar with the application's accent colour. */
-.project-progress-bar {
-    width: 100%;
-    height: 10px;
-    accent-color: var(--primary-color, #4f46e5);
+.saved-views-list .saved-view-apply {
+    flex: 0 1 auto;
+    min-width: 0;
+    min-height: 40px;
+    padding: 10px 24px;
+    border: none;
+    border-radius: 8px;
+    background: var(--primary-button-bg);
+    color: var(--primary-button-text);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.saved-views-list .saved-view-apply:hover {
+    opacity: 0.85;
+    color: var(--primary-button-text);
+}
+
+.saved-view-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.saved-view-actions button {
+    min-height: 36px;
+    padding: 7px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    background: var(--surface-bg);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.saved-view-actions button:hover {
+    border-color: var(--accent);
+    background: var(--hover-bg);
+}
+
+.saved-view-actions .saved-view-delete {
+    color: #dc2626;
+}
+
+[data-theme='dark'] .saved-view-actions .saved-view-delete {
+    color: #f87171;
+}
+
+.saved-views-empty {
+    padding: 12px;
+    color: var(--text-secondary);
+    font-size: 14px;
+    text-align: center;
+}
+
+@media (max-width: 600px) {
+    .saved-views-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .saved-views-toolbar > * {
+        width: 100%;
+    }
+
+    .saved-view-item {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .saved-view-actions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .saved-view-actions button {
+        width: 100%;
+        padding: 9px 5px;
+    }
+
+    .saved-views-list {
+        width: 100%;
+    }
 }
 
 /* ==============================
    TAG MANAGEMENT
 ================================ */
-/* Main tag management container */
 .tag-manager {
     margin-top: 28px;
     margin-bottom: 20px;
     padding: 22px;
     border: 1px solid var(--border-color);
-    border-radius: 12px;
+    border-radius: var(--card-radius);
     background-color: var(--surface-bg);
 }
 
-/* Header containing the title and Create Tag button */
 .tag-manager-header {
     display: flex;
     justify-content: space-between;
@@ -2125,8 +2447,8 @@ body,
     font-size: 14px;
 }
 
-/* Tag management buttons */
 .tag-manager button {
+    min-height: 40px;
     padding: 10px 15px;
     border: 1px solid var(--border-color);
     border-radius: 8px;
@@ -2144,24 +2466,17 @@ body,
     background-color: var(--hover-bg);
 }
 
-.tag-manager button:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-}
-
 .tag-manager button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
 
-/* Create Tag button */
 .tag-manager-header button {
     border-color: transparent;
     background-color: var(--primary-button-bg);
     color: var(--primary-button-text);
 }
 
-/* Create and edit form */
 .tag-manager-form {
     display: flex;
     flex-direction: column;
@@ -2170,7 +2485,7 @@ body,
     margin-bottom: 24px;
     padding: 18px;
     border: 1px solid var(--border-color);
-    border-radius: 10px;
+    border-radius: var(--control-radius);
     background-color: var(--app-bg);
 }
 
@@ -2191,10 +2506,10 @@ body,
     font-weight: 600;
 }
 
-/* Tag name input */
 .tag-manager-form input[type='text'] {
     width: 100%;
-    padding: 11px 12px;
+    min-height: 42px;
+    padding: 10px 12px;
     border: 1px solid var(--border-color);
     border-radius: 7px;
     background-color: var(--surface-bg);
@@ -2202,7 +2517,6 @@ body,
     font-size: 14px;
 }
 
-/* Tag color picker */
 .tag-manager-form input[type='color'] {
     width: 65px;
     height: 40px;
@@ -2213,12 +2527,6 @@ body,
     cursor: pointer;
 }
 
-.tag-manager-form input:focus {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
-}
-
-/* Form action buttons */
 .tag-manager-form > div:last-child {
     flex-direction: row;
     flex-wrap: wrap;
@@ -2231,14 +2539,12 @@ body,
     color: var(--primary-button-text);
 }
 
-/* Tag list */
 .tag-manager-list {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
     gap: 12px;
 }
 
-/* Individual tag card */
 .tag-manager-item {
     display: flex;
     justify-content: space-between;
@@ -2262,7 +2568,6 @@ body,
     overflow-wrap: anywhere;
 }
 
-/* Small circle showing the tag's selected color */
 .tag-color-indicator {
     flex-shrink: 0;
     width: 13px;
@@ -2270,7 +2575,6 @@ body,
     border-radius: 50%;
 }
 
-/* Edit and Delete buttons */
 .tag-manager-item-actions {
     display: flex;
     flex-shrink: 0;
@@ -2290,7 +2594,6 @@ body,
     color: #ffaaa3;
 }
 
-/* Loading, empty and error messages */
 .tag-manager > p {
     padding: 20px 0;
     color: var(--text-secondary);
@@ -2307,7 +2610,6 @@ body,
     font-size: 14px;
 }
 
-/* Responsive tag management layout */
 @media (max-width: 600px) {
     .tag-manager {
         padding: 16px;
@@ -2345,7 +2647,7 @@ body,
     }
 }
 
-/* Style task-form tag selection with the active light or dark theme. */
+/* Tag picker inside the task form */
 .tag-select {
     display: flex;
     flex-direction: column;
@@ -2417,24 +2719,20 @@ body,
     gap: 10px;
 }
 
-.tag-select-controls select,
 .tag-select-controls input {
     width: 100%;
     min-width: 0;
     min-height: 44px;
     padding: 10px 12px;
     border: 1px solid var(--border-color);
-    border-radius: 10px;
+    border-radius: var(--control-radius);
     background-color: var(--app-bg);
     color: var(--text-primary);
     font: inherit;
 }
 
-.tag-select-controls select:focus,
-.tag-select-controls input:focus {
+.tag-select-controls input:focus-visible {
     border-color: var(--accent);
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
 }
 
 .tag-select-controls input::placeholder {
@@ -2447,7 +2745,7 @@ body,
     min-height: 44px;
     padding: 10px 12px;
     border: 1px solid var(--border-color);
-    border-radius: 10px;
+    border-radius: var(--control-radius);
     background-color: var(--surface-bg);
     color: var(--text-primary);
     font: inherit;
@@ -2471,729 +2769,9 @@ body,
     }
 }
 
-/* Dependency management section */
-.task-dialog-dependencies {
-    margin-top: 24px;
-    padding-top: 20px;
-    border-top: 1px solid var(--border-color);
-}
-
-.task-dialog-dependencies h3 {
-    margin-bottom: 12px;
-    color: var(--text-primary);
-}
-
-.dependency-input-group {
-    display: flex;
-    gap: 8px;
-    margin: 12px 0;
-}
-
-.dependency-input-group select {
-    flex: 1;
-    min-width: 0;
-    padding: 10px 12px;
-    border: 1px solid var(--border-color);
-    border-radius: 7px;
-    background-color: var(--app-bg);
-    color: var(--text-primary);
-    font-size: 14px;
-    outline: none;
-}
-
-.dependency-input-group select:focus {
-    border-color: var(--accent);
-}
-
-.dependency-input-group button {
-    padding: 10px 16px;
-    border: 1px solid transparent;
-    border-radius: 7px;
-    background-color: var(--primary-button-bg);
-    color: var(--primary-button-text);
-    cursor: pointer;
-}
-
-.dependency-input-group button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-.task-dialog-dependencies > p {
-    margin: 12px 0;
-    color: var(--text-secondary);
-}
-
-.task-dialog-dependencies > .task-form-error {
-    color: #dc2626;
-}
-
-.dependency-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    list-style: none;
-    padding: 0;
-    margin: 12px 0;
-}
-
-.dependency-list li {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    min-width: 0;
-    padding: 12px;
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    background-color: var(--app-bg);
-}
-
-.dependency-list li div {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 0;
-}
-
-.dependency-list li strong {
-    overflow-wrap: anywhere;
-    color: var(--text-primary);
-}
-
-.dependency-list li span {
-    font-size: 13px;
-    color: var(--text-secondary);
-}
-
-.dependency-list li button {
-    flex-shrink: 0;
-    padding: 7px 10px;
-    border: 1px solid var(--border-color);
-    border-radius: 7px;
-    background-color: transparent;
-    color: var(--text-primary);
-    cursor: pointer;
-}
-
-.dependency-list li button:hover {
-    border-color: var(--accent);
-}
-
-@media (max-width: 480px) {
-    .dependency-input-group {
-        flex-direction: column;
-    }
-
-    .dependency-input-group button {
-        align-self: flex-end;
-    }
-}
-
 /* ==============================
-   SAVED VIEWS MENU
+   PAGINATION
 ================================ */
-
-.saved-views-menu {
-    position: relative;
-    width: 100%;
-    min-width: 0;
-    margin-bottom: 16px;
-}
-
-.saved-views-toolbar {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-}
-
-.saved-views-toolbar button {
-    min-height: 40px;
-    padding: 9px 14px;
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition:
-        background-color 0.2s,
-        border-color 0.2s;
-}
-
-.saved-views-toolbar .saved-views-toggle {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    background: var(--sidebar-active-bg);
-    color: var(--sidebar-active-text);
-    border-color: var(--border-color);
-}
-
-.saved-views-toolbar .saved-views-toggle span {
-    font-size: 11px;
-    color: var(--text-secondary);
-}
-
-.saved-views-toolbar .saved-views-toggle:hover,
-.saved-views-toolbar .saved-views-toggle[aria-expanded='true'] {
-    border-color: var(--accent);
-}
-
-.saved-views-save-button {
-    border-color: transparent !important;
-    background: var(--primary-button-bg);
-    color: var(--primary-button-text);
-}
-
-.saved-views-toolbar .saved-views-save-button {
-    transition: opacity 0.2s;
-}
-
-.saved-views-toolbar .saved-views-save-button:hover {
-    opacity: 0.85;
-}
-
-.saved-views-toolbar button:hover {
-    border-color: var(--accent);
-}
-
-.saved-views-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    width: fit-content;     /* card only as wide as its content */
-    max-width: 100%;        /* never overflow the screen */
-    margin-top: 10px;
-    padding: 12px;
-    border: 1px solid var(--border-color);
-    border-radius: 10px;
-    background: var(--surface-bg);
-    box-shadow: 0 4px 14px rgb(0 0 0 / 6%);
-}
-
-/* Each saved view row hugs its content instead of stretching full width */
-.saved-view-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between; /* name on the left, actions on the right */
-    flex-wrap: wrap;
-    gap: 12px;
-    min-width: 0;
-    padding: 10px;
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    background: var(--app-bg);
-}
-
-/* View name button: only as wide as its text */
-.saved-views-list .saved-view-apply {
-    flex: 0 1 auto;
-    min-width: 0;
-    padding: 10px 24px;
-    border: none;
-    border-radius: 8px;
-    background: var(--primary-button-bg);
-    color: var(--primary-button-text);
-    font-size: 14px;
-    font-weight: 600;
-    text-align: left;
-    overflow-wrap: anywhere;
-    cursor: pointer;
-}
-
-.saved-views-list .saved-view-apply:hover {
-    opacity: 0.85;
-    color: var(--primary-button-text);
-}
-
-.saved-view-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-}
-
-.saved-view-actions button {
-    padding: 7px 10px;
-    border: 1px solid var(--border-color);
-    border-radius: 7px;
-    background: var(--surface-bg);
-    color: var(--text-primary);
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.saved-view-actions button:hover {
-    border-color: var(--accent);
-    background: var(--hover-bg);
-}
-
-/* Delete text is red */
-.saved-view-actions .saved-view-delete {
-    color: #dc2626;
-}
-
-[data-theme='dark'] .saved-view-actions .saved-view-delete {
-    color: #f87171; /* lighter red so it stays readable on dark surfaces */
-}
-
-.saved-views-empty {
-    padding: 12px;
-    color: var(--text-secondary);
-    font-size: 14px;
-    text-align: center;
-}
-
-/* Responsive saved views */
-@media (max-width: 600px) {
-    .saved-views-toolbar {
-        align-items: stretch;
-        flex-direction: column;
-    }
-
-    .saved-views-toolbar button {
-        width: 100%;
-    }
-
-    .saved-view-item {
-        align-items: stretch;
-        flex-direction: column;
-    }
-
-    .saved-view-actions {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .saved-view-actions button {
-        width: 100%;
-        padding: 9px 5px;
-    }
-
-    .saved-views-list {
-        width: 100%;
-    }
-}
-
-/* ==============================
-   SAVE / EDIT / RENAME VIEW DIALOGS
-   The dialog is the card, styled to match the Task form card
-   (same width, border, radius, background, shadow and padding).
-================================ */
-
-.save-view-dialog {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    box-sizing: border-box;
-    width: min(600px, calc(100% - 32px));
-    max-height: calc(100vh - 32px);
-    max-height: calc(100dvh - 32px);
-    margin: 0;
-    padding: 24px;
-    overflow-y: auto;
-    border: 1px solid var(--border-color, #cccccc);
-    border-radius: 12px;
-    background-color: var(--surface-bg);
-    color: var(--text-primary);
-    box-shadow: 0 24px 70px rgb(0 0 0 / 30%);
-    transform: translate(-50%, -50%);
-}
-
-.save-view-dialog::backdrop {
-    background: rgb(12 13 22 / 65%);
-    backdrop-filter: blur(3px);
-}
-
-/* Title and description at the top of the card */
-.saved-view-dialog-header {
-    margin-bottom: 24px;
-}
-
-.saved-view-dialog-header h2 {
-    margin: 0 0 8px;
-    color: var(--text-primary);
-}
-
-.saved-view-dialog-header .saved-view-dialog-description {
-    margin: 0;
-    color: var(--text-secondary);
-    font-size: 14px;
-}
-
-/* Arrange fields vertically */
-.save-view-form-group {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-bottom: 18px;
-}
-
-.save-view-form-group label {
-    color: var(--text-primary);
-    font-size: 14px;
-    font-weight: 600;
-}
-
-/* Text inputs and dropdowns (same as the Task form fields) */
-.save-view-form-group input,
-.save-view-form-group select {
-    box-sizing: border-box;
-    width: 100%;
-    padding: 11px 12px;
-    border: 1px solid var(--border-color, #cccccc);
-    border-radius: 7px;
-    background-color: var(--app-bg);
-    color: var(--text-primary);
-    font-size: 14px;
-    outline: none;
-}
-
-.save-view-form-group input:focus,
-.save-view-form-group select:focus {
-    border-color: var(--accent);
-}
-
-/* Cancel and submit buttons (same as the Task form buttons).
-   The extra selector depth beats `.list-page-header button`, because these
-   dialogs are rendered inside the page header. */
-.save-view-form-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 12px;
-    margin-top: 24px;
-}
-
-.save-view-form-actions button {
-    padding: 12px 18px;
-    border: 1px solid transparent;
-    border-radius: 10px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: opacity 0.2s;
-}
-
-.save-view-form-actions .save-view-submit {
-    background-color: var(--primary-button-bg);
-    color: var(--primary-button-text);
-}
-
-.save-view-form-actions .save-view-cancel {
-    border-color: var(--border-color);
-    background-color: transparent;
-    color: var(--text-primary);
-}
-
-.save-view-form-actions button:hover:not(:disabled) {
-    opacity: 0.85;
-}
-
-.save-view-form-actions button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-/* Smaller screens */
-@media (max-width: 640px) {
-    .save-view-dialog {
-        width: calc(100% - 24px);
-        max-height: calc(100vh - 24px);
-        max-height: calc(100dvh - 24px);
-        padding: 18px;
-    }
-
-    .save-view-form-actions {
-        flex-direction: column;
-    }
-
-    .save-view-form-actions button {
-        width: 100%;
-    }
-}
-
-/* ==============================
-   FILTER BAR (single row)
-================================ */
-.filter-bar {
-    display: flex;
-    flex-wrap: wrap;        /* wrap to a second row instead of scrolling */
-    align-items: center;
-    gap: 8px 10px;          /* 8px between rows, 10px between filters */
-    margin-bottom: 20px;
-}
-
-/* Group by + Clear filters always stay side by side */
-.filter-bar-end {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    gap: 10px;
-}
-
-.filter-select,
-.filter-date-input,
-.filter-clear-button {
-    flex: 0 0 auto;
-    height: 44px;
-    border: 1px solid var(--border-color);
-    border-radius: 12px;
-    background-color: var(--surface-bg);
-    color: var(--text-primary);
-    font-size: 15px;
-    cursor: pointer;
-    transition:
-        border-color 0.2s,
-        background-color 0.2s;
-}
-
-.filter-select {
-    appearance: none;
-    width: auto;
-    min-width: 0;
-    padding: 0 38px 0 16px;
-    background-image:
-        linear-gradient(to bottom left, var(--text-secondary) 50%, transparent 50%),
-        linear-gradient(to bottom right, var(--text-secondary) 50%, transparent 50%);
-    background-position:
-        calc(100% - 19px) 50%,
-        calc(100% - 14px) 50%;
-    background-size:
-        5px 6px,
-        5px 6px;
-    background-repeat: no-repeat;
-}
-
-.filter-date-input,
-.filter-clear-button {
-    padding: 0 14px;
-}
-
-.filter-clear-button {
-    font-weight: 600;
-    white-space: nowrap;
-    margin-left: auto;
-}
-
-.filter-select:hover:not(:disabled),
-.filter-date-input:hover,
-.filter-clear-button:hover {
-    border-color: var(--accent);
-    background-color: var(--hover-bg);
-}
-
-.filter-select:focus-visible,
-.filter-date-input:focus-visible,
-.filter-clear-button:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
-}
-
-.filter-select:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
-/* Same colours for every option in every filter dropdown list. */
-.filter-select option {
-    background-color: var(--surface-bg);
-    color: var(--text-primary);
-}
-
-/* Disabled items (e.g. "Tags unavailable") stay readable but muted. */
-.filter-select option:disabled {
-    color: var(--text-secondary);
-}
-
-/* Dropdown list: opens directly under the select (flips above if there is
-   no room), has a limited height and scrolls inside itself.
-   Chrome / Edge only. Other browsers keep their normal list. */
-@supports (appearance: base-select) {
-    .filter-select,
-    .filter-select::picker(select) {
-        appearance: base-select;
-    }
-
-    /* Keep the closed select exactly 44px tall with the text centred. */
-    .filter-select {
-        display: flex;
-        align-items: center;
-        box-sizing: border-box;
-        height: 44px;
-        min-height: 44px;
-        padding: 0 14px 0 16px;
-        line-height: 1.2;
-        text-align: left;
-        background-image: none;
-    }
-
-    .task-list-controls select.filter-select {
-        padding: 0 14px 0 16px;
-    }
-
-    /* Keep your own arrow drawn by the gradients above. */
-    .filter-select::picker-icon {
-        content: '▼';
-        margin-inline-start: auto;
-        padding-left: 10px;
-        color: var(--text-secondary);
-        font-size: 11px;
-        line-height: 1;
-    }
-
-    .filter-select:open::picker-icon {
-        content: '▲';
-    }
-
-    /* Arrow points up while the list is open. */
-    .filter-select:open {
-        border-color: var(--accent);
-    }
-
-    .filter-select::picker(select) {
-        /* Always open directly under the select, never flip above it. */
-        position-area: block-end span-inline-end;
-        position-try-fallbacks: none;
-        position-try-order: normal;
-        margin-top: 4px;
-        padding: 0;
-        max-height: min(260px, 40vh);   /* shorter, so it fits below the filters */
-        background-color: var(--surface-bg);
-        border: 1px solid var(--border-color);
-        border-radius: 4px;
-        scrollbar-width: thin;
-        scrollbar-color: var(--border-color) transparent;
-    }
-
-    .filter-select option {
-        padding: 8px 12px;
-        font-size: 15px;
-        cursor: pointer;
-    }
-
-    /* Light-blue highlight, like your second screenshot. */
-    .filter-select option:hover,
-    .filter-select option:focus-visible,
-    .filter-select option:checked {
-        background-color: #a8c7fa;
-        color: #1f1f1f;
-    }
-
-    .filter-select option:disabled {
-        background-color: var(--surface-bg);
-        color: var(--text-secondary);
-        cursor: not-allowed;
-    }
-
-    /* Hide the tick mark that this mode adds. */
-    .filter-select option::checkmark {
-        display: none;
-    }
-}
-
-@media (max-width: 900px) {
-    .filter-bar {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 8px;
-        overflow: visible;
-    }
-
-    .filter-bar > * {
-        width: 100%;
-        min-width: 0;
-    }
-
-    .filter-select,
-    .filter-date-input,
-    .filter-clear-button {
-        min-width: 0;
-        font-size: 14px;
-    }
-
-    .filter-select {
-        padding-right: 28px;
-        padding-left: 10px;
-        background-position:
-            calc(100% - 15px) 50%,
-            calc(100% - 10px) 50%;
-    }
-}
-
-@media (max-width: 640px) {
-    main.page-area {
-        padding: 16px;
-    }
-
-    .list-page-header,
-    .project-page-header {
-        gap: 12px;
-    }
-
-    .task-search-bar {
-        max-width: none;
-        min-width: 0;
-    }
-
-    .task-list-controls > select,
-    .task-list-controls > button {
-        flex: 1 1 140px;
-        min-width: 0;
-        min-height: 44px;
-    }
-
-    .filter-bar {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
-    }
-
-    .filter-clear-button {
-        grid-column: 1 / -1;
-    }
-
-    .filter-date-input {
-        padding-right: 6px;
-        padding-left: 6px;
-    }
-
-    .task-section-scroll-controls button {
-        flex-basis: 36px;
-        width: 36px;
-        height: 36px;
-    }
-
-    .project-page-header-actions {
-        width: 100%;
-        flex-wrap: wrap;
-    }
-
-    .project-page-header-actions button {
-        flex: 1 1 140px;
-        min-height: 44px;
-    }
-
-    .project-list {
-        grid-template-columns: minmax(0, 1fr);
-    }
-}
-
-@media (max-width: 380px) {
-    main.page-area {
-        padding: 12px;
-    }
-
-    .filter-bar {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .filter-clear-button {
-        grid-column: auto;
-    }
-}
-
-/* ---------- Pagination ---------- */
 .task-pagination-wrapper {
     display: flex;
     flex-direction: column;
@@ -3215,12 +2793,11 @@ body,
     gap: 12px;
 }
 
-/* Previous and Next Buttons */
 .task-pagination button {
     min-height: 44px;
     padding: 0 18px;
     border: 1px solid var(--border-color);
-    border-radius: 10px;
+    border-radius: var(--control-radius);
     background-color: var(--surface-bg);
     color: var(--text-primary);
     font: inherit;
@@ -3243,7 +2820,6 @@ body,
     cursor: not-allowed;
 }
 
-/* Page number information */
 .task-pagination-info {
     display: flex;
     align-items: center;
@@ -3253,13 +2829,12 @@ body,
     white-space: nowrap;
 }
 
-/* Editable page number input */
 .task-pagination-info input {
     width: 56px;
     height: 42px;
     padding: 0 8px;
     border: 1px solid var(--border-color);
-    border-radius: 10px;
+    border-radius: var(--control-radius);
     background-color: var(--surface-bg);
     color: var(--text-primary);
     font: inherit;
@@ -3274,8 +2849,7 @@ body,
     border-color: var(--accent);
 }
 
-.task-pagination-info input:focus {
-    outline: none;
+.task-pagination-info input:focus-visible {
     border-color: var(--accent);
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
 }
@@ -3285,7 +2859,6 @@ body,
     cursor: not-allowed;
 }
 
-/* Remove number input spinner buttons */
 .task-pagination-info input::-webkit-inner-spin-button,
 .task-pagination-info input::-webkit-outer-spin-button {
     margin: 0;
@@ -3296,53 +2869,26 @@ body,
     display: flex;
     align-items: center;
     gap: 10px;
-    margin-left: auto;          /* push rows-per-page to the right on wide screens */
+    margin-left: auto;
     color: var(--text-primary);
     font-size: 14px;
     white-space: nowrap;
 }
 
 .task-pagination-size select {
-    min-height: 42px;
-    padding: 0 12px;
-    border: 1px solid var(--border-color);
-    border-radius: 10px;
-    background-color: var(--surface-bg);
-    color: var(--text-primary);
-    font: inherit;
-    cursor: pointer;
-    transition: border-color 0.2s ease;
+    min-width: 90px;
 }
 
-.task-pagination-size select:hover {
-    border-color: var(--accent);
-}
-
-.task-pagination button:focus-visible,
-.task-pagination select:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-}
-
-/* ---------- Large desktop (1200px and up) ---------- */
 @media (min-width: 1200px) {
     .task-pagination-wrapper {
         margin-top: 24px;
     }
 
     .task-pagination-summary {
-        font-size: 12px;
+        font-size: 13px;
     }
 }
 
-/* ---------- Laptop / small desktop (up to 1199px) ---------- */
-@media (max-width: 1199px) {
-    .task-pagination {
-        gap: 12px;
-    }
-}
-
-/* ---------- Tablet (up to 768px) ---------- */
 @media (max-width: 768px) {
     .task-pagination {
         gap: 10px;
@@ -3352,14 +2898,12 @@ body,
         padding: 0 14px;
     }
 
-    /* Rows per page drops to its own row, aligned left */
     .task-pagination-size {
         flex-basis: 100%;
         margin-left: 0;
     }
 }
 
-/* ---------- Phone (up to 600px) ---------- */
 @media (max-width: 600px) {
     .task-pagination-wrapper {
         gap: 10px;
@@ -3370,7 +2914,6 @@ body,
         font-size: 13px;
     }
 
-    /* Row 1: Previous | Page X of Y | Next */
     .task-pagination {
         display: grid;
         grid-template-columns: 1fr auto 1fr;
@@ -3380,7 +2923,6 @@ body,
 
     .task-pagination button {
         width: 100%;
-        min-height: 40px;
         padding: 0 8px;
         font-size: 13px;
     }
@@ -3392,28 +2934,18 @@ body,
 
     .task-pagination-info input {
         width: 46px;
-        height: 40px;
         padding: 0 4px;
         font-size: 16px;
     }
 
-    /* Row 2: Rows per page spans full width, label left, select right */
     .task-pagination-size {
         grid-column: 1 / -1;
         justify-content: space-between;
         margin-left: 0;
         padding-top: 4px;
-        font-size: 14px;
-    }
-
-    .task-pagination-size select {
-        min-width: 90px;
-        min-height: 40px;
-        font-size: 16px; /* 16px stops iOS Safari from zooming on focus */
     }
 }
 
-/* ---------- Small phones (up to 380px) ---------- */
 @media (max-width: 380px) {
     .task-pagination {
         gap: 6px;
@@ -3423,7 +2955,7 @@ body,
         gap: 4px;
         font-size: 12px;
     }
-    
+
     .task-pagination-info input {
         width: 40px;
     }
@@ -3434,6 +2966,17 @@ body,
     }
 }
 
+/* ==============================================================
+   RESPONSIVE LAYER
+     Desktop : 1025px and up
+     Tablet  : 641px to 1024px (portrait and landscape)
+     Phone   : 640px and below
+   Page spacing itself comes from the tokens at the top of this file.
+   The task table does NOT use these breakpoints: it adapts to its own
+   width (see TASK TABLE), so the sidebar state does not matter.
+================================================================ */
+
+/* ---------- Tablet and below ---------- */
 @media (max-width: 1024px) {
     .list-page-header > .task-list-controls {
         grid-column: 1 / -1;
@@ -3441,112 +2984,31 @@ body,
         justify-self: stretch;
         flex-wrap: wrap;
     }
-}
 
-/* ==============================================================
-   RESPONSIVE LAYER
-   Three layouts used across the whole app:
-     Desktop      : 1025px and up
-     Tablet       : 641px to 1024px
-     Mobile       : 640px and below   (extra-small phones: 380px and below)
-   This block comes last so it wins over the older, scattered
-   breakpoints above. Change breakpoints here first.
-================================================================ */
-
-/* ---------- All sizes ---------- */
-
-/* Never let the page scroll sideways; wide tables scroll inside their own box. */
-html,
-body {
-    overflow-x: hidden;
-}
-
-img,
-svg,
-video {
-    max-width: 100%;
-}
-
-/* ---------- Desktop (1025px and up) ---------- */
-@media (min-width: 1025px) {
-    /* Keep content readable on very wide monitors.
-       Left aligned (not centred) so the title and content always start
-       at the same position as the Dashboard. */
-    main.page-area {
-        width: 100%;
-        max-width: 1600px;
-        margin-inline: 0;
-        padding: 28px 32px;
-    }
-
-    .filter-select {
-        width: 200px;
-        min-width: 200px; 
-        max-width: 200px;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-}
-
-/* ---------- Tablet (641px to 1024px) ---------- */
-@media (max-width: 1024px) {
-    main.page-area {
-        padding: 20px;
-    }
-
-    /* Title block, search and saved views use the full width. */
     .task-search-bar {
         max-width: none;
     }
 
-    /* Filters wrap into an even grid instead of a long sideways scroll. */
-    .filter-bar {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
-        gap: 8px;
-        overflow: visible;
-    }
-
-    .filter-bar > * {
-        width: 100%;
-        min-width: 0;
-    }
-
-    .filter-bar-end {
-        display: contents; /* children become normal grid cells again */
-    }
-
-    .filter-clear-button {
-        grid-column: auto;
-    }
-
-    /* Project cards: two columns on tablets. */
     .project-list {
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
     }
+}
 
-    /* Dialogs never touch the screen edges. */
-    .task-dialog,
-    .project-form-dialog,
-    .save-view-dialog {
-        width: min(600px, calc(100% - 32px));
+/* ---------- Tablet (portrait and landscape) ---------- */
+@media (min-width: 641px) and (max-width: 1024px) {
+    .filter-bar {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
 
-/* ---------- Mobile (640px and below) ---------- */
+/* ---------- Phones ---------- */
 @media (max-width: 640px) {
-    main.page-area {
-        padding: 16px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+    .list-page-header {
+        gap: 12px;
+        margin-bottom: 20px;
     }
 
-    /* 16px text stops iPhones zooming in when a field is tapped. */
-    input,
-    select,
-    textarea {
-        font-size: 16px;
-    }
-
-    /* Header controls: two equal buttons per row, full width. */
+    .list-page-header > .task-list-controls,
     .task-list-controls {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3557,126 +3019,135 @@ video {
     .task-list-controls > select {
         grid-column: 1 / -1;
         width: 100%;
+        min-width: 0;
     }
 
     .task-list-controls > button {
         width: 100%;
+        min-width: 0;
     }
 
-    /* Saved views buttons fill the row. */
-    .saved-views-toolbar > * {
-        width: 100%;
-    }
-
-    /* Filters: two columns. */
-    .filter-bar {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .filter-clear-button {
-        grid-column: 1 / -1;
-    }
-
-    /* Project cards: one column. */
-    .project-list {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    /* Dialogs become almost full screen. */
-    .task-dialog,
-    .project-form-dialog,
-    .save-view-dialog {
-        width: calc(100% - 16px);
-        max-height: calc(100dvh - 16px);
-    }
-
-    .tag-select-controls {
-        grid-template-columns: minmax(0, 1fr);
+    input,
+    textarea {
+        font-size: 16px;
     }
 }
 
-/* ---------- Extra-small phones (380px and below) ---------- */
 @media (max-width: 380px) {
-    main.page-area {
-        padding: 12px 10px calc(12px + env(safe-area-inset-bottom, 0px));
-    }
-
-    .filter-bar {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
     .task-list-controls {
         grid-template-columns: minmax(0, 1fr);
     }
 }
 
-/* ---------- Touch screens: easier-to-tap controls ---------- */
-@media (pointer: coarse) {
-    button,
-    select,
-    .filter-select,
-    .filter-date-input,
-    .task-list-table td button {
-        min-height: 44px;
+/* ---------- Phones and small tablets turned sideways (landscape) ----------
+   Short screens: tighter spacing, dialogs fit, dropdown lists fit. */
+@media (orientation: landscape) and (max-height: 520px) {
+    :root {
+        --page-pad-y: 12px;
+    }
+
+    .page-area h1 {
+        font-size: 1.5rem;
+    }
+
+    .list-page-header,
+    .project-page-header {
+        row-gap: 10px;
+        margin-bottom: 14px;
+    }
+
+    .filter-bar {
+        margin-bottom: 14px;
+    }
+
+    .project-form-dialog,
+    .task-dialog,
+    .save-view-dialog {
+        max-height: calc(100dvh - 16px);
+    }
+
+    .project-form-dialog .project-form,
+    .task-dialog .task-form {
+        max-height: calc(100dvh - 16px);
+        padding: 14px;
+    }
+
+    .save-view-dialog {
+        padding: 14px;
+    }
+
+    .project-form-actions,
+    .task-form-actions,
+    .save-view-form-actions {
+        flex-direction: row;
+        margin-top: 14px;
+    }
+
+    .project-form-actions button,
+    .task-form-actions button,
+    .save-view-form-actions button {
+        width: auto;
+    }
+
+    .project-form-group,
+    .task-form-group,
+    .save-view-form-group {
+        margin-bottom: 12px;
+    }
+
+    .task-pagination-wrapper {
+        margin-top: 10px;
     }
 }
 
-/* ==============================
-   PRIORITY / STATUS SELECTS IN THE TASK TABLE
-   Same look as .filter-select, sized to fit the text with a small gap
-   before the arrow.
-================================ */
-.task-list-table td select.filter-select {
-    width: auto;
-    min-width: 0;
-    max-width: 100%;
-    height: 38px;
-    min-height: 38px;
-    padding: 0 28px 0 12px;
-    border-radius: 10px;
-    font-size: 14px;
-    background-position:
-        calc(100% - 14px) 50%,
-        calc(100% - 9px) 50%;
+/* ---------- Devices without hover (touch): no "lift" effect on tap ---------- */
+@media (hover: none) {
+    .task-list-table td button:hover:not(:disabled) {
+        transform: none;
+        box-shadow: none;
+    }
 }
 
-/* Chrome / Edge: the select shrinks to its selected text, the ▼ / ▲ sits 8px after it,
-   and the open list is at least as wide as the select but can grow for longer options. */
-@supports (appearance: base-select) {
-    .task-list-table td select.filter-select {
+/* ----- Show the FULL text of every filter dropdown ----- */
+
+/* Desktop: each dropdown grows to fit its selected text (min 200px),
+   and the bar wraps onto the next row if it runs out of room. */
+@media (min-width: 1025px) {
+    .filter-bar .filter-select {
+        width: auto;
+        min-width: 200px;
+        max-width: 100%;
         field-sizing: content;
-        width: fit-content;
-        padding: 0 12px;
-    }
-
-    .task-list-table td select.filter-select::picker-icon {
-        margin-inline-start: 8px;
-        padding-left: 0;
-    }
-
-    .task-list-table td select.filter-select::picker(select) {
-        min-width: anchor-size(width);
-        width: max-content;
-        max-width: 90vw;
-    }
-
-    .task-list-table td select.filter-select option {
-        padding: 8px 12px;
-        font-size: 14px;
+        white-space: nowrap;
     }
 }
 
-/* Easier to tap on touch screens. */
-@media (pointer: coarse) {
-    .task-list-table td select.filter-select {
-        height: 44px;
-        min-height: 44px;
+/* Tablet and phone: the box keeps its grid width, so long names wrap onto
+   a second line inside the dropdown instead of being cut off. */
+@media (max-width: 1024px) {
+    .filter-bar select:not([multiple]) {
+        height: auto;
+        min-height: var(--control-height);
+        padding-top: 8px;
+        padding-bottom: 8px;
+        white-space: normal;
+        overflow-wrap: break-word;
+        word-break: normal;
+        hyphens: none;
+        text-overflow: clip;
     }
 }
 
-/* 16px text stops iPhones zooming in when a select is tapped. */
-@media (max-width: 640px) {
-    .task-list-table td select.filter-select {
-        font-size: 16px;
+/* The open list: full names, wrapped if very long */
+@supports (appearance: base-select) {
+    .filter-bar select:not([multiple])::picker(select) {
+        max-width: min(calc(100vw - 24px), 420px);
+    }
+
+    .filter-bar select:not([multiple]) option {
+        white-space: normal;
+        overflow-wrap: break-word;
+        word-break: small;
+        hyphens: none;
     }
 }

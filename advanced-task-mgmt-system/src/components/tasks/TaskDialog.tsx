@@ -25,7 +25,7 @@ interface TaskDialogProps {
 
 export default function TaskDialog({ task, initialProjectId, onClose }: TaskDialogProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
-    const { tasks } = useTaskState();
+    const { tasks, notifyTaskTagsChanged } = useTaskState();
     const { projects, sections } = useProjectState();
     const {
         dependencies,
@@ -42,6 +42,9 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
         Record<string, Task['status']>
     >({});
     const [savingSubtaskIds, setSavingSubtaskIds] = useState<Set<string>>(() => new Set());
+    const [selectedProjectId, setSelectedProjectId] = useState<string | null>(
+        () => task?.project_id ?? initialProjectId ?? null
+    );
 
     // Store input text separately for each checklist item's parent.
     const [checklistTitles, setChecklistTitles] = useState<Record<string, string>>({});
@@ -144,7 +147,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
         [taskDependencies]
     );
 
-    // Exclude the current task and dependencies that have already been added.
+    // Only allow dependencies between main tasks in the same project.
     const availableDependencyTasks = useMemo(
         () =>
             task
@@ -152,11 +155,13 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                     (candidate) =>
                         candidate.parent_task_id === null &&
                         candidate.archived_at === null &&
+                        candidate.deleted_at === null &&
                         candidate.id !== task.id &&
+                        candidate.project_id === selectedProjectId && 
                         !existingDependencyIds.has(candidate.id)
                 )
                 : [],
-        [task, tasks, existingDependencyIds]
+        [task, tasks, existingDependencyIds, selectedProjectId]
     );
 
     // Open the dialog when this component appears and close it when it is removed.
@@ -247,13 +252,15 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
 
         try {
             await saveTaskTagIds(taskId, tagIds);
+
+            // Notify the application that task tags have changed.
+            notifyTaskTagsChanged();
         } catch (error) {
             console.error('Unable to save task tags:', error);
             showToast('Task saved, but its tags could not be saved. Please try again.', 'error');
             return false;
         }
 
-        // Close the dialog only after the database operation succeeds.
         onClose();
         return true;
     }
@@ -369,6 +376,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                 tasks={tasks}
                 dependencies={dependencies}
                 initialProjectId={initialProjectId}
+                onProjectChange={setSelectedProjectId}
                 onRescheduleTask={handleRescheduleTask}
                 onSubmit={handleSubmit}
                 onCancel={onClose}

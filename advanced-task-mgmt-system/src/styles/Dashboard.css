@@ -5,13 +5,25 @@
    Mobile        : 640px and below
    Extra-small   : 380px and below
 ================================================================ */
-
 /* ---------- Shared tokens ---------- */
 .dashboard-stats,
 .dashboard-deadline-grid,
 .dashboard-project-card {
     --dash-gap: clamp(12px, 1.6vw, 24px);
     --dash-pad: clamp(12px, 1.5vw, 20px);
+}
+
+/* Deadline date colours. Light theme uses darker shades so the text stays
+   readable on a white card; dark theme uses lighter shades for a dark card.
+   Change a colour here and every deadline date follows. */
+.dashboard-page {
+    --date-overdue: #dc2626;
+    --date-upcoming: #b45309;
+}
+
+[data-theme='dark'] .dashboard-page {
+    --date-overdue: #f87171;
+    --date-upcoming: #fbbf24;
 }
 
 /* ---------- Dashboard page layout ---------- */
@@ -298,19 +310,27 @@
     overflow-wrap: anywhere;
 }
 
-/* Date labels */
+/* Date labels: coloured, but in normal weight and normal style
+   (not bold, not italic). */
 .overdue-date,
 .upcoming-date {
     flex-shrink: 0;
     padding: 3px 6px;
     border-radius: 6px;
     font-size: clamp(13px, 0.3vw + 12px, 14px);
-    font-weight: 600;
+    font-style: normal;
+    font-weight: 400;
     white-space: nowrap;
 }
 
+/* Overdue dates are red. */
 .overdue-date {
-    color: #dc2626;
+    color: var(--date-overdue);
+}
+
+/* Upcoming dates (due in the next 7 days) are amber. */
+.upcoming-date {
+    color: var(--date-upcoming);
 }
 
 .dashboard-card-empty {

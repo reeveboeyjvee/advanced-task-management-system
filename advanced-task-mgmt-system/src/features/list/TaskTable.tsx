@@ -1,11 +1,12 @@
 import { memo } from 'react';
+import { addDays, isWithinInterval, startOfDay } from 'date-fns';
 import { TASK_PRIORITIES, TASK_STATUSES, type Task, type TaskPriority,
     type TaskStatus
 } from '../../types/task';
 import type { Tag } from '../../types/tag';
 import { isTaskOverdue } from '../../logic/taskFilters';
 import { getContrastingTextColor } from '../../utils/tagColor';
-import { formatDateOnly } from '../../utils/dateUtils';
+import { formatDateOnly, parseDateOnly } from '../../utils/dateUtils';
 
 interface TaskTableProps {
     tasks: Task[];
@@ -45,7 +46,25 @@ interface TaskTableProps {
     onDeleteClick: (task: Task, trigger: HTMLButtonElement) => void;
 }
 
+// Number of days ahead that count as "due soon". This matches the
+// "Upcoming tasks (Due in the next 7 days)" card on the Dashboard.
+const DUE_SOON_DAYS = 7;
+
+// True when an unfinished task is due from today up to 7 days from now.
+// Overdue tasks are not included, because they have their own red style.
+function isTaskDueSoon(task: Task, today: Date): boolean {
+    if (task.status === 'Done' || !task.due_date) return false;
+
+    const dueDate = parseDateOnly(task.due_date);
+    if (!dueDate) return false;
+
+    return isWithinInterval(dueDate, { start: today, end: addDays(today, DUE_SOON_DAYS) });
+}
+
 // Table of the tasks inside one group.
+// On wide screens this is a normal table. When its box becomes narrow, the CSS
+// turns every row into a card and shows each cell's data-label above its value,
+// so nothing ever needs a horizontal scrollbar.
 function TaskTable({
     tasks,
     isArchivedView,
@@ -71,6 +90,9 @@ function TaskTable({
     onRestore,
     onDeleteClick
 }: TaskTableProps) {
+    // Calculated once per render, not once per row.
+    const today = startOfDay(new Date());
+
     // Keep rows visually stable while assignee profiles load.
     function getAssigneeLabel(task: Task) {
         if (isLoadingUsers) return '—';
@@ -99,9 +121,26 @@ function TaskTable({
 
     return (
         <table className="task-list-table">
+            <colgroup>
+                {!isArchivedView && <col className="task-select-column" />}
+                <col className="task-title-column" />
+                {showProjectColumn && <col className="task-project-column" />}
+                <col className="task-priority-column" />
+                <col className="task-status-column" />
+                <col className="task-assignee-column" />
+                <col className="task-date-column" />
+                <col className="task-date-column" />
+                <col className="task-actions-column" />
+            </colgroup>
             <thead>
                 <tr>
-                    {!isArchivedView && <th>Select</th>}
+                    {/* The checkbox column is narrow, so its heading is read by
+                        screen readers but not drawn. */}
+                    {!isArchivedView && (
+                        <th>
+                            <span className="visually-hidden">Select</span>
+                        </th>
+                    )}
                     <th>Task</th>
                     {showProjectColumn && <th>Project</th>}
                     <th>Priority</th>
@@ -119,7 +158,7 @@ function TaskTable({
                         <tr key={task.id}>
                             {/* Each active task has its own checkbox for individual selection. */}
                             {!isArchivedView && (
-                                <td>
+                                <td className="task-cell-select">
                                     <input
                                         type="checkbox"
                                         checked={selectedTaskIds.has(task.id)}
@@ -128,7 +167,7 @@ function TaskTable({
                                     />
                                 </td>
                             )}
-                            <td>
+                            <td className="task-cell-title">
                                 <strong>{task.title}</strong>
                                 {blockedTaskIds.has(task.id) && (
                                     <span
@@ -144,13 +183,13 @@ function TaskTable({
                                 <div className="task-tags">{renderTags(task)}</div>
                             </td>
                             {showProjectColumn && (
-                                <td>
+                                <td data-label="Project">
                                     {task.project_id
                                         ? (projectNames.get(task.project_id) ?? 'Unknown project')
                                         : 'No project'}
                                 </td>
                             )}
-                            <td>
+                            <td data-label="Priority">
                                 {/* Controlled inputs reflect shared state. Successful saves
                                     dispatch updated records, which changes these values. */}
                                 <select
@@ -171,7 +210,7 @@ function TaskTable({
                                     ))}
                                 </select>
                             </td>
-                            <td>
+                            <td data-label="Status">
                                 <select
                                     className="filter-select"
                                     id={`task-status-${task.id}`}
@@ -190,12 +229,24 @@ function TaskTable({
                                     ))}
                                 </select>
                             </td>
-                            <td>{getAssigneeLabel(task)}</td>
-                            <td>{formatDateOnly(task.start_date)}</td>
-                            <td>
+                            <td data-label="Assignee" title={getAssigneeLabel(task)}>
+                                {getAssigneeLabel(task)}
+                            </td>
+                            <td data-label="Start Date">{formatDateOnly(task.start_date)}</td>
+                            <td data-label="Due Date">
                                 {isTaskOverdue(task) ? (
                                     <div className="task-overdue-indicator">
                                         <span>{formatDateOnly(task.due_date)}</span>
+                                    </div>
+                                ) : isTaskDueSoon(task, today) ? (
+                                    <div
+                                        className="task-due-soon-indicator"
+                                        title="Due within the next 7 days"
+                                    >
+                                        <span>{formatDateOnly(task.due_date)}</span>
+                                        <span className="visually-hidden">
+                                            {' '}(due within the next 7 days)
+                                        </span>
                                     </div>
                                 ) : (
                                     formatDateOnly(task.due_date)

@@ -1025,7 +1025,6 @@ src/
 │   │   ├── TaskTable.tsx
 │   │   ├── TaskSearchBar.tsx
 │   │   ├── GroupHeader.tsx
-│   │   ├── TaskSectionScroller.tsx
 │   │   ├── DeleteConfirmMenu.tsx
 │   │   └── Pagination.tsx
 │   │

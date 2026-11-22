@@ -8,7 +8,7 @@ interface TopBarProps {
     onCreateTask: () => void;
 }
 
-function TopBar({ onCreateTask }: TopBarProps) {
+export default function TopBar({ onCreateTask }: TopBarProps) {
     const navigate = useNavigate();
 
     return (
@@ -25,5 +25,3 @@ function TopBar({ onCreateTask }: TopBarProps) {
         </div>
     )
 }
-
-export default TopBar

@@ -261,7 +261,7 @@ export default function SettingsPage() {
     }
 
     return (
-        <main className="settings-page">
+        <div className="settings-page">
             <header className="settings-header">
                 <h1>Settings</h1>
             </header>
@@ -620,6 +620,6 @@ export default function SettingsPage() {
                     </section>
                 </div>
             )}
-        </main>
+        </div>
     )
 }

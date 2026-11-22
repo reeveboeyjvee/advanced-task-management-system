@@ -3,16 +3,13 @@ import Sidebar from './sidebar/Sidebar';
 import TopBar from './topbar/TopBar';
 import PageArea from './page-area/PageArea';
 import TaskDialog from '../tasks/TaskDialog';
-import type { Project } from '../../types/project';
 
 interface LayoutProps {
-    projects: Project[];
-    isLoading: boolean;
     children: React.ReactNode;
 }
 
 // Combines the sidebar, top navigation bar and main page area.
-export default function AppLayout({ projects, isLoading, children }: LayoutProps) {
+export default function AppLayout({ children }: LayoutProps) {
     const [isTaskDialogOpen, setIsTaskDialogOpen] = useState(false);
 
     function handleCreateTask() {
@@ -25,7 +22,7 @@ export default function AppLayout({ projects, isLoading, children }: LayoutProps
 
     return (
         <div className="app-layout">
-            <Sidebar projects={projects} isLoading={isLoading} />
+            <Sidebar />
             <div className="app-content">
                 <TopBar onCreateTask={handleCreateTask} />
                 <PageArea>{children}</PageArea>

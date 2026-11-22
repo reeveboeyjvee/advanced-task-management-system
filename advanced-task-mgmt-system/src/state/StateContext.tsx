@@ -40,9 +40,10 @@ interface StateContextType {
     removeDependencyFromState: (dependencyId: string) => void;
 }
 
-type TaskStateContextType = Pick<StateContextType,
-    'tasks' | 'dispatch'
->;
+type TaskStateContextType = Pick<StateContextType, 'tasks' | 'dispatch'> & {
+    taskTagsRefreshVersion: number;
+    notifyTaskTagsChanged: () => void;
+};
 
 type ProjectStateContextType = Pick<StateContextType,
     'projects' | 'archivedProjects' | 'sections' | 'updateProjectArchiveState'
@@ -154,6 +155,11 @@ export function StateProvider({ children }: { children: ReactNode }) {
     // Manage tasks using the task reducer.
     // Manage complex state logic in function components.
     const [tasks, dispatch] = useReducer(taskReducer, initialTaskState);
+
+    const [taskTagsRefreshVersion, setTaskTagsRefreshVersion] = useState(0);
+    const notifyTaskTagsChanged = useCallback(() => {
+        setTaskTagsRefreshVersion((version) => version + 1);
+    }, []);
 
     // Manage projects using useState
     const [projects, setProjects] = useState<Project[]>([]);
@@ -402,8 +408,8 @@ export function StateProvider({ children }: { children: ReactNode }) {
     }, [authLoading, refreshData]);
 
     const taskState = useMemo(
-        () => ({ tasks, dispatch }),
-        [tasks]
+        () => ({ tasks, dispatch, taskTagsRefreshVersion, notifyTaskTagsChanged }),
+        [tasks, taskTagsRefreshVersion, notifyTaskTagsChanged]
     );
 
     const projectState = useMemo(

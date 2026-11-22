@@ -1,23 +1,42 @@
+/* ==============================================================
+   AUDIT HISTORY PAGE
+
+   The page measures its OWN width (container queries), so it behaves the
+   same on a phone in portrait, a phone in landscape, a tablet, and a
+   desktop with the sidebar open or collapsed:
+
+     WIDE     over 760px : filters in one row, table
+     MEDIUM   601-760px  : search on its own row, filters under it, table
+     COMPACT  600px down : 2 x 2 filters, every row becomes a card
+     TINY     380px down : filters stack, card header stacks
+
+   Controls use the same shape, height and colours as the Tasks page
+   (--control-radius, --control-height, --accent, --border-color).
+   Page padding and the iPhone notch / home-bar spacing come from
+   .page-area in App.css, so nothing is added again here.
+================================================================ */
 .audit-history-page {
     --ah-surface: var(--surface-bg, #ffffff);
     --ah-border: var(--border-color, #e5e7eb);
-    --ah-input-border: var(--input-border-color, #9ca3af);
+    --ah-input-border: var(--input-border-color, var(--border-color, #9ca3af));
     --ah-text: var(--text-primary, #333333);
     --ah-muted: var(--text-secondary, #777777);
     --ah-hover: var(--hover-bg, #f3f4f6);
     --ah-accent: var(--accent, #4338ca);
     --ah-danger: #ef4444;
 
-    /* Fluid tokens in rem so user text-size settings and zoom are respected */
+    /* Same shape and size as the controls on the Tasks page */
+    --ah-radius: var(--control-radius, 10px);
+    --ah-card-radius: var(--card-radius, 12px);
+    --ah-control-h: var(--control-height, 44px);
+
+    /* Fluid sizes in rem so text-size settings and zoom are respected */
     --ah-fs: clamp(0.8125rem, 0.8rem + 0.15vw, 0.9375rem);
     --ah-fs-sm: clamp(0.75rem, 0.74rem + 0.1vw, 0.8125rem);
     --ah-gap: clamp(0.5rem, 1.2vw, 0.75rem);
     --ah-pad-x: clamp(0.625rem, 1.6vw, 1.125rem);
     --ah-pad-y: clamp(0.5rem, 1vw, 0.6875rem);
-    --ah-radius: 10px;
-    --ah-control-h: 2.75rem;
 
-    /* Page adapts to its own width, not just the viewport */
     container-type: inline-size;
     container-name: audit;
 
@@ -26,7 +45,6 @@
     max-width: 100%;
     color: var(--ah-text);
     font-size: var(--ah-fs);
-    box-sizing: border-box;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
 }
@@ -38,7 +56,7 @@
 }
 
 /* ========================================
-   TOOLBAR (filters + search)
+   TOOLBAR (filters + search + clear)
 ======================================== */
 .audit-history-toolbar {
     display: flex;
@@ -48,40 +66,36 @@
     margin: clamp(0.875rem, 2vw, 1.375rem) 0 clamp(0.75rem, 1.6vw, 1.125rem);
 }
 
-.audit-history-filter,
+/* Dropdowns: the look (height, arrow, radius, 16px text on phones) comes
+   from the shared DROPDOWNS rules in App.css. Only the size is set here. */
+.audit-history-toolbar .audit-history-filter {
+    flex: 0 0 170px;
+    width: 170px;
+    min-width: 0;
+    max-width: 100%;
+    cursor: pointer;
+}
+
+/* Search and Clear match the dropdowns */
 .audit-history-search,
 .audit-history-clear {
     min-height: var(--ah-control-h);
     max-width: 100%;
-    padding: 0 12px;
+    padding: 0 14px;
     border: 1px solid var(--ah-input-border);
-    border-radius: 8px;
+    border-radius: var(--ah-radius);
     background: var(--ah-surface);
     color: var(--ah-text);
     font: inherit;
     font-size: var(--ah-fs);
     line-height: 1.2;
-    box-sizing: border-box;
-}
-
-.audit-history-filter {
-    flex: 0 1 auto;
-    min-width: min(140px, 100%);
-    padding-right: 6px;
-    cursor: pointer;
-    text-overflow: ellipsis;
-}
-
-/* Native dropdown list: follow the theme so options stay readable */
-.audit-history-filter option {
-    background-color: var(--ah-surface);
-    color: var(--ah-text);
 }
 
 .audit-history-search {
-    flex: 1 1 260px;
+    flex: 1 1 240px;
     min-width: 0;
     max-width: 380px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .audit-history-search::placeholder {
@@ -92,22 +106,34 @@
 .audit-history-clear {
     flex: 0 0 auto;
     cursor: pointer;
+    font-weight: 700;
     white-space: nowrap;
-    border-color: var(--ah-border);
-    transition: background-color 0.15s ease;
     touch-action: manipulation;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
 .audit-history-clear:disabled,
-.audit-history-filter:disabled,
 .audit-history-search:disabled {
     opacity: 0.55;
     cursor: not-allowed;
 }
 
+/* Same focus look as the Tasks page search: accent border and a soft glow */
+.audit-history-search:focus,
+.audit-history-search:focus-visible {
+    border-color: var(--ah-accent);
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ah-accent) 18%, transparent);
+}
+
 /* Hover only on devices that can really hover (no sticky hover on touch) */
 @media (hover: hover) {
+    .audit-history-search:hover:not(:disabled) {
+        border-color: var(--ah-accent);
+    }
+
     .audit-history-clear:hover:not(:disabled) {
+        border-color: var(--ah-accent);
         background: var(--ah-hover);
     }
 }
@@ -116,8 +142,6 @@
     background: var(--ah-hover);
 }
 
-.audit-history-filter:focus-visible,
-.audit-history-search:focus-visible,
 .audit-history-clear:focus-visible,
 .audit-history-page-input:focus-visible,
 .audit-history-pagination-buttons button:focus-visible,
@@ -133,7 +157,7 @@
     width: 100%;
     min-width: 0;
     border: 1px solid var(--ah-border);
-    border-radius: var(--ah-radius);
+    border-radius: var(--ah-card-radius);
     background-color: var(--ah-surface);
     overflow-x: auto;
     overscroll-behavior-x: contain;
@@ -202,6 +226,11 @@
     word-break: break-word;
 }
 
+/* Description: keep the line breaks that describeLog() writes */
+.audit-history-description {
+    white-space: pre-line;
+}
+
 /* ========================================
    WHO CELL (avatar + name)
 ======================================== */
@@ -217,8 +246,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 26px;
-    height: 26px;
+    width: 28px;
+    height: 28px;
     border-radius: 50%;
     background: var(--ah-accent);
     color: #ffffff;
@@ -245,14 +274,8 @@
 }
 
 /* ========================================
-   FOOTER, LOADING, ERROR, EMPTY
+   LOADING, ERROR, EMPTY
 ======================================== */
-.audit-history-count {
-    margin: 10px 0 0;
-    color: var(--ah-muted);
-    font-size: var(--ah-fs-sm);
-}
-
 .audit-history-empty,
 .audit-history-message {
     padding: clamp(1.125rem, 4vw, 2rem) 16px;
@@ -270,6 +293,9 @@
 
 /* ========================================
    PAGINATION
+   Wide: count on the left, controls on the right.
+   The "Page [ 2 ] of 87" block never shrinks, so the page count can
+   never be hidden behind the Next button.
 ======================================== */
 .audit-history-pagination {
     display: flex;
@@ -284,20 +310,21 @@
     margin: 0;
     color: var(--ah-muted);
     font-size: var(--ah-fs-sm);
+    line-height: 1.5;
 }
 
 .audit-history-pagination-buttons {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
     gap: 12px;
 }
 
 .audit-history-pagination-buttons button {
-    min-height: 42px;
+    min-width: 6rem;
+    min-height: var(--ah-control-h);
     padding: 0 18px;
     border: 1px solid var(--ah-border);
-    border-radius: 10px;
+    border-radius: var(--ah-radius);
     background: var(--ah-surface);
     color: var(--ah-text);
     font: inherit;
@@ -305,11 +332,12 @@
     white-space: nowrap;
     cursor: pointer;
     touch-action: manipulation;
-    transition: background-color 0.15s ease;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 @media (hover: hover) {
     .audit-history-pagination-buttons button:hover:not(:disabled) {
+        border-color: var(--ah-accent);
         background: var(--ah-hover);
     }
 }
@@ -319,13 +347,14 @@
 }
 
 .audit-history-pagination-buttons button:disabled {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: not-allowed;
 }
 
-/* Page number input */
+/* "Page [ 2 ] of 87": one block that keeps its full width */
 .audit-history-pagination-buttons label {
-    display: flex;
+    display: inline-flex;
+    flex: 0 0 auto;
     align-items: center;
     gap: 8px;
     color: var(--ah-text);
@@ -333,12 +362,13 @@
 }
 
 .audit-history-page-input {
+    flex: 0 0 auto;
     width: 56px;
     min-width: 56px;
     height: 42px;
     padding: 0 6px;
     border: 1px solid var(--ah-input-border);
-    border-radius: 10px;
+    border-radius: var(--ah-radius);
     background: var(--ah-surface);
     color: var(--ah-text);
     font: inherit;
@@ -359,7 +389,6 @@
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--ah-accent) 18%, transparent);
 }
 
-/* Hide number input spinners if the input type changes to number */
 .audit-history-page-input::-webkit-outer-spin-button,
 .audit-history-page-input::-webkit-inner-spin-button {
     margin: 0;
@@ -367,50 +396,7 @@
 }
 
 /* ========================================
-   COMPACT PAGINATION
-======================================== */
-@container audit (max-width: 600px) {
-    .audit-history-pagination {
-        flex-direction: column;
-        align-items: stretch;
-        text-align: center;
-    }
-
-    .audit-history-pagination-buttons {
-        justify-content: center;
-        flex-wrap: wrap;
-        gap: 8px;
-    }
-
-    .audit-history-pagination-buttons button {
-        flex: 1 1 0;
-        min-width: 0;
-    }
-
-    .audit-history-page-input {
-        width: 50px;
-        min-width: 50px;
-    }
-}
-
-@container audit (max-width: 380px) {
-    .audit-history-pagination-buttons {
-        gap: 6px;
-    }
-
-    .audit-history-pagination-buttons button {
-        flex: 1 1 calc(50% - 4px);
-    }
-
-    .audit-history-pagination-buttons label {
-        width: 100%;
-        justify-content: center;
-        order: -1;
-    }
-}
-
-/* ========================================
-   WIDE (container >= 900px)
+   WIDE (container 900px and up)
 ======================================== */
 @container audit (min-width: 900px) {
     .audit-history-search {
@@ -419,18 +405,24 @@
 }
 
 /* ========================================
-   MEDIUM (container <= 760px)
-   Small tablets, big phones landscape, desktop with sidebar open
+   MEDIUM (container 760px and down)
+   Big phones in landscape, small tablets, desktop with the sidebar open.
+   Search gets its own full row on top, the filters share the row below.
 ======================================== */
 @container audit (max-width: 760px) {
-    .audit-history-search {
-        flex: 1 1 100%;
-        max-width: none;
-        order: 5;
+    .audit-history-toolbar {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
     }
 
-    .audit-history-filter {
-        flex: 1 1 150px;
+    .audit-history-search {
+        grid-column: 1 / -1;
+        order: -1;
+        max-width: none;
+    }
+
+    .audit-history-toolbar .audit-history-filter {
+        width: 100%;
     }
 
     .audit-history-col-when,
@@ -440,31 +432,28 @@
 }
 
 /* ========================================
-   COMPACT (container <= 600px): rows become stacked cards
-   Phones (portrait), narrow tablets with sidebar, split-screen
+   COMPACT (container 600px and down)
+   Phones in portrait, narrow tablets, split screen.
+   Filters in a 2 x 2 grid. Every table row becomes a card:
+   who + when on the first line, what changed underneath.
 ======================================== */
 @container audit (max-width: 600px) {
-    /* Search first, full width; filters two per row */
-    .audit-history-search {
-        order: -1;
+    .audit-history-toolbar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .audit-history-filter,
     .audit-history-clear {
-        flex: 1 1 calc(50% - 6px);
-        min-width: 0;
+        width: 100%;
     }
 
+    /* --- Table rows become cards --- */
     .audit-history-table-wrap {
         overflow-x: visible;
-        border-radius: 8px;
         background-image: none;
     }
 
     .audit-history-table,
-    .audit-history-table tbody,
-    .audit-history-table tr,
-    .audit-history-table td {
+    .audit-history-table tbody {
         display: block;
         width: 100%;
     }
@@ -477,14 +466,20 @@
         margin: -1px;
         padding: 0;
         overflow: hidden;
-        clip: rect(0 0 0 0);
         clip-path: inset(50%);
         white-space: nowrap;
         border: 0;
     }
 
-    .audit-history-table tr {
-        padding: 10px 12px;
+    .audit-history-table tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            'who when'
+            'what what';
+        align-items: center;
+        gap: 6px 12px;
+        padding: 12px 14px;
         border-bottom: 1px solid var(--ah-border);
     }
 
@@ -493,41 +488,32 @@
     }
 
     .audit-history-table td {
-        padding: 2px 0;
+        display: block;
+        width: auto;
+        min-width: 0;
+        padding: 0;
         border-bottom: none;
         font-size: var(--ah-fs);
     }
 
-    .audit-history-col-when,
-    .audit-history-col-who,
-    .audit-history-col-what {
-        width: 100%;
-        min-width: 0;
+    .audit-history-col-who {
+        grid-area: who;
     }
 
     .audit-history-col-when {
+        grid-area: when;
         color: var(--ah-muted);
         font-size: var(--ah-fs-sm);
-        white-space: normal;
+        text-align: right;
+        white-space: nowrap;
     }
 
-    /* Optional labels when td has data-label="..." */
-    .audit-history-table td[data-label]::before {
-        content: attr(data-label);
-        display: block;
-        color: var(--ah-muted);
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
+    .audit-history-col-what {
+        grid-area: what;
     }
 
-    .audit-history-table td.audit-history-col-who[data-label]::before,
-    .audit-history-table td.audit-history-col-when[data-label]::before {
-        display: none;
-    }
-
-    /* Pagination: stacked, easy to tap */
+    /* --- Pagination: [ Previous ]  Page [2] of 87  [ Next ] on ONE row ---
+       The middle column is as wide as its content, the buttons share the rest. */
     .audit-history-pagination {
         flex-direction: column;
         align-items: stretch;
@@ -535,62 +521,80 @@
     }
 
     .audit-history-pagination-buttons {
-        justify-content: center;
-        flex-wrap: nowrap;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
         gap: 8px;
     }
 
     .audit-history-pagination-buttons button {
-        flex: 1 1 0;
         min-width: 0;
+        padding: 0 8px;
+    }
+
+    .audit-history-pagination-buttons label {
+        justify-content: center;
+        gap: 6px;
     }
 
     .audit-history-page-input {
-        flex: 0 0 4rem;
+        width: 52px;
+        min-width: 52px;
     }
 }
 
 /* ========================================
-   TINY (container <= 380px): small phones, 320px reflow
+   TINY (container 380px and down)
+   Small phones and 320px reflow.
 ======================================== */
 @container audit (max-width: 380px) {
-    .audit-history-filter,
-    .audit-history-clear {
-        flex: 1 1 100%;
+    .audit-history-toolbar {
+        grid-template-columns: minmax(0, 1fr);
     }
 
+    /* Card header stacks: who, then when, then what changed */
+    .audit-history-table tbody tr {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            'who'
+            'when'
+            'what';
+        gap: 4px;
+    }
+
+    .audit-history-col-when {
+        text-align: left;
+        white-space: normal;
+    }
+
+    /* Pagination: "Page [2] of 87" on top, Previous and Next under it */
     .audit-history-pagination-buttons {
-        flex-wrap: wrap;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .audit-history-pagination-buttons button {
-        flex: 1 1 calc(50% - 4px);
+    .audit-history-pagination-buttons label {
+        grid-column: 1 / -1;
+        order: -1;
     }
 }
 
 /* ========================================
-   TOUCH DEVICES (phones + tablets, any size or orientation)
+   TOUCH DEVICES (phones and tablets, any size or orientation)
    44px tap targets, 16px inputs so iOS does not zoom on focus
 ======================================== */
 @media (pointer: coarse) {
-    .audit-history-page {
-        --ah-control-h: 2.75rem;
-    }
-
-    .audit-history-filter,
     .audit-history-search,
     .audit-history-page-input {
         font-size: max(16px, var(--ah-fs));
     }
 
     .audit-history-pagination-buttons button {
-        min-width: 2.75rem;
+        min-height: 2.75rem;
     }
 }
 
 /* ========================================
    SHORT SCREENS / LANDSCAPE PHONES
-   Saves vertical space and keeps the table layout when wide enough
+   Saves vertical space; the layout still follows the page width.
 ======================================== */
 @media (max-height: 500px) and (orientation: landscape) {
     .audit-history-toolbar {
@@ -605,17 +609,6 @@
 
     .audit-history-pagination {
         margin-top: 10px;
-    }
-}
-
-/* ========================================
-   NOTCHES / SAFE AREAS (landscape phones)
-======================================== */
-@supports (padding: max(0px)) {
-    .audit-history-page {
-        padding-left: env(safe-area-inset-left, 0px);
-        padding-right: env(safe-area-inset-right, 0px);
-        padding-bottom: env(safe-area-inset-bottom, 0px);
     }
 }
 
@@ -644,7 +637,6 @@
 }
 
 @media (forced-colors: active) {
-    .audit-history-filter,
     .audit-history-search,
     .audit-history-clear,
     .audit-history-page-input,
@@ -687,104 +679,4 @@
     .audit-history-table tr {
         break-inside: avoid;
     }
-}
-
-/* ========================================
-   TOOLBAR LAYOUT FOR .filter-select DROPDOWNS
-   Placed last, with higher specificity, so it wins over .filter-select.
-======================================== */
-@container audit (max-width: 760px) {
-    .audit-history-toolbar .audit-history-filter {
-        flex: 1 1 150px;
-        width: auto;
-        min-width: 0;
-        max-width: 100%;
-    }
-}
-
-@container audit (max-width: 600px) {
-    .audit-history-toolbar .audit-history-filter,
-    .audit-history-toolbar .audit-history-clear {
-        flex: 1 1 calc(50% - 6px);
-        min-width: 0;
-    }
-}
-
-@container audit (max-width: 380px) {
-    .audit-history-toolbar .audit-history-filter,
-    .audit-history-toolbar .audit-history-clear {
-        flex: 1 1 100%;
-    }
-}
-
-/* ========================================
-   TOOLBAR DROPDOWNS: fixed, compact width
-   Placed last, with higher specificity, so it beats the 200px
-   .filter-select width in App.css.
-======================================== */
-.audit-history-toolbar .audit-history-filter {
-    flex: 0 0 auto;
-    width: 160px;
-    min-width: 160px;
-    max-width: 100%;
-    height: var(--ah-control-h);
-    min-height: var(--ah-control-h);
-    padding: 0 30px 0 14px;
-    text-overflow: ellipsis;       /* very long user names get "…" */
-}
-
-/* Chrome / Edge: the arrow stays at the right edge, so only a small gap remains. */
-@supports (appearance: base-select) {
-    .audit-history-toolbar .audit-history-filter {
-        padding: 0 12px 0 14px;
-    }
-}
-
-/* ========================================
-   TOOLBAR: bold Clear text, and hover on Search and Clear
-======================================== */
-.audit-history-toolbar .audit-history-clear {
-    font-weight: 700;
-    border-color: var(--ah-input-border);
-    transition:
-        border-color 0.2s,
-        background-color 0.2s;
-}
-
-.audit-history-toolbar .audit-history-search {
-    transition: border-color 0.2s;
-}
-
-/* Hover only on devices that can hover, so touch screens don't get a stuck hover. */
-@media (hover: hover) {
-    .audit-history-toolbar .audit-history-clear:hover:not(:disabled) {
-        border-color: var(--ah-accent);
-        background: var(--ah-hover);
-    }
-
-    .audit-history-toolbar .audit-history-search:hover:not(:disabled) {
-        border-color: var(--ah-accent);
-    }
-}
-
-/* Keep the accent border while typing in the search box. */
-.audit-history-toolbar .audit-history-search:focus-visible {
-    border-color: var(--ah-accent);
-}
-
-/* ========================================
-   SEARCH BOX FOCUS: same look as the Tasks page search
-   Accent border plus a soft glow instead of the default outline.
-======================================== */
-.audit-history-toolbar .audit-history-search {
-    transition:
-        border-color 0.2s ease,
-        box-shadow 0.2s ease;
-}
-
-.audit-history-toolbar .audit-history-search:focus,
-.audit-history-toolbar .audit-history-search:focus-visible {
-    border-color: var(--ah-accent);
-    outline: none;
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ah-accent) 18%, transparent);
 }

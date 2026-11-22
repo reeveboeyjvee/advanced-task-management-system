@@ -18,6 +18,47 @@ const STATUS_COLORS: Record<TaskStatus, string> = {
     Done: '#22C55E'
 };
 
+// Properties Recharts passes to a custom axis tick.
+interface StatusAxisTickProps {
+    x?: number;
+    y?: number;
+    width?: number;
+    visibleTicksCount?: number;
+    payload?: { value: string | number };
+}
+
+// Roughly how wide one character is, compared with the font size.
+const CHARACTER_WIDTH_RATIO = 0.56;
+
+// X-axis label that fits its own slot. Each label gets an equal share of the
+// axis width. When the share is small (phones in portrait) the font gets
+// smaller, and a label with several words, such as "In Progress", is split
+// onto one line per word instead of overlapping its neighbour.
+function StatusAxisTick({ x = 0, y = 0, width, visibleTicksCount, payload }: StatusAxisTickProps) {
+    const label = String(payload?.value ?? '');
+    const slotWidth = width && visibleTicksCount ? width / visibleTicksCount : 80;
+
+    const fontSize = slotWidth < 50 ? 10 : slotWidth < 64 ? 11 : slotWidth < 84 ? 12 : 14;
+    const labelWidth = label.length * fontSize * CHARACTER_WIDTH_RATIO;
+    const lines = labelWidth > slotWidth - 2 ? label.split(' ') : [label];
+
+    return (
+        <text
+            x={x}
+            y={y}
+            textAnchor="middle"
+            fill="var(--text-secondary)"
+            fontSize={fontSize}
+        >
+            {lines.map((line, index) => (
+                <tspan key={line} x={x} dy={index === 0 ? '0.9em' : '1.15em'}>
+                    {line}
+                </tspan>
+            ))}
+        </text>
+    );
+}
+
 function StatusChart({ statusCounts, totalTasks }: StatusChartProps) {
     const [statusChartType, setStatusChartType] = useState<'bar' | 'donut'>('bar');
 
@@ -64,21 +105,26 @@ function StatusChart({ statusCounts, totalTasks }: StatusChartProps) {
                         data={chartData}
                         margin={{
                             top: 20,
-                            right: 10,
-                            left: 5,
+                            right: 8,
+                            left: 0,
                             bottom: 5
                         }}
                     >
                         <XAxis
                             dataKey="status"
                             interval={0}
-                            angle={0}
-                            textAnchor="middle"
-                            height={45}
-                            tickMargin={8}
-                            tick={{ fontSize: 14 }}
+                            height={50}
+                            tickMargin={4}
+                            tick={(props) => (
+                                <StatusAxisTick {...(props as StatusAxisTickProps)} />
+                            )}
                         />
-                        <YAxis allowDecimals={false} />
+                        {/* A fixed, narrow width gives the bars more room on phones. */}
+                        <YAxis
+                            allowDecimals={false}
+                            width={32}
+                            tick={{ fill: 'var(--text-secondary)' }}
+                        />
                         <Tooltip wrapperClassName="dashboard-chart-tooltip" />
                         <Bar
                             dataKey="count"
@@ -97,7 +143,7 @@ function StatusChart({ statusCounts, totalTasks }: StatusChartProps) {
                                 )
                             }}
                         >
-                            <LabelList dataKey="count" position="top" />
+                            <LabelList dataKey="count" position="top" fill="var(--text-secondary)" />
                         </Bar>
                     </BarChart>
                 </ResponsiveContainer>

@@ -12,6 +12,17 @@
     overflow-x: auto;
     padding: 0 0 16px;
     align-items: start;
+
+    /* Due date colours. Light theme uses darker shades so the date stays
+       readable on a white card; dark theme uses lighter shades for a dark card.
+       Same colours as the Dashboard and the task table. */
+    --date-overdue: #dc2626;
+    --date-upcoming: #b45309;
+}
+
+[data-theme='dark'] .kanban-board {
+    --date-overdue: #f87171;
+    --date-upcoming: #fbbf24;
 }
 
 .kanban-column {
@@ -242,9 +253,27 @@
     background-color: #dc2626;
 }
 
+/* The "Due:" label always keeps the normal secondary colour. */
 .kanban-task-due-date {
     color: var(--text-secondary);
     font-size: 11px;
+}
+
+/* Only the date itself can be coloured, in normal weight and normal style
+   (not bold, not italic). */
+.kanban-due-date-value {
+    font-style: normal;
+    font-weight: inherit;
+}
+
+/* Overdue date: red. */
+.kanban-due-date-overdue {
+    color: var(--date-overdue);
+}
+
+/* Date due in the next 7 days: amber. */
+.kanban-due-date-upcoming {
+    color: var(--date-upcoming);
 }
 
 .kanban-task-assignee {

@@ -95,3 +95,28 @@
     border-radius: 3px;
     padding: 0 2px;
 }
+
+.global-search-input-wrapper {
+    position: relative;
+}
+
+.global-search-clear {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-size: 20px;
+    color: var(--text-secondary);
+    padding: 4px;
+}
+
+.global-search-clear:hover {
+    color: var(--text-primary);
+}
+
+#global-search-input {
+    padding-right: 36px;
+}

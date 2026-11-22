@@ -429,11 +429,11 @@ export default function AuditHistoryPanel({ entity, entityId, refreshKey = 0 }: 
                                     'archived',
                                     'restored'
                                 ].includes(log.action);
-                                // Hide the internal entity_name field, which only repeats the task's name.
+                                // Hide internal metadata fields from the activity history.
                                 const visibleChanges = Object.entries(log.changes ?? {}).filter(
-                                    ([field]) => field !== 'entity_name'
+                                    ([field]) => !['entity_name', 'task_context'].includes(field)
                                 );
-
+                                
                                 return (
                                     <article
                                         key={log.id}

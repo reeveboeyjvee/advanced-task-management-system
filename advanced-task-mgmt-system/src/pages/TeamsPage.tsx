@@ -49,7 +49,6 @@ function getAvatarTextColor(hex: string): string {
     return luminance > 0.55 ? '#17181d' : '#ffffff';
 }
 
-
 interface TeamOverviewProps {
     team: Team;
     members: UserListItem[];

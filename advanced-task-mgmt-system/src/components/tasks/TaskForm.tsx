@@ -28,6 +28,7 @@ interface TaskFormProps {
     sections: Section[];
     tasks: Task[];
     dependencies: TaskDependency[];
+    onProjectChange?: (projectId: string | null) => void;
     onRescheduleTask: (taskId: string, dates: TaskScheduleDates) => Promise<boolean>;
     onSubmit: (task: TaskFormSubmitData) => Promise<boolean>;
     onCancel: () => void;
@@ -89,7 +90,7 @@ function getTaskFormValues(task?: Task | null, initialProjectId?: string | null)
 }
 
 export default function TaskForm({ task, initialProjectId, projects, sections, tasks, dependencies,
-    onRescheduleTask, onSubmit, onCancel, children
+    onProjectChange, onRescheduleTask, onSubmit, onCancel, children
 }: TaskFormProps) {
     const { user } = useAuth();
     const draftKey = getFormDraftKey(user?.id ?? 'anonymous', 'task', task?.id);
@@ -406,7 +407,15 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
                     id="task-project"
                     value={formValues.projectId}
                     onChange={(e) => {
-                        updateFormValues({ projectId: e.target.value, sectionId: '', assigneeId: '' });
+                        const projectId = e.target.value;
+
+                        updateFormValues({
+                            projectId,
+                            sectionId: '',
+                            assigneeId: ''
+                        });
+
+                        onProjectChange?.(projectId || null);
                     }}
                 >
                     <option value="">No Project</option>
