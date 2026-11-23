@@ -66,14 +66,50 @@
     margin: clamp(0.875rem, 2vw, 1.375rem) 0 clamp(0.75rem, 1.6vw, 1.125rem);
 }
 
-/* Dropdowns: the look (height, arrow, radius, 16px text on phones) comes
-   from the shared DROPDOWNS rules in App.css. Only the size is set here. */
-.audit-history-toolbar .audit-history-filter {
-    flex: 0 0 170px;
-    width: 170px;
-    min-width: 0;
-    max-width: 100%;
+/* ----------------------------------------
+   FILTER DROPDOWNS
+   Look, height, radius, hover, focus and the option list come from the
+   shared DROPDOWNS rules in App.css (same as the Tasks page).
+
+   The rules below only GUARANTEE the arrow stays inside the box at every
+   width, with the sidebar open or closed, whatever the text length:
+   - the arrow is drawn as a background, a fixed distance from the right edge
+   - the right padding is reserved for it, so the text can never run under it
+   - long names are cut with "..." at the edge of that padding
+   - the select can shrink (min-width: 0) and never overflows its cell
+---------------------------------------- */
+.audit-history-page .audit-history-toolbar select.audit-history-filter {
+    flex: 1 1 160px;
+    min-width: 140px;
+    max-width: 220px;
+    box-sizing: border-box;
+    padding:
+        0
+        calc(var(--arrow-r, 12px) + 24px)
+        0
+        var(--select-pl, 14px);
+    background-image: var(
+        --select-arrow,
+        linear-gradient(to bottom left, var(--text-secondary, #777777) 50%, transparent 50%),
+        linear-gradient(to bottom right, var(--text-secondary, #777777) 50%, transparent 50%)
+    );
+    background-repeat: no-repeat;
+    background-size: 5px 6px, 5px 6px;
+    background-position:
+        calc(100% - (var(--arrow-r, 12px) + 10px)) 50%,
+        calc(100% - (var(--arrow-r, 12px) + 5px)) 50%;
+    overflow: hidden;
+    overflow: clip;
+    overflow-clip-margin: content-box;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     cursor: pointer;
+}
+
+/* Chrome / Edge: hide the browser's own arrow, the background arrow is used.
+   (Separate rule on purpose: browsers that do not know it just skip it.) */
+.audit-history-page .audit-history-toolbar select.audit-history-filter::picker-icon {
+    display: none;
 }
 
 /* Search and Clear match the dropdowns */
@@ -200,6 +236,11 @@
 
 .audit-history-table tbody tr:last-child td {
     border-bottom: none;
+}
+
+/* Hover for mouse, and the same highlight when something inside a row has focus */
+.audit-history-table tbody tr:focus-within {
+    background: var(--ah-hover);
 }
 
 @media (hover: hover) {
@@ -421,8 +462,10 @@
         max-width: none;
     }
 
-    .audit-history-toolbar .audit-history-filter {
+    .audit-history-page .audit-history-toolbar select.audit-history-filter {
         width: 100%;
+        min-width: 0;
+        max-width: none;
     }
 
     .audit-history-col-when,
@@ -590,6 +633,10 @@
     .audit-history-pagination-buttons button {
         min-height: 2.75rem;
     }
+
+    .audit-history-page-input {
+        height: 2.75rem;
+    }
 }
 
 /* ========================================
@@ -636,7 +683,14 @@
     }
 }
 
+/* Windows High Contrast: let the system draw the dropdown and its arrow */
 @media (forced-colors: active) {
+    .audit-history-page .audit-history-toolbar select.audit-history-filter {
+        appearance: auto;
+        padding-right: 12px;
+        background-image: none;
+    }
+
     .audit-history-search,
     .audit-history-clear,
     .audit-history-page-input,

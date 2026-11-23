@@ -61,6 +61,8 @@ export default function Pagination({
                     Page 
                     <input
                         type="number"
+                        id="task-list-page"
+                        name="task-list-page"
                         min={1}
                         max={totalPages}
                         value={pageInput}

@@ -1,11 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import {
-    createTag,
-    getTags,
-    updateTag,
-    deleteTag,
-    type CreateTagInput,
-    type UpdateTagInput,
+import { createTag, getTags, updateTag, deleteTag, type CreateTagInput,
+    type UpdateTagInput
 } from '../api/tagApi';
 import type { Tag } from '../types/tag';
 import { useToast } from '../state/ToastContext';
@@ -29,7 +24,7 @@ function getTagStore(userId: string): TagStore {
             tags: [],
             isLoading: true,
             error: null,
-            hasLoaded: false,
+            hasLoaded: false
         };
         tagStores.set(userId, store);
     }
@@ -57,7 +52,7 @@ async function refreshTagStore(userId: string) {
     const currentStore = getTagStore(userId);
     updateTagStore(userId, {
         isLoading: currentStore.tags.length === 0,
-        error: null,
+        error: null
     });
 
     const request = (async () => {
@@ -66,13 +61,13 @@ async function refreshTagStore(userId: string) {
             updateTagStore(userId, {
                 tags: tagData,
                 error: null,
-                hasLoaded: true,
+                hasLoaded: true
             });
         } catch (error) {
             console.error('Unable to load tags:', error);
             updateTagStore(userId, {
                 error: 'Unable to load tags. Please try again.',
-                hasLoaded: true,
+                hasLoaded: true
             });
         } finally {
             updateTagStore(userId, { isLoading: false });
@@ -90,7 +85,7 @@ export function useTags() {
     const { tags, isLoading, error } = useSyncExternalStore(
         subscribe,
         () => getSnapshot(userId),
-        () => getSnapshot(userId),
+        () => getSnapshot(userId)
     );
     const { showToast } = useToast();
 
@@ -118,11 +113,11 @@ export function useTags() {
                 hasLoaded: true,
             });
 
-            showToast(`"${createdTag.name}" created successfully.`, 'success');
+            showToast(`Tag "${createdTag.name}" created successfully.`, 'success');
             return createdTag;
         } catch (error) {
             console.error('Unable to create tag:', error);
-            showToast(`Failed to create "${tag.name}".`, 'error');
+            showToast(`Failed to create tag "${tag.name}".`, 'error');
             return null;
         }
     }
@@ -140,7 +135,7 @@ export function useTags() {
                 hasLoaded: true,
             });
 
-            showToast(`"${updatedTag.name}" updated successfully.`, 'success');
+            showToast(`Tag "${updatedTag.name}" updated successfully.`, 'success');
             return true;
         } catch (error) {
             console.error('Unable to update tag:', error);
@@ -151,16 +146,18 @@ export function useTags() {
 
     // Delete a tag from the shared list.
     async function removeTag(tagId: string): Promise<boolean> {
+        const tag = getTagStore(userId).tags.find((item) => item.id === tagId);
+
         try {
             await deleteTag(tagId);
 
             updateTagStore(userId, {
                 tags: getTagStore(userId).tags.filter((tag) => tag.id !== tagId),
                 error: null,
-                hasLoaded: true,
+                hasLoaded: true
             });
 
-            showToast('Tag deleted successfully.', 'success');
+            showToast(`Tag "${tag?.name ?? 'Unknown'}" deleted successfully.`, 'success');
             return true;
         } catch (error) {
             console.error('Unable to delete tag:', error);
@@ -176,6 +173,6 @@ export function useTags() {
         refreshTags,
         addTag,
         editTag,
-        removeTag,
-    };
+        removeTag
+    }
 }

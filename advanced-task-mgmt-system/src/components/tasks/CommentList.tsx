@@ -242,6 +242,8 @@ export default function CommentList({ taskId, refreshKey }: CommentListProps) {
                                         {/* A controlled textarea keeps its value in React state
                                             so every change is reflected in editingText. */}
                                         <textarea
+                                            id={`edit-comment-${comment.id}`}
+                                            name={`edit-comment-${comment.id}`}
                                             value={editingText}
                                             onChange={(e) => setEditingText(e.target.value)}
                                             rows={3}

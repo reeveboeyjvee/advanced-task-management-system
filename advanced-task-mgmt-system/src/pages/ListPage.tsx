@@ -393,12 +393,6 @@ export default function ListPage() {
             try {
                 const assignments = await getTaskTagAssignments(taskIdsKey.split(','));
 
-                console.log('Assignment fetch:', {
-                    currentRequestId,
-                    latestRequestId: taskTagAssignmentRequestId.current,
-                    assignments
-                });
-
                 if (isCurrentRequest()) {
                     setTaskTagAssignments(assignments);
                     setTaskTagAssignmentsError(null);
@@ -702,6 +696,7 @@ export default function ListPage() {
     // Task dialog handlers
     // -----------------------------------------------------------------------
     const handleEdit = useCallback((task: Task) => {
+        console.log('Edit clicked:', task); 
         setSelectedTask(task);
         setIsDialogOpen(true);
     }, []);
@@ -1044,6 +1039,8 @@ export default function ListPage() {
                 <div className="task-list-controls">
                     <select
                         className="filter-select"
+                        id="task-sort-field"
+                        name="task-sort-field"
                         aria-label="Sort tasks by"
                         value={sortField}
                         onChange={(e) => handleSort(e.target.value as TaskSortField)}
@@ -1136,6 +1133,8 @@ export default function ListPage() {
                         <div>
                             <input
                                 type="checkbox"
+                                id="select-all-active-tasks"
+                                name="select-all-active-tasks"
                                 checked={areAllActiveTasksSelected}
                                 onChange={handleSelectAllTasks}
                                 aria-label="Select all active tasks"

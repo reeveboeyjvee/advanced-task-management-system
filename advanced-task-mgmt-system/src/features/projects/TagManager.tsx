@@ -1,22 +1,31 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTags } from '../../hooks/useTags';
 import type { Tag } from '../../types/tag';
 
 export default function TagManager() {
-    // useTags is a custom React hook that handles tag data and Supabase operations.
-    // It allows this component to use tag information without writing database
-    // requests directly inside the UI component.
     const { tags, isLoading, error, refreshTags, addTag, editTag, removeTag } = useTags();
 
-    // React state stores information that can change while the component is running.
-    // When state changes, React re-renders the component to display the latest information.
     const [showForm, setShowForm] = useState(false);
     const [editingTag, setEditingTag] = useState<Tag | null>(null);
     const [name, setName] = useState('');
     const [color, setColor] = useState('#6366f1');
     const [isSaving, setIsSaving] = useState(false);
 
-    // Open the form with empty values when creating a new tag.
+    // A ref lets us call the browser's built-in dialog methods (showModal / close).
+    const dialogRef = useRef<HTMLDialogElement>(null);
+
+    // Open or close the native dialog whenever showForm changes.
+    useEffect(() => {
+        const dialog = dialogRef.current;
+        if (!dialog) return;
+
+        if (showForm && !dialog.open) {
+            dialog.showModal();
+        } else if (!showForm && dialog.open) {
+            dialog.close();
+        }
+    }, [showForm]);
+
     function handleCreate() {
         setEditingTag(null);
         setName('');
@@ -24,7 +33,6 @@ export default function TagManager() {
         setShowForm(true);
     }
 
-    // Fill the form with the existing tag information when editing.
     function handleEdit(tag: Tag) {
         setEditingTag(tag);
         setName(tag.name);
@@ -32,7 +40,6 @@ export default function TagManager() {
         setShowForm(true);
     }
 
-    // Reset the form and close it without saving changes.
     function handleCancel() {
         setShowForm(false);
         setEditingTag(null);
@@ -40,14 +47,10 @@ export default function TagManager() {
         setColor('#6366f1');
     }
 
-    // FormEvent is a TypeScript type describing a form submission event.
-    // preventDefault() stops the browser from refreshing the page when the form is submitted.
     async function handleSubmit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
 
-        // Remove unnecessary spaces before saving the tag name.
         const trimmedName = name.trim();
-
         if (!trimmedName) return;
 
         setIsSaving(true);
@@ -55,118 +58,140 @@ export default function TagManager() {
         try {
             let success: boolean;
 
-            // Check whether the user is creating a new tag or editing an existing one.
             if (editingTag) {
-                // Update the existing tag using its unique database ID.
                 success = await editTag(editingTag.id, { name: trimmedName, color });
             } else {
-                // Create a new tag. Supabase generates its ID automatically.
                 success = Boolean(await addTag({ name: trimmedName, color }));
             }
 
-            // Only close the form when the database operation succeeds.
             if (success) {
                 handleCancel();
             }
         } finally {
-            // Always reset the saving state, even if an operation fails.
             setIsSaving(false);
         }
     }
 
-    // Delete tag.
     async function handleDelete(tag: Tag) {
         await removeTag(tag.id);
     }
 
     return (
-        <section className="tag-manager">
-            <div className="tag-manager-header">
-                <div>
-                    <h2>Tags</h2>
-                    <p>Create and manage tags used to organize tasks.</p>
-                </div>
-                <button onClick={handleCreate}>Create Tag</button>
-            </div>
-
-            {/* Display the loading state while the hook retrieves tags from Supabase. */}
-            {isLoading && tags.length === 0 && <p>Loading tags...</p>}
-
-            {/* Display an error message and allow the user to retry loading tags. */}
-            {error && (
-                <div>
-                    <p role="alert">{error}</p>
-                    <button onClick={refreshTags}>Try Again</button>
-                </div>
-            )}
-
-            {/* Display the form for creating or editing a tag. */}
-            {showForm && (
-                <form onSubmit={handleSubmit} className="tag-manager-form">
-                    <h3>{editingTag ? 'Edit Tag' : 'Create Tag'}</h3>
+        <div>
+            <section className="tag-manager">
+                <div className="tag-manager-header">
                     <div>
-                        <label htmlFor="tag-name">Tag Name</label>
-                        <input
-                            id="tag-name"
-                            type="text"
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                            placeholder="Enter tag name"
-                            maxLength={50}
-                            required
-                        />
+                        <h2>Tags</h2>
+                        <p>Create and manage tags used to organize tasks.</p>
                     </div>
-                    <div>
-                        <label htmlFor="tag-color">Tag Color</label>
-                        <input
-                            id="tag-color"
-                            type="color"
-                            value={color}
-                            onChange={(e) => setColor(e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <button type="submit" disabled={isSaving || !name.trim()}>
-                            {isSaving ? 'Saving...' : editingTag ? 'Save Changes' : 'Create Tag'}
-                        </button>
-                        <button type="button" onClick={handleCancel} disabled={isSaving}>
-                            Cancel
-                        </button>
-                    </div>
-                </form>
-            )}
-
-            {/* Keep cached tags visible while navigating or retrying a failed request. */}
-            {tags.length > 0 && (
-                <div className="tag-manager-list">
-                    {tags.map((tag) => (
-                        <article className="tag-manager-item" key={tag.id}>
-                            <div className="tag-manager-item-info">
-                                {/* Use the saved tag color as a visual identifier. */}
-                                <span
-                                    className="tag-color-indicator"
-                                    style={{
-                                        backgroundColor: tag.color ?? '#ccc',
-                                    }}
-                                    aria-hidden="true"
-                                />
-                                <span>{tag.name}</span>
-                            </div>
-
-                            <div className="tag-manager-item-actions">
-                                <button type="button" onClick={() => handleEdit(tag)}>
-                                    Edit
-                                </button>
-                                <button type="button" onClick={() => handleDelete(tag)}>
-                                    Delete
-                                </button>
-                            </div>
-                        </article>
-                    ))}
+                    <button onClick={handleCreate}>Create Tag</button>
                 </div>
-            )}
 
-            {!isLoading && !error && tags.length === 0 && <p>No tags created yet.</p>}
-        </section>
-    );
+                {isLoading && tags.length === 0 && <p>Loading tags...</p>}
+
+                {error && (
+                    <div>
+                        <p role="alert">{error}</p>
+                        <button onClick={refreshTags}>Try Again</button>
+                    </div>
+                )}
+
+                {tags.length > 0 && (
+                    <div className="tag-manager-list">
+                        {tags.map((tag) => (
+                            <article className="tag-manager-item" key={tag.id}>
+                                <div className="tag-manager-item-info">
+                                    <span
+                                        className="tag-color-indicator"
+                                        style={{ backgroundColor: tag.color ?? '#ccc' }}
+                                        aria-hidden="true"
+                                    />
+                                    <span>{tag.name}</span>
+                                </div>
+
+                                <div className="tag-manager-item-actions">
+                                    <button type="button" onClick={() => handleEdit(tag)}>
+                                        Edit
+                                    </button>
+                                    <button type="button" onClick={() => handleDelete(tag)}>
+                                        Delete
+                                    </button>
+                                </div>
+                            </article>
+                        ))}
+                    </div>
+                )}
+
+                {!isLoading && !error && tags.length === 0 && <p>No tags created yet.</p>}
+            </section>
+
+            {/* Dialog for creating or editing a tag.
+                It sits outside the <section> so it does not pick up the .tag-manager button styles.
+                It reuses the project dialog classes so both dialogs look the same. */}
+            <dialog
+                ref={dialogRef}
+                className="project-form-dialog"
+                aria-labelledby="tag-dialog-title"
+                // Esc key: close through our own handler so state stays in sync.
+                onCancel={(e) => {
+                    e.preventDefault();
+                    if (!isSaving) handleCancel();
+                }}
+                // Clicking the dark backdrop closes the dialog.
+                onClick={(e) => {
+                    if (e.target === e.currentTarget && !isSaving) handleCancel();
+                }}
+            >
+                {showForm && (
+                    <form onSubmit={handleSubmit} className="project-form">
+                        <h2 id="tag-dialog-title" className="project-form-title">
+                            {editingTag ? 'Edit Tag' : 'Create Tag'}
+                        </h2>
+
+                        <div className="project-form-group">
+                            <label htmlFor="tag-name">Tag Name</label>
+                            <input
+                                id="tag-name"
+                                type="text"
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                                placeholder="Enter tag name"
+                                maxLength={50}
+                                required
+                                autoFocus
+                            />
+                        </div>
+
+                        <div className="project-form-group">
+                            <label htmlFor="tag-color">Tag Color</label>
+                            <input
+                                id="tag-color"
+                                type="color"
+                                value={color}
+                                onChange={(e) => setColor(e.target.value)}
+                            />
+                        </div>
+
+                        <div className="project-form-actions">
+                            <button
+                                type="button"
+                                className="project-form-cancel"
+                                onClick={handleCancel}
+                                disabled={isSaving}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="submit"
+                                className="project-form-submit"
+                                disabled={isSaving || !name.trim()}
+                            >
+                                {isSaving ? 'Saving...' : editingTag ? 'Save Changes' : 'Create Tag'}
+                            </button>
+                        </div>
+                    </form>
+                )}
+            </dialog>
+        </div>
+    )
 }

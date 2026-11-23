@@ -100,7 +100,13 @@ export default function TagSelect({ selectedTagIds, onChange }: TagSelectProps) 
 
                     {/* Select an existing tag or create a new one. */}
                     <div className="tag-select-controls">
-                        <select value="" onChange={(e) => handleTagChange(e.target.value)}>
+                        <select
+                            id="tag-select-existing"
+                            name="tag-select-existing"
+                            value=""
+                            onChange={(e) => handleTagChange(e.target.value)}
+                            aria-label="Add an existing tag"
+                        >
                             <option value="">Add an existing tag...</option>
                             {tags
                                 .filter((tag) => !selectedTagIds.includes(tag.id))
@@ -112,7 +118,10 @@ export default function TagSelect({ selectedTagIds, onChange }: TagSelectProps) 
                         </select>
                         <input
                             type="text"
+                            id="tag-select-new-name"
+                            name="tag-select-new-name"
                             placeholder="Or create a new tag"
+                            aria-label="Create a new tag"
                             value={newTagName}
                             onChange={(e) => setNewTagName(e.target.value)}
                         />

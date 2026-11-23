@@ -393,6 +393,8 @@ export default function TimelineView() {
                     <label>
                         Timeline Scale
                         <select
+                            id="timeline-scale"
+                            name="timeline-scale"
                             aria-label="Timeline scale"
                             value={scale}
                             onChange={(event) =>

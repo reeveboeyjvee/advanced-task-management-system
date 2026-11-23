@@ -643,6 +643,8 @@ export default function CommandPalette() {
                                     <input
                                         className="command-search-input"
                                         type="text"
+                                        id="command-search"
+                                        name="command-search"
                                         value={searchQuery}
                                         onChange={(e) => {
                                             setSearchQuery(e.target.value);

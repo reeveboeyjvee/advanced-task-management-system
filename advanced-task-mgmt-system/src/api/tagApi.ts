@@ -1,6 +1,16 @@
 import { supabase } from './supabase';
 import type { Tag } from '../types/tag';
+import type { CreateAuditInput } from '../types/audit';
 import { addAuditLog } from './auditApi';
+
+// Record tag activity without treating audit failures as CRUD failures.
+async function recordTagAuditLog(input: CreateAuditInput): Promise<void> {
+    try {
+        await addAuditLog(input);
+    } catch (error) {
+        console.error('Unable to record tag audit log:', error);
+    }
+}
 
 // Fields required when creating a tag.
 // The database generates the ID automatically.
@@ -23,7 +33,7 @@ export async function createTag(tag: CreateTagInput): Promise<Tag> {
     const createdTag = data as Tag;
 
     // Record the successful tag creation.
-    await addAuditLog({
+    await recordTagAuditLog({
         entity: 'tag',
         entityId: createdTag.id,
         action: 'created',
@@ -78,7 +88,7 @@ export async function updateTag(tagId: string, updates: UpdateTagInput): Promise
 
     // Record the successful tag update.
     if (Object.keys(changes).length > 0) {
-        await addAuditLog({
+        await recordTagAuditLog({
             entity: 'tag',
             entityId: tagId,
             action: 'updated',
@@ -107,6 +117,20 @@ export async function getTags(): Promise<Tag[]> {
     return data as Tag[]; // Return the list of tags with the Tag type.
 }
 
+// Retrieve specific tags by their IDs.
+export async function getTagsByIds(tagIds: string[]): Promise<Tag[]> {
+    if (tagIds.length === 0) return [];
+
+    const { data, error } = await supabase
+        .from('tags')
+        .select('*')
+        .in('id', tagIds);
+
+    if (error) throw error;
+
+    return data as Tag[];
+}
+
 // Delete a tag using its ID.
 export async function deleteTag(tagId: string): Promise<void> {
     // Retrieve the tag before deleting it.
@@ -129,7 +153,7 @@ export async function deleteTag(tagId: string): Promise<void> {
     if (error) throw error;
 
     // Record the successful tag deletion.
-    await addAuditLog({
+    await recordTagAuditLog({
         entity: 'tag',
         entityId: tagId,
         action: 'deleted',

@@ -41,6 +41,8 @@ export default function BulkActionBar({
 
             {/* Change the priority of the selected tasks. */}
             <select
+                id="bulk-update-priority"
+                name="bulk-update-priority"
                 aria-label="Bulk update priority"
                 defaultValue=""
                 onChange={(e) => onPriorityChange(e.target.value as TaskPriority)}
@@ -57,6 +59,8 @@ export default function BulkActionBar({
 
             {/* Change the status of the selected tasks. */}
             <select
+                id="bulk-update-status"
+                name="bulk-update-status"
                 aria-label="Bulk update status"
                 defaultValue=""
                 onChange={(e) => onStatusChange(e.target.value as TaskStatus)}
@@ -73,6 +77,8 @@ export default function BulkActionBar({
 
             {/* Change the assignee of the selected tasks. */}
             <select
+                id="bulk-update-assignee"
+                name="bulk-update-assignee"
                 aria-label="Bulk update assignee"
                 defaultValue=""
                 disabled={isLoadingUsers || Boolean(userLoadError)}

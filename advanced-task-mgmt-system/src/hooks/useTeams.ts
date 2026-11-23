@@ -44,12 +44,12 @@ export function useTeams() {
             const createdTeam = await createTeam(team);
             await refreshTeams();
 
-            showToast(`"${createdTeam.name}" created successfully.`, 'success');
+            showToast(`Team "${createdTeam.name}" created successfully.`, 'success');
 
             return createdTeam;
         } catch (error) {
             console.error('Unable to create team:', error);
-            showToast(`Failed to create "${team.name}".`, 'error');
+            showToast(`Failed to create team "${team.name}".`, 'error');
 
             return null;
         }
@@ -61,7 +61,7 @@ export function useTeams() {
             const updatedTeam = await updateTeam(teamId, updates);
             await refreshTeams();
 
-            showToast(`"${updatedTeam.name}" updated successfully.`, 'success');
+            showToast(`Team "${updatedTeam.name}" updated successfully.`, 'success');
 
             return updatedTeam;
         } catch (error) {
@@ -78,7 +78,7 @@ export function useTeams() {
             const deletedTeam = await deleteTeam(teamId);
             await refreshTeams();
 
-            showToast(`"${deletedTeam.name}" deleted successfully.`, 'success');
+            showToast(`Team "${deletedTeam.name}" deleted successfully.`, 'success');
 
             return true;
         } catch (error) {

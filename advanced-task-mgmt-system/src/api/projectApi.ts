@@ -40,7 +40,28 @@ function getProjectChanges(previous: Project,
 
 // Create a project and record its creation.
 export async function createProject(project: CreateProjectInput): Promise<Project> {
-    const { data, error } = await supabase.from('projects').insert(project).select('*').single();
+    // Retrieve the currently authenticated user.
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+
+    if (userError) throw userError;
+
+    if (!user) {
+        throw new Error('You must be logged in to create a project.');
+    }
+
+    // Set the owner for personal projects.
+    // Team projects use team_id and do not have an individual owner.
+    const projectData = {
+        ...project,
+        owner_id: project.team_id ? null : user.id,
+        team_id: project.team_id ?? null
+    };
+
+    const { data, error } = await supabase
+        .from('projects')
+        .insert(projectData)
+        .select('*')
+        .single();
 
     if (error) throw error;
 

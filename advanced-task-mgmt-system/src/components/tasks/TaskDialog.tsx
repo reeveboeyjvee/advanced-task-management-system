@@ -3,6 +3,8 @@ import type { Task } from '../../types/task';
 import { useTasks } from '../../hooks/useTasks';
 import { useTaskState, useProjectState, useDependencyState } from '../../state/StateContext';
 import { useToast } from '../../state/ToastContext';
+import { useAuth } from '../../hooks/useAuth';
+import { clearFormDraft, getFormDraftKey } from '../../utils/formDraft';
 import TaskForm, { type TaskFormSubmitData } from './TaskForm';
 import CommentForm from './CommentForm';
 import CommentList from './CommentList';
@@ -10,7 +12,8 @@ import AuditHistoryPanel from './AuditHistoryPanel';
 import { canAddChecklistItem, validateChecklistTitle, 
     type ChecklistProgress
 } from '../../logic/checklistRules';
-import { saveTaskTagIds } from '../../api/tagApi';
+import { getTaskTagIds, getTagsByIds, saveTaskTagIds } from '../../api/tagApi';
+import type { AuditChange } from '../../types/audit';
 import { createTaskDependency, deleteTaskDependency } from '../../api/taskDependencyApi';
 import type { TaskScheduleDates } from '../../logic/dependencyRules';
 
@@ -25,6 +28,7 @@ interface TaskDialogProps {
 
 export default function TaskDialog({ task, initialProjectId, onClose }: TaskDialogProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
+    const { user } = useAuth();
     const { tasks, notifyTaskTagsChanged } = useTaskState();
     const { projects, sections } = useProjectState();
     const {
@@ -164,11 +168,20 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
         [task, tasks, existingDependencyIds, selectedProjectId]
     );
 
+    // Close the dialog and discard unsaved form changes when Escape is pressed.
+    function handleDialogCancel(e: React.SyntheticEvent<HTMLDialogElement>) {
+        e.preventDefault();
+
+        const draftKey = getFormDraftKey(user?.id ?? 'anonymous', 'task', task?.id);
+        clearFormDraft(draftKey);
+
+        onClose();
+    }
+
     // Open the dialog when this component appears and close it when it is removed.
     useEffect(() => {
         const dialog = dialogRef.current;
         if (!dialog) return;
-
         dialog.showModal();
 
         return () => {
@@ -230,33 +243,101 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
     // Decide whether to create a new task or update the selected task.
     async function handleSubmit({ tagIds, ...taskData }: TaskFormSubmitData): Promise<boolean> {
         let taskId: string;
-        let success: boolean;
+        let success = true;
 
+        const isEditingExistingTask = Boolean(task);
+        const isRetryingCreation = !task && Boolean(createdTaskId.current);
+
+        // Create the task or retrieve the task being edited.
         if (task) {
             taskId = task.id;
-            success = await editTask(taskId, taskData, { refresh: false });
         } else if (createdTaskId.current) {
-            // Retry updates the task already created if saving its tags previously failed.
+            // Retry saving the task that was created previously.
             taskId = createdTaskId.current;
-            success = await editTask(taskId, taskData, { refresh: false });
         } else {
             const createdTask = await addTaskWithResult(taskData);
             if (!createdTask) return false;
-
             taskId = createdTask.id;
             createdTaskId.current = taskId;
-            success = true;
         }
 
-        if (!success) return false;
+        let previousTagIds: string[] = [];
+        let tagSaveAttempted = false;
 
         try {
+            // Retrieve the existing tag assignments before replacing them.
+            previousTagIds = await getTaskTagIds(taskId);
+
+            const previousTagIdSet = new Set(previousTagIds);
+            const selectedTagIdSet = new Set(tagIds);
+
+            // Identify tags added to and removed from this task.
+            const addedTagIds = tagIds.filter((id) => !previousTagIdSet.has(id));
+            const removedTagIds = previousTagIds.filter((id) => !selectedTagIdSet.has(id));
+
+            const additionalAuditChanges: Record<string, AuditChange> = {};
+
+            // Record tag changes only when editing an existing task.
+            if (isEditingExistingTask && (addedTagIds.length > 0 || removedTagIds.length > 0)) {
+                // Retrieve the names of all affected tags.
+                const changedTagIds = [...addedTagIds, ...removedTagIds];
+                const changedTags = await getTagsByIds(changedTagIds);
+
+                const tagNamesById = new Map(changedTags.map((tag) => [tag.id, tag.name]));
+
+                // Include newly added tag names in the task audit record.
+                if (addedTagIds.length > 0) {
+                    additionalAuditChanges.tags_added = {
+                        old: null,
+                        new: addedTagIds
+                            .map((id) => tagNamesById.get(id))
+                            .filter((name): name is string => typeof name === 'string')
+                    };
+                }
+
+                // Include removed tag names in the same task audit record.
+                if (removedTagIds.length > 0) {
+                    additionalAuditChanges.tags_removed = {
+                        old: removedTagIds
+                            .map((id) => tagNamesById.get(id))
+                            .filter((name): name is string => typeof name === 'string'),
+                        new: null
+                    };
+                }
+            }
+
+            // Save tag assignments before updating the task and recording its audit.
+            tagSaveAttempted = true;
             await saveTaskTagIds(taskId, tagIds);
 
-            // Notify the application that task tags have changed.
+            // Update task fields after the tag assignments have been saved.
+            if (isEditingExistingTask || isRetryingCreation) {
+                success = await editTask(taskId, taskData, {
+                    refresh: false,
+                    additionalAuditChanges
+                });
+            }
+
+            // Restore the previous tag assignments if the task update fails.
+            if (!success) {
+                await saveTaskTagIds(taskId, previousTagIds);
+                return false;
+            }
+
+            // Notify the application after both operations succeed.
             notifyTaskTagsChanged();
         } catch (error) {
-            console.error('Unable to save task tags:', error);
+            console.error('Unable to save task or tag changes:', error);
+
+            // Attempt to restore the original tag assignments if saving was attempted.
+            if (tagSaveAttempted) {
+                try {
+                    await saveTaskTagIds(taskId, previousTagIds);
+                } catch (rollbackError) {
+                    console.error('Unable to restore previous task tags:', rollbackError);
+                }
+            }
+
             showToast('Task saved, but its tags could not be saved. Please try again.', 'error');
             return false;
         }
@@ -328,7 +409,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
         const trimmedTitle = editingChecklistTitle.trim();
 
         if (!validateChecklistTitle(trimmedTitle)) {
-            showToast('Checklist item title cannot be empty.', 'error');
+            showToast('Checklist title cannot be empty.', 'error');
             return;
         }
 
@@ -363,10 +444,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
             ref={dialogRef}
             className="task-dialog"
             aria-labelledby="task-dialog-title"
-            onCancel={(e) => {
-                // Prevent Escape from closing the dialog.
-                e.preventDefault();
-            }}
+            onCancel={handleDialogCancel}
         >
             <TaskForm
                 key={task?.id ?? 'new'}
@@ -401,6 +479,8 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                 <div className="subtask-input-group">
                                     <input
                                         type="text"
+                                        id={`checklist-new-item-${task.id}`}
+                                        name={`checklist-new-item-${task.id}`}
                                         value={checklistTitles[task.id] ?? ''}
                                         onChange={(e) =>
                                             setChecklistTitles((previous) => ({
@@ -408,7 +488,13 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                 [task.id]: e.target.value
                                             }))
                                         }
-                                        placeholder="New checklist item"
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter') {
+                                                e.preventDefault();
+                                            }
+                                        }}
+                                        placeholder="New checklist"
+                                        aria-label="New checklist"
                                     />
                                     <button
                                         type="button"
@@ -422,7 +508,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                 </div>
                             )}
                             {subtasks.length === 0 ? (
-                                <p>No checklist items yet.</p>
+                                <p>No checklist yet.</p>
                             ) : (
                                 <ul className="subtask-list">
                                     {subtasks.map((subtask) => {
@@ -437,20 +523,30 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                 <div className="checklist-item">
                                                     <input
                                                         type="checkbox"
+                                                        id={`checklist-complete-${subtask.id}`}
+                                                        name={`checklist-complete-${subtask.id}`}
                                                         checked={
                                                             (subtaskStatusOverrides[subtask.id] ?? subtask.status) === 'Done'
                                                         }
                                                         disabled={savingSubtaskIds.has(subtask.id)}
                                                         onChange={() => handleSubtaskStatusChange(subtask)}
+                                                        aria-label={`Mark ${subtask.title} complete`}
                                                     />
                                                     {editingChecklistId === subtask.id ? (
                                                         <div>
                                                             <input
                                                                 type="text"
                                                                 className="checklist-action-button"
+                                                                id={`checklist-edit-title-${subtask.id}`}
+                                                                name={`checklist-edit-title-${subtask.id}`}
                                                                 value={editingChecklistTitle}
                                                                 onChange={(e) => setEditingChecklistTitle(e.target.value)}
-                                                                aria-label="Edit checklist item title"
+                                                                aria-label="Edit checklist title"
+                                                                onKeyDown={(e) => {
+                                                                    if (e.key === 'Enter') {
+                                                                        e.preventDefault();
+                                                                    }
+                                                                }}
                                                                 autoFocus
                                                             />
                                                             <button
@@ -511,20 +607,30 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                                 <div className="checklist-item">
                                                                     <input
                                                                         type="checkbox"
+                                                                        id={`checklist-complete-${nestedItem.id}`}
+                                                                        name={`checklist-complete-${nestedItem.id}`}
                                                                         checked={
                                                                             (subtaskStatusOverrides[nestedItem.id] ??
                                                                                 nestedItem.status) === 'Done'
                                                                         }
                                                                         disabled={savingSubtaskIds.has(nestedItem.id)}
                                                                         onChange={() => handleSubtaskStatusChange(nestedItem)}
+                                                                        aria-label={`Mark ${nestedItem.title} complete`}
                                                                     />
                                                                     {editingChecklistId === nestedItem.id ? (
                                                                         <div>
                                                                             <input
                                                                                 type="text"
+                                                                                id={`checklist-edit-title-${nestedItem.id}`}
+                                                                                name={`checklist-edit-title-${nestedItem.id}`}
                                                                                 value={editingChecklistTitle}
                                                                                 onChange={(e) => setEditingChecklistTitle(e.target.value)}
-                                                                                aria-label="Edit nested checklist item title"
+                                                                                aria-label="Edit nested checklist title"
+                                                                                onKeyDown={(e) => {
+                                                                                    if (e.key === 'Enter') {
+                                                                                        e.preventDefault();
+                                                                                    }
+                                                                                }}
                                                                                 autoFocus
                                                                             />
                                                                             <button
@@ -572,16 +678,22 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                     <div className="subtask-input-group nested-input-group">
                                                         <input
                                                             type="text"
-                                                            value={
-                                                                checklistTitles[subtask.id] ?? ''
-                                                            }
+                                                            id={`checklist-new-nested-${subtask.id}`}
+                                                            name={`checklist-new-nested-${subtask.id}`}
+                                                            value={checklistTitles[subtask.id] ?? ''}
                                                             onChange={(e) =>
                                                                 setChecklistTitles((previous) => ({
                                                                     ...previous,
                                                                     [subtask.id]: e.target.value
                                                                 }))
                                                             }
+                                                            onKeyDown={(e) => {
+                                                                if (e.key === 'Enter') {
+                                                                    e.preventDefault();
+                                                                }
+                                                            }}
                                                             placeholder="New nested item"
+                                                            aria-label="New nested checklist"
                                                         />
                                                         <button
                                                             type="button"
@@ -621,6 +733,9 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                             )}
                             <div className="dependency-input-group">
                                 <select
+                                    id="task-dependency"
+                                    name="task-dependency"
+                                    aria-label="Depends on"
                                     value={selectedDependencyId}
                                     onChange={(e) => {
                                         setSelectedDependencyId(e.target.value);

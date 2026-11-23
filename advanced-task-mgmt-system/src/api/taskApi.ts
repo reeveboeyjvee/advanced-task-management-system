@@ -254,12 +254,12 @@ export async function createTask(
 
         // Prevent checklist items from exceeding the maximum nesting depth.
         if (!canAddChecklistItem(parentTask, currentTasks)) {
-            throw new Error('Unable to add checklist item at this nesting level.');
+            throw new Error('Unable to add checklist at this nesting level.');
         }
 
         // Prevent empty checklist item titles.
         if (!validateChecklistTitle(task.title)) {
-            throw new Error('Checklist item title cannot be empty.');
+            throw new Error('Checklist title cannot be empty.');
         }
     }
 
@@ -348,7 +348,11 @@ function getDescendantInfo(taskId: string, tasks: Task[]): { ids: Set<string>; d
 
 
 // Update a task by ID while validating checklist relationships.
-export async function updateTask(taskId: string, updates: UpdateTaskInput): Promise<Task> {
+export async function updateTask(
+    taskId: string,
+    updates: UpdateTaskInput,
+    additionalAuditChanges: Record<string, AuditChange> = {}
+): Promise<Task> {
     // Retrieve the task before making changes.
     const { data: previousData, error: previousError } = await supabase
         .from('tasks')
@@ -372,7 +376,7 @@ export async function updateTask(taskId: string, updates: UpdateTaskInput): Prom
         const title = updates.title ?? previousTask.title;
 
         if (!validateChecklistTitle(title)) {
-            throw new Error('Checklist item title cannot be empty.');
+            throw new Error('Checklist title cannot be empty.');
         }
     }
 
@@ -513,32 +517,35 @@ export async function updateTask(taskId: string, updates: UpdateTaskInput): Prom
         updatedTask = data as Task;
     }
 
-    // Record changes that were not already recorded by the database trigger.
-    if (changes) {
-        const auditChanges = { ...changes };
+    // Combine task field changes with any additional audit changes.
+    const auditChanges = {
+        ...(changes ?? {}),
+        ...additionalAuditChanges
+    };
 
-        // Standalone task reassignment is already recorded elsewhere.
-        if (previousTask.project_id === null && previousTask.assignee_id !== updatedTask.assignee_id) {
-            delete auditChanges.assignee_id;
-        }
+    // Preserve the task title for the activity history.
+    if (Object.keys(auditChanges).length > 0) {
+        auditChanges.entity_name = {
+            old: previousTask.title,
+            new: updatedTask.title
+        };
+    }
 
-        // Skip logging when only the task name metadata remains.
-        const hasMeaningfulChanges = Object.keys(auditChanges).some((key) => key !== 'entity_name');
+    // Standalone task reassignment is already recorded elsewhere.
+    if (previousTask.project_id === null && previousTask.assignee_id !== updatedTask.assignee_id) {
+        delete auditChanges.assignee_id;
+    }
 
-        if (hasMeaningfulChanges) {
-            await addAuditLog({
-                entity: 'task',
-                entityId: taskId,
-                action: 'updated',
-                changes: {
-                    ...auditChanges,
-                    entity_name: {
-                        old: previousTask.title,
-                        new: updatedTask.title
-                    }
-                }
-            });
-        }
+    // Do not create an audit entry if there are no meaningful changes.
+    const hasMeaningfulChanges = Object.keys(auditChanges).some((key) => key !== 'entity_name');
+
+    if (hasMeaningfulChanges) {
+        await addAuditLog({
+            entity: 'task',
+            entityId: taskId,
+            action: 'updated',
+            changes: auditChanges
+        });
     }
 
     return updatedTask;

@@ -105,6 +105,8 @@ export default function TeamForm({ team, teamMembers, currentUserId, onSubmit, o
                                 <label key={user.id} className="team-member-option">
                                     <input
                                         type="checkbox"
+                                        id={`team-member-${user.id}`}
+                                        name={`team-member-${user.id}`}
                                         checked={selectedMemberIds.includes(user.id)}
                                         onChange={() => handleMemberChange(user.id)}
                                     />

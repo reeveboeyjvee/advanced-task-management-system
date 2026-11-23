@@ -70,7 +70,7 @@ export default function ChecklistEditor({ taskId }: ChecklistEditorProps) {
                 // Display a readable error message if retrieval fails.
                 if (isActive) {
                     setError(
-                        error instanceof Error ? error.message : 'Failed to load checklist items.',
+                        error instanceof Error ? error.message : 'Failed to load checklists.',
                     );
                 }
             } finally {
@@ -100,7 +100,7 @@ export default function ChecklistEditor({ taskId }: ChecklistEditorProps) {
 
         // Use the existing validation function to prevent empty checklist titles.
         if (!validateChecklistTitle(trimmedText)) {
-            setError('Checklist item title cannot be empty.');
+            setError('Checklist title cannot be empty.');
             return;
         }
 
@@ -134,7 +134,7 @@ export default function ChecklistEditor({ taskId }: ChecklistEditorProps) {
             setNewItemText('');
         } catch (error) {
             // Display an error message if saving the checklist item fails.
-            setError(error instanceof Error ? error.message : 'Failed to create checklist item.');
+            setError(error instanceof Error ? error.message : 'Failed to create checklist.');
         } finally {
             // Allow another checklist item to be submitted.
             setIsSaving(false);
@@ -176,7 +176,7 @@ export default function ChecklistEditor({ taskId }: ChecklistEditorProps) {
         } catch (error) {
             // Keep the existing checklist state unchanged if the database
             // update fails, and display an appropriate error message.
-            setError(error instanceof Error ? error.message : 'Failed to update checklist item.');
+            setError(error instanceof Error ? error.message : 'Failed to update checklist.');
         } finally {
             // Remove this item's ID from the updating Set.
             // This allows the user to change its completion state again.
@@ -222,7 +222,7 @@ export default function ChecklistEditor({ taskId }: ChecklistEditorProps) {
 
         // Prevent users from saving an empty checklist item title.
         if (!validateChecklistTitle(trimmedText)) {
-            setError('Checklist item title cannot be empty.');
+            setError('Checklist title cannot be empty.');
             return;
         }
 
@@ -339,7 +339,7 @@ export default function ChecklistEditor({ taskId }: ChecklistEditorProps) {
             {!isLoading && (
                 <>
                     {checklistItems.length === 0 ? (
-                        <p>No checklist items yet.</p>
+                        <p>No checklist yet.</p>
                     ) : (
                         <ul>
                             {checklistItems.map((item) => (
@@ -354,11 +354,14 @@ export default function ChecklistEditor({ taskId }: ChecklistEditorProps) {
                                     */}
                                     <input
                                         type="checkbox"
+                                        id={`checklist-item-complete-${item.id}`}
+                                        name={`checklist-item-complete-${item.id}`}
                                         checked={item.is_completed}
                                         disabled={updatingItemIds.has(item.id)}
                                         onChange={(e) =>
                                             handleToggleChecklistItem(item, e.target.checked)
                                         }
+                                        aria-label={`Mark ${item.text} complete`}
                                     />
 
                                     {/*
@@ -371,9 +374,12 @@ export default function ChecklistEditor({ taskId }: ChecklistEditorProps) {
                                         <>
                                             <input
                                                 type="text"
+                                                id={`checklist-item-edit-${item.id}`}
+                                                name={`checklist-item-edit-${item.id}`}
                                                 value={editItemText}
                                                 onChange={(e) => setEditItemText(e.target.value)}
                                                 disabled={updatingItemIds.has(item.id)}
+                                                aria-label="Edit checklist"
                                             />
                                             {/* Save the updated checklist item text. */}
                                             <button
@@ -426,9 +432,12 @@ export default function ChecklistEditor({ taskId }: ChecklistEditorProps) {
             <form onSubmit={handleAddChecklistItem}>
                 <input
                     type="text"
+                    id="checklist-new-item"
+                    name="checklist-new-item"
                     value={newItemText}
                     onChange={(e) => setNewItemText(e.target.value)}
-                    placeholder="Add a checklist item..."
+                    placeholder="Add a checklist..."
+                    aria-label="Add a checklist"
                     disabled={isSaving}
                 />
                 <button type="submit" disabled={isSaving || isLoading}>

@@ -35,9 +35,12 @@ export default function CommentForm({ taskId, onCommentAdded }: CommentFormProps
     return (
         <div className="comment-form">
             <textarea
+                id="task-comment"
+                name="task-comment"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder="Write a comment..."
+                aria-label="Write a comment"
                 rows={3}
             />
             <button type="button" onClick={handleSubmit} disabled={!text.trim() || isSubmitting}>

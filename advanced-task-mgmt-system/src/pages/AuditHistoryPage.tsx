@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { getAllAuditLogs } from '../api/auditApi';
 import type { Audit } from '../types/audit';
 import type { UserListItem } from '../types/user';
@@ -160,7 +160,7 @@ function describeLog(log: Audit, users: UserListItem[], projects: Project[], arc
             main_task_title?: unknown;
         } | undefined;
 
-        const parentTitle =typeof context?.parent_task_title === 'string' ? context.parent_task_title : null;
+        const parentTitle = typeof context?.parent_task_title === 'string' ? context.parent_task_title : null;
         const mainTitle = typeof context?.main_task_title === 'string' ? context.main_task_title : null;
 
         // Display the hierarchy using the stored audit metadata.
@@ -268,9 +268,7 @@ function describeLog(log: Audit, users: UserListItem[], projects: Project[], arc
     if (log.entity === 'tag' &&
         (log.action === 'created' || log.action === 'deleted')) {
 
-        const name = log.action === 'created'
-            ? log.changes?.name?.new
-            : log.changes?.name?.old;
+        const name = log.action === 'created' ? log.changes?.name?.new : log.changes?.name?.old;
 
         return `Tag ${log.action}: ${String(name ?? 'Unknown tag')}`;
     }
@@ -287,20 +285,17 @@ function describeLog(log: Audit, users: UserListItem[], projects: Project[], arc
 
         if (log.changes?.section_added) {
             const sectionName = String(log.changes.section_added.new ?? 'Unknown section');
-
             return `Project "${projectName}" updated:\nSection "${sectionName}" added in Project "${projectName}"`;
         }
 
         if (log.changes?.section_removed) {
             const sectionName = String(log.changes.section_removed.old ?? 'Unknown section');
-
             return `Project "${projectName}" updated:\nSection "${sectionName}" removed in Project "${projectName}"`;
         }
 
         if (log.changes?.section_name) {
             const oldName = String(log.changes.section_name.old ?? 'None');
             const newName = String(log.changes.section_name.new ?? 'None');
-
             return `Project "${projectName}" updated:\nSection: ${oldName} → ${newName}`;
         }
     }
@@ -322,7 +317,8 @@ function describeLog(log: Audit, users: UserListItem[], projects: Project[], arc
                 title: 'Name',
                 description: 'Description',
                 due_date: 'Due Date',
-                start_date: 'Start Date'
+                start_date: 'Start Date',
+                recurrence: 'Recurrence'
             },
             project: {
                 name: 'Name',
@@ -417,6 +413,34 @@ function describeLog(log: Audit, users: UserListItem[], projects: Project[], arc
 
                     return `${fieldLabels[field]}: ${String(oldValue ?? 'None')} → ${String(newValue ?? 'None')}`;
                 });
+
+            // Include removed and newly added tags in the task update description.
+            if (log.entity === 'task') {
+                const removedTagsValue = log.changes?.tags_removed?.old;
+                const addedTagsValue = log.changes?.tags_added?.new;
+
+                if (Array.isArray(removedTagsValue)) {
+                    const tagNames = removedTagsValue.filter(
+                        (name): name is string => typeof name === 'string'
+                    );
+
+                    if (tagNames.length > 0) {
+                        const label = tagNames.length === 1 ? 'Removed tag' : 'Removed tags';
+                        descriptions.push(`${label}: ${tagNames.join(', ')}`);
+                    }
+                }
+
+                if (Array.isArray(addedTagsValue)) {
+                    const tagNames = addedTagsValue.filter(
+                        (name): name is string => typeof name === 'string'
+                    );
+
+                    if (tagNames.length > 0) {
+                        const label = tagNames.length === 1 ? 'Added tag' : 'Added tags';
+                        descriptions.push(`${label}: ${tagNames.join(', ')}`);
+                    }
+                }
+            }
 
             // Return the entity name and its recognised field changes.
             if (descriptions.length > 0) {
@@ -541,6 +565,13 @@ export default function AuditHistoryPage() {
     // Store the text entered by the user in the audit history search field.
     const [searchQuery, setSearchQuery] = useState('');
 
+    // The search field, so focus can return to it after the filters are cleared.
+    const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+    // The scrolling box around the table. It is only a keyboard stop when it really scrolls.
+    const tableWrapRef = useRef<HTMLDivElement | null>(null);
+    const [isTableScrollable, setIsTableScrollable] = useState(false);
+
     // Store the current pagination page.
     // The first page is selected by default.
     const [currentPage, setCurrentPage] = useState(1);
@@ -635,58 +666,80 @@ export default function AuditHistoryPage() {
     const titleHistory = useMemo(() => buildTitleHistory(logs), [logs]);
 
     // Filter audit records according to the selected filters and search text.
-    const filteredLogs = logs.filter((log) => {
-
-        // Check whether the audit record belongs to the selected user.
-        // Everyone means records from all users are included.
-        const matchesUser = selectedUser === 'Everyone' || log.user_id === selectedUser;
-
-        // Check whether the audit record matches the selected action.
-        // All Changes means every action is included.
-        const matchesAction = selectedAction === 'All Changes' || log.action === selectedAction;
-
-        // Check whether the audit record belongs to the selected entity type.
-        // All Entities means every entity type is included.
-        const matchesEntity = selectedEntity === 'All Entities' || log.entity === selectedEntity;
-
-        // Search through all relevant information in each audit record.
-
-        // Find the user who performed the action using their user ID.
-        const user = users.find((item) => item.id === log.user_id);
-
+    // useMemo keeps this from re-running (and re-reading every record) when only
+    // something unrelated changes, such as typing in the page number box.
+    const filteredLogs = useMemo(() => {
         // Convert the search text to lowercase so the search is not case-sensitive.
         const searchText = searchQuery.toLowerCase();
 
-        // Combine the audit record information into one string for searching.
-        const searchableText = [
-            // Include the user's name, or use Unknown user if no matching user is found.
-            user?.name ?? 'Unknown user',
+        return logs.filter((log) => {
 
-            // Include the action performed.
-            log.action,
+            // Check whether the audit record belongs to the selected user.
+            // Everyone means records from all users are included.
+            const matchesUser = selectedUser === 'Everyone' || log.user_id === selectedUser;
 
-            // Include the type of entity affected.
-            log.entity,
+            // Check whether the audit record matches the selected action.
+            // All Changes means every action is included.
+            const matchesAction = selectedAction === 'All Changes' || log.action === selectedAction;
 
-            // Include the ID of the affected entity.
-            log.entity_id,
+            // Check whether the audit record belongs to the selected entity type.
+            // All Entities means every entity type is included.
+            const matchesEntity = selectedEntity === 'All Entities' || log.entity === selectedEntity;
 
-            // Include the formatted date and time of the audit record.
-            formatDate(log.changed_at),
+            // Skip the expensive text search when the record already failed a filter.
+            if (!matchesUser || !matchesAction || !matchesEntity) {
+                return false;
+            }
 
-            // Include the readable audit description.
-            describeLog(log, users, projects, archivedProjects, tasks, teams, titleHistory, sections),
+            // An empty search matches everything.
+            if (!searchText) {
+                return true;
+            }
 
-            // Convert the changes object into text so its contents can also be searched.
-            JSON.stringify(log.changes ?? {})
-        ].join(' ').toLowerCase();
+            // Find the user who performed the action using their user ID.
+            const user = users.find((item) => item.id === log.user_id);
 
-        // Check whether the combined audit information contains the search text.
-        const matchesSearch = searchableText.includes(searchText);
+            // Combine the audit record information into one string for searching.
+            const searchableText = [
+                // Include the user's name, or use Unknown user if no matching user is found.
+                user?.name ?? 'Unknown user',
 
-        // Only include records that match all selected filters and the search text.
-        return matchesUser && matchesAction && matchesEntity && matchesSearch;
-    });
+                // Include the action performed.
+                log.action,
+
+                // Include the type of entity affected.
+                log.entity,
+
+                // Include the ID of the affected entity.
+                log.entity_id,
+
+                // Include the formatted date and time of the audit record.
+                formatDate(log.changed_at),
+
+                // Include the readable audit description.
+                describeLog(log, users, projects, archivedProjects, tasks, teams, titleHistory, sections),
+
+                // Convert the changes object into text so its contents can also be searched.
+                JSON.stringify(log.changes ?? {})
+            ].join(' ').toLowerCase();
+
+            // Check whether the combined audit information contains the search text.
+            return searchableText.includes(searchText);
+        });
+    }, [
+        logs,
+        selectedUser,
+        selectedAction,
+        selectedEntity,
+        searchQuery,
+        users,
+        projects,
+        archivedProjects,
+        tasks,
+        teams,
+        titleHistory,
+        sections
+    ]);
 
     // Calculate how many pages are needed to display all filtered audit records.
     // Math.ceil rounds up so any remaining records get their own page.
@@ -699,6 +752,27 @@ export default function AuditHistoryPage() {
     // Get only the audit records that belong to the current page.
     // slice() returns a new array without changing the original filteredLogs array.
     const paginatedLogs = filteredLogs.slice(startIndex, startIndex + pageSize);
+
+    // Watch the table box and note whether it scrolls sideways. Only then is it
+    // announced as a region and reachable with the Tab key. In the narrow "card"
+    // layout nothing scrolls, so it is not an extra, pointless Tab stop.
+    const hasRows = filteredLogs.length > 0;
+
+    useEffect(() => {
+        const wrap = tableWrapRef.current;
+        if (!wrap || typeof ResizeObserver === 'undefined') return;
+
+        const observer = new ResizeObserver(() => {
+            setIsTableScrollable(wrap.scrollWidth > wrap.clientWidth + 1);
+        });
+
+        // Watch the box itself and the table inside it.
+        observer.observe(wrap);
+        const table = wrap.querySelector('table');
+        if (table) observer.observe(table);
+
+        return () => observer.disconnect();
+    }, [isLoading, error, hasRows, currentPage]);
 
     // Update the selected entity and reset the action filter.
     // This is necessary because different entity types have different available actions.
@@ -723,6 +797,10 @@ export default function AuditHistoryPage() {
 
         // Clear the search field.
         setSearchQuery('');
+
+        // The Clear button disables itself now, so move keyboard focus to the search
+        // field instead of letting it fall back to the top of the page.
+        searchInputRef.current?.focus();
     }
 
     // The Clear button is only useful when at least one filter or search is active.
@@ -734,10 +812,10 @@ export default function AuditHistoryPage() {
 
     if (isLoading) {
         return (
-            <div className="audit-history-page">
+            <div className="audit-history-page" aria-busy="true">
                 <h1>Audit history</h1>
                 <p>Who changed what and when.</p>
-                <p className="audit-history-message">Loading audit history...</p>
+                <p className="audit-history-message" role="status">Loading audit history...</p>
             </div>
         )
     }
@@ -757,12 +835,18 @@ export default function AuditHistoryPage() {
             <h1>Audit history</h1>
             <p>Who changed what and when.</p>
 
-            {/* Filter and search controls */}
-            <div className="audit-history-toolbar">
+            {/* Filter and search controls. role="search" makes this a landmark that
+                screen reader users can jump to. */}
+            <div
+                className="audit-history-toolbar"
+                role="search"
+                aria-label="Filter audit history"
+            >
 
                 {/* Filter audit records by user */}
                 <select
                     className="filter-select audit-history-filter"
+                    name="audit-filter-user"
                     aria-label="Filter by user"
                     value={selectedUser}
                     onChange={(e) => setSelectedUser(e.target.value)}
@@ -776,6 +860,7 @@ export default function AuditHistoryPage() {
                 {/* Filter audit records by action */}
                 <select
                     className="filter-select audit-history-filter"
+                    name="audit-filter-action"
                     aria-label="Filter by action"
                     value={selectedAction}
                     onChange={(e) => setSelectedAction(e.target.value)}
@@ -791,6 +876,7 @@ export default function AuditHistoryPage() {
                 {/* Filter audit records by entity */}
                 <select
                     className="filter-select audit-history-filter"
+                    name="audit-filter-type"
                     aria-label="Filter by type"
                     value={selectedEntity}
                     onChange={(e) => handleEntityChange(e.target.value)}
@@ -806,10 +892,15 @@ export default function AuditHistoryPage() {
 
                 {/* Search audit history */}
                 <input
+                    ref={searchInputRef}
                     className="audit-history-search"
                     type="search"
+                    name="audit-search"
                     placeholder="Search history..."
                     aria-label="Search audit history"
+                    autoComplete="off"
+                    spellCheck={false}
+                    enterKeyHint="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -825,16 +916,20 @@ export default function AuditHistoryPage() {
                 </button>
             </div>
 
-            {/* Display audit records. When the table is wider than the screen it scrolls
-                sideways, so it is a labelled region that keyboard users can focus. */}
+            {/* Display audit records. When the table is wider than the box it scrolls
+                sideways, and only then it is a labelled region that keyboard users can
+                focus (so they can scroll it with the arrow keys). */}
             <div
+                ref={tableWrapRef}
                 className="audit-history-table-wrap"
-                {...(filteredLogs.length > 0
+                {...(hasRows && isTableScrollable
                     ? { role: 'region', 'aria-label': 'Audit history entries', tabIndex: 0 }
                     : {})}
             >
                 {filteredLogs.length === 0 ? (
-                    <p className="audit-history-empty">No audit records found. Try clearing the filters.</p>
+                    <p className="audit-history-empty" role="status">
+                        No audit records found. Try clearing the filters.
+                    </p>
                 ) : (
                     <table className="audit-history-table">
                         <caption className="visually-hidden">
@@ -842,9 +937,9 @@ export default function AuditHistoryPage() {
                         </caption>
                         <thead>
                             <tr>
-                                <th className="audit-history-col-when">When</th>
-                                <th className="audit-history-col-who">Who</th>
-                                <th className="audit-history-col-what">What changed</th>
+                                <th scope="col" className="audit-history-col-when">When</th>
+                                <th scope="col" className="audit-history-col-who">Who</th>
+                                <th scope="col" className="audit-history-col-what">What changed</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -854,7 +949,9 @@ export default function AuditHistoryPage() {
                                 const name = user?.name ?? 'Unknown user';
                                 return (
                                     <tr key={log.id}>
-                                        <td className="audit-history-col-when">{formatDate(log.changed_at)}</td>
+                                        <td className="audit-history-col-when">
+                                            <time dateTime={log.changed_at}>{formatDate(log.changed_at)}</time>
+                                        </td>
 
                                         <td className="audit-history-col-who">
                                             <div className="audit-history-user">
@@ -928,12 +1025,13 @@ export default function AuditHistoryPage() {
                 )}
             </div>
             <nav className="audit-history-pagination" aria-label="Audit history pages">
-                <p className="audit-history-count" aria-live="polite">
+                <p className="audit-history-count" role="status" aria-live="polite" aria-atomic="true">
                     Showing {filteredLogs.length === 0 ? 0 : startIndex + 1}–{Math.min(startIndex + pageSize, filteredLogs.length)} of {filteredLogs.length} entries
                 </p>
                 <div className="audit-history-pagination-buttons">
                     <button
                         type="button"
+                        aria-label="Previous page"
                         disabled={currentPage === 1}
                         onClick={() => setCurrentPage((page) => page - 1)}
                     >
@@ -944,8 +1042,12 @@ export default function AuditHistoryPage() {
                         <input
                             className="audit-history-page-input"
                             type="text"
+                            id="audit-history-page"
+                            name="audit-history-page"
                             inputMode="numeric"
-                            aria-label="Go to page"
+                            pattern="[0-9]*"
+                            autoComplete="off"
+                            aria-label={`Go to page, 1 to ${Math.max(totalPages, 1)}`}
                             value={pageInput}
                             onChange={(e) => {
                                 const value = e.target.value;
@@ -982,6 +1084,7 @@ export default function AuditHistoryPage() {
                     </label>
                     <button
                         type="button"
+                        aria-label="Next page"
                         disabled={currentPage >= totalPages}
                         onClick={() => setCurrentPage((page) => page + 1)}
                     >

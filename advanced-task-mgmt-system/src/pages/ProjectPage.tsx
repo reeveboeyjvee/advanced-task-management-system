@@ -4,7 +4,7 @@ import { useProjects } from '../hooks/useProjects';
 import ProjectForm from '../features/projects/ProjectForm';
 import type { Project } from '../types/project';
 import type { CreateProjectInput } from '../api/projectApi';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useSections } from '../hooks/useSections';
 import { useToast } from '../state/ToastContext';
 import { useSearchParams, useNavigate } from 'react-router';
@@ -15,6 +15,7 @@ import TagManager from '../features/projects/TagManager';
 export default function ProjectPage() {
     // Store the selected project view in the URL so reloads and shared links keep it.
     const [searchParams, setSearchParams] = useSearchParams();
+    const [pendingToast, setPendingToast] = useState<string | null>(null);
     const navigate = useNavigate();
     const { tasks } = useTaskState();
     const { projects, archivedProjects, sections } = useProjectState();
@@ -28,6 +29,20 @@ export default function ProjectPage() {
     const [editingProject, setEditingProject] = useState<Project | null>(null);
     const showArchived = searchParams.get('view') === 'archived';
     const displayedProjects = showArchived ? archivedProjects : projects;
+
+    useEffect(() => {
+        if (!pendingToast || showForm) return;
+
+        showToast(pendingToast, 'success');
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setPendingToast(null);
+    }, [pendingToast, showForm, showToast]);
+
+    // Find a team's name from its ID. Returns null for personal projects.
+    function getTeamName(teamId: string | null): string | null {
+        if (!teamId) return null;
+        return teams.find((team) => team.id === teamId)?.name ?? 'Unknown team';
+    }
 
     function toggleProjectView() {
         setSearchParams((currentParams) => {
@@ -128,7 +143,7 @@ export default function ProjectPage() {
                         position
                     },
                     { 
-                        notify: false,
+                        notify: false
                     }
                 );
             } else {
@@ -169,15 +184,14 @@ export default function ProjectPage() {
         if (failedSectionNames.length === 0) {
             setShowForm(false);
             setEditingProject(null);
-            showToast(
+            setPendingToast(
                 isCreatingProject
-                    ? `"${savedProject.name}" created successfully.`
-                    : `"${savedProject.name}" changes saved successfully.`,
-                'success'
+                    ? `Project "${savedProject.name}" created successfully.`
+                    : `Project "${savedProject.name}" updated successfully.`
             );
         } else {
             showToast(
-                `"${savedProject.name}" saved, but some section changes failed. Please review the form.`,
+                `Project "${savedProject.name}" saved, but some section changes failed. Please review the form.`,
                 'warning'
             );
         }
@@ -215,7 +229,7 @@ export default function ProjectPage() {
 
     // Keep the page and its open dialog mounted while save operations refresh shared data
     if (isLoading && !showForm) {
-        return <p>Loading projects...</p>;
+        return <p>Loading projects...</p>
     }
 
     if (error) {
@@ -224,7 +238,7 @@ export default function ProjectPage() {
                 <p role="alert">{error}</p>
                 <button onClick={refreshData}>Try Again</button>
             </div>
-        );
+        )
     }
 
     return (
@@ -283,7 +297,7 @@ export default function ProjectPage() {
                                 key={project.id}
                                 style={{
                                     borderTop: `6.5px solid ${project.color ?? '#ccc'}`,
-                                    opacity: showArchived ? 0.5 : 1,
+                                    opacity: showArchived ? 0.5 : 1
                                 }}
                             >
                                 <header
@@ -292,28 +306,34 @@ export default function ProjectPage() {
                                 >
                                     <h2>{project.name}</h2>
                                 </header>
-                                <div
-                                    className="project-details"
-                                    style={{
-                                        display: 'flex',
-                                        flexDirection: 'column',
-                                        gap: '12px',
-                                    }}
-                                >
-                                    <p style={{ lineHeight: 1.5 }}>
+
+                                <div className="project-details">
+                                    <p className="project-description">
                                         {project.description ?? 'No description provided.'}
                                     </p>
-                                    <p>
+                                    <p className="project-dates">
                                         <time>
                                             {formatDateOnly(project.start_date)} to{' '}
                                             {formatDateOnly(project.end_date)}
                                         </time>
                                     </p>
-                                    <p>
-                                        <strong>
-                                            {project.archived_at ? 'Archived' : 'Active'}
-                                        </strong>
-                                    </p>
+                                    <dl className="project-meta">
+                                        <div className="project-meta-row">
+                                            <dt>Status:</dt>
+                                            <dd>{project.archived_at ? 'Archived' : 'Active'}</dd>
+                                        </div>
+                                        <div className="project-meta-row">
+                                            <dt>Project type:</dt>
+                                            <dd>{project.team_id ? 'Team' : 'Personal'}</dd>
+                                        </div>
+                                        {project.team_id && (
+                                            <div className="project-meta-row">
+                                                <dt>Team:</dt>
+                                                <dd>{getTeamName(project.team_id)}</dd>
+                                                <p>To view a team's members, go to the <strong>Teams</strong> page and locate the respective team card.</p>
+                                            </div>
+                                        )}
+                                    </dl>
                                     {/* Display the project's task completion progress. */}
                                     <div className="project-progress">
                                         <div className="project-progress-label">

@@ -19,6 +19,19 @@ function capitalize(value: string) {
     return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
+// Retrieve the names of newly added tags.
+function getAddedTagNames(value: unknown): string[] {
+    if (!Array.isArray(value)) return [];
+    return value.filter((name): name is string => typeof name === 'string');
+}
+
+// Retrieve the names of remove tags.
+function getRemovedTagNames(value: unknown): string[] {
+    if (!Array.isArray(value)) return [];
+    return value.filter((name): name is string => typeof name === 'string');
+}
+
+
 // Convert database field names into readable labels.
 function getFieldLabel(field: string, entity: Audit['entity']) {
     const fieldLabels: Record<string, string> = {
@@ -243,20 +256,20 @@ function getActivityDescription(
                     ? change.old
                     : action === 'created' || action === 'text'
                         ? change.new
-                        : 'Checklist item'
+                        : 'Checklist'
             );
 
-        let description = 'Updated checklist item';
+        let description = 'Updated checklist';
 
         if (action === 'created') {
-            description = 'Added checklist item';
+            description = 'Added checklist';
         } else if (action === 'deleted') {
-            description = 'Deleted checklist item';
+            description = 'Deleted checklist';
         } else if (action === 'completed') {
             if (change.new === true) {
-                description = 'Completed checklist item';
+                description = 'Completed checklist';
             } else if (change.old === true && change.new === false) {
-                description = 'Unchecked checklist item';
+                description = 'Unchecked checklist';
             }
         }
 
@@ -264,11 +277,11 @@ function getActivityDescription(
     }
 
     if (isNestedItem) {
-        if (log.action === 'created') return `Added checklist item (at ${parentTaskTitle}): ${taskTitle}`;
-        if (log.action === 'deleted') return `Deleted checklist item (at ${parentTaskTitle}): ${taskTitle}`;
-        if (log.changes?.status?.new === 'Done') return `Completed checklist item (at ${parentTaskTitle}): ${taskTitle}`;
-        if (log.changes?.status?.old === 'Done' && log.changes?.status?.new !== 'Done') return `Unchecked checklist item (at ${parentTaskTitle}): ${taskTitle}`;
-        if (log.action === 'updated') return `Updated checklist item (at ${parentTaskTitle}): ${taskTitle}`;
+        if (log.action === 'created') return `Added checklist (at ${parentTaskTitle}): ${taskTitle}`;
+        if (log.action === 'deleted') return `Deleted checklist (at ${parentTaskTitle}): ${taskTitle}`;
+        if (log.changes?.status?.new === 'Done') return `Completed checklist (at ${parentTaskTitle}): ${taskTitle}`;
+        if (log.changes?.status?.old === 'Done' && log.changes?.status?.new !== 'Done') return `Unchecked checklist (at ${parentTaskTitle}): ${taskTitle}`;
+        if (log.action === 'updated') return `Updated checklist (at ${parentTaskTitle}): ${taskTitle}`;
     }
 
     if (isSubtask) {
@@ -277,6 +290,11 @@ function getActivityDescription(
         if (log.changes?.status?.new === 'Done') return `Completed subtask: ${taskTitle}`;
         if (log.changes?.status?.old === 'Done' && log.changes?.status?.new !== 'Done') return `Unchecked subtask: ${taskTitle}`;
         if (log.action === 'updated') return `Updated subtask: ${taskTitle}`;
+    }
+
+    // Display tag assignments as a task update, not a separate tag activity.
+    if (log.changes?.tags_added || log.changes?.tags_removed) {
+        return 'Updated Task';
     }
 
     return `${capitalize(log.action)} Task`;
@@ -431,8 +449,14 @@ export default function AuditHistoryPanel({ entity, entityId, refreshKey = 0 }: 
                                 ].includes(log.action);
                                 // Hide internal metadata fields from the activity history.
                                 const visibleChanges = Object.entries(log.changes ?? {}).filter(
-                                    ([field]) => !['entity_name', 'task_context'].includes(field)
+                                    ([field]) =>
+                                        field !== 'entity_name' &&
+                                        field !== 'task_context' &&
+                                        field !== 'tags_added' &&
+                                        field !== 'tags_removed'
                                 );
+                                const addedTagNames = getAddedTagNames(log.changes?.tags_added?.new);
+                                const removedTagNames = getRemovedTagNames(log.changes?.tags_removed?.old);
                                 
                                 return (
                                     <article
@@ -481,46 +505,78 @@ export default function AuditHistoryPanel({ entity, entityId, refreshKey = 0 }: 
                                                 </small>
                                             </div>
                                         </div>
-
-                                        {/* Display the previous and updated field values. */}
-                                        {visibleChanges.length > 0 &&
+                                        {/* Display all changed task fields and tag assignments together. */}
+                                        {(visibleChanges.length > 0 || 
+                                          addedTagNames.length > 0  || 
+                                          removedTagNames.length > 0
+                                        ) &&
                                             !isSpecialAction &&
                                             log.action !== 'created' &&
                                             !visibleChanges.some(([field]) => field.startsWith('checklist_item_')) && (
-                                            <div className="audit-panel-changes">
-                                                {visibleChanges.map(([field, change]) => (
-                                                    <div key={field} className="audit-panel-change">
-                                                        <span className="audit-panel-field">
-                                                            {getFieldLabel(field, log.entity)}
-                                                        </span>
+                                                <div className="audit-panel-changes">
+                                                    {visibleChanges.map(([field, change]) => (
+                                                        <div key={field} className="audit-panel-change">
+                                                            <span className="audit-panel-field">
+                                                                {getFieldLabel(field, log.entity)}
+                                                            </span>
 
-                                                        <div className="audit-panel-values">
-                                                            <span className="audit-panel-old-value">
-                                                                {formatAuditValue(
-                                                                    field,
-                                                                    change.old,
-                                                                    users,
-                                                                    [...projects, ...archivedProjects],
-                                                                    sections
-                                                                )}
-                                                            </span>
-                                                            <span className="audit-panel-arrow" aria-label="changed to">
-                                                                →
-                                                            </span>
-                                                            <span className="audit-panel-new-value">
-                                                                {formatAuditValue(
-                                                                    field,
-                                                                    change.new,
-                                                                    users,
-                                                                    [...projects, ...archivedProjects],
-                                                                    sections
-                                                                )}
-                                                            </span>
+                                                            <div className="audit-panel-values">
+                                                                <span className="audit-panel-old-value">
+                                                                    {formatAuditValue(
+                                                                        field,
+                                                                        change.old,
+                                                                        users,
+                                                                        [...projects, ...archivedProjects],
+                                                                        sections
+                                                                    )}
+                                                                </span>
+
+                                                                <span className="audit-panel-arrow" aria-label="changed to">
+                                                                    →
+                                                                </span>
+
+                                                                <span className="audit-panel-new-value">
+                                                                    {formatAuditValue(
+                                                                        field,
+                                                                        change.new,
+                                                                        users,
+                                                                        [...projects, ...archivedProjects],
+                                                                        sections
+                                                                    )}
+                                                                </span>
+                                                            </div>
                                                         </div>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        )}
+                                                    ))}
+
+                                                    {removedTagNames.length > 0 && (
+                                                        <div className="audit-panel-change">
+                                                            <span className="audit-panel-field">
+                                                                {removedTagNames.length === 1 ? 'Removed tag' : 'Removed tags'}
+                                                            </span>
+
+                                                            <div className="audit-panel-values">
+                                                                <span className="audit-panel-new-value">
+                                                                    {removedTagNames.join(', ')}
+                                                                </span>
+                                                            </div>
+                                                        </div>
+                                                    )}
+
+                                                    {addedTagNames.length > 0 && (
+                                                        <div className="audit-panel-change">
+                                                            <span className="audit-panel-field">
+                                                                {addedTagNames.length === 1 ? 'Added tag' : 'Added tags'}
+                                                            </span>
+
+                                                            <div className="audit-panel-values">
+                                                                <span className="audit-panel-new-value">
+                                                                    {addedTagNames.join(', ')}
+                                                                </span>
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )}
                                     </article>
                                 )
                             })}

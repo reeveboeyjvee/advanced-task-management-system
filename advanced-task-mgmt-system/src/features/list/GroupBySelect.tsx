@@ -9,6 +9,8 @@ export default function GroupBySelect({ value, onChange }: GroupBySelectProps) {
     return (
         <select
             className="filter-select"
+            id="filter-group-by"
+            name="filter-group-by"
             aria-label="Group tasks by"
             value={value}
             onChange={(e) => onChange(e.target.value as TaskGroupBy)}

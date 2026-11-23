@@ -24,13 +24,13 @@ export function useProjects() {
             const createdProject = await createProject(project);
             await refreshData();
             if (options.notify !== false) {
-                showToast(`"${createdProject.name}" created successfully.`, 'success');
+                showToast(`Project "${createdProject.name}" created successfully.`, 'success');
             }
             return createdProject;
         } catch (error) {
             console.error('Unable to create project:', error);
             if (options.notify !== false) {
-                showToast(`Failed to create "${project.name}".`, 'error');
+                showToast(`Failed to create project "${project.name}".`, 'error');
             }
             return null;
         }
@@ -46,14 +46,14 @@ export function useProjects() {
             const updatedProject = await updateProject(projectId, updates);
             await refreshData();
             if (options.notify !== false) {
-                showToast(`"${updatedProject.name}" updated successfully.`, 'success');
+                showToast(`Project "${updatedProject.name}" updated successfully.`, 'success');
             }
             return updatedProject;
         } catch (error) {
             console.error('Unable to update project:', error);
             if (options.notify !== false) {
                 showToast(
-                    `Failed to update "${
+                    `Failed to update project "${
                         projects.find((project) => project.id === projectId)?.name ?? 'project'
                     }".`,
                     'error'
@@ -77,7 +77,7 @@ export function useProjects() {
             }
             if (options.notify !== false) {
                 // Let the user undo the archive operation.
-                showToast(`"${archivedProject.name}" archived successfully.`, 'success', {
+                showToast(`Project "${archivedProject.name}" archived successfully.`, 'success', {
                     label: 'Undo',
                     // Restore the project when the user clicks Undo.
                     onClick: () => {
@@ -90,7 +90,7 @@ export function useProjects() {
             console.error('Unable to archive project:', error);
             if (options.notify !== false) {
                 showToast(
-                    `Failed to archive "${
+                    `Failed to archive project "${
                         projects.find((project) => project.id === projectId)?.name ?? 'project'
                     }".`,
                     'error'
@@ -115,13 +115,13 @@ export function useProjects() {
                 await refreshData();
             }
             if (options.notify !== false) {
-                showToast(`"${projectName}" restored successfully.`, 'success');
+                showToast(`Project "${projectName}" restored successfully.`, 'success');
             }
             return true;
         } catch (error) {
             console.error('Unable to restore project:', error);
             if (options.notify !== false) {
-                showToast(`Failed to restore "${projectName}".`, 'error');
+                showToast(`Failed to restore project "${projectName}".`, 'error');
             }
             return false;
         }

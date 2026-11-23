@@ -161,6 +161,8 @@ function TaskTable({
                                 <td className="task-cell-select">
                                     <input
                                         type="checkbox"
+                                        id={`select-task-${task.id}`}
+                                        name={`select-task-${task.id}`}
                                         checked={selectedTaskIds.has(task.id)}
                                         onChange={() => onToggleSelect(task.id)}
                                         aria-label={`Select ${task.title}`}

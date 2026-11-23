@@ -5,9 +5,10 @@ import { createTask, getTasks, updateTask, deleteTask, restoreTask, duplicateTas
 import { getNextRecurrenceDate } from '../logic/recurrenceRules';
 import type { CreateTaskInput, UpdateTaskInput } from '../api/taskApi';
 import type { Task, TaskDependency } from '../types/task';
+import type { AuditChange } from '../types/audit';
 import { useTaskState, useAppStatus } from '../state/StateContext';
 import { useToast } from '../state/ToastContext';
-import { canAddChecklistItem, validateChecklistTitle } from '../logic/checklistRules';
+import { canAddChecklistItem, validateChecklistTitle, getTaskDepth } from '../logic/checklistRules';
 import { getTaskDependencies } from '../api/taskDependencyApi';
 import { orderTasksByDependencies } from '../logic/dependencyRules';
 import { useCallback } from 'react';
@@ -20,21 +21,46 @@ export function useTasks() {
     // Get the function used to display success and error messages to the user
     const { showToast } = useToast();
 
+    // Get the correct label based on the task's hierarchy level.
+    const getTaskLabel = useCallback((task: Task): string => {
+        const depth = getTaskDepth(task, tasks);
+
+        if (depth === 2) return 'Subtask';
+        if (depth === 3) return 'Checklist';
+
+        return 'Task';
+    }, [tasks]);
+
+    // Determine the label of a new task from its parent.
+    const getNewTaskLabel = useCallback((parentTaskId?: string | null): string => {
+        if (!parentTaskId) return 'Task';
+
+        const parentTask = tasks.find((item) => item.id === parentTaskId);
+        const depth = parentTask ? getTaskDepth(parentTask, tasks) + 1 : 2;
+
+        if (depth === 2) return 'Subtask';
+        if (depth === 3) return 'Checklist';
+
+        return 'Task';
+    }, [tasks]);
+
     // Create a task and return its saved record for callers that need its generated ID.
     const addTaskWithResult = useCallback(async (task: CreateTaskInput): Promise<Task | null> => {
+        const taskLabel = getNewTaskLabel(task.parent_task_id);
+
         // Validate checklist items before sending them to Supabase.
         if (task.parent_task_id) {
             const parentTask = tasks.find((item) => item.id === task.parent_task_id);
 
             // A checklist item must have an existing, active parent below the maximum depth.
             if (!parentTask || !canAddChecklistItem(parentTask, tasks)) {
-                showToast('Unable to add checklist item. Invalid parent task.', 'error');
+                showToast(`Unable to add ${taskLabel.toLowerCase()}. Invalid parent task.`, 'error');
                 return null;
             }
 
             // Prevent empty checklist item titles.
             if (!validateChecklistTitle(task.title)) {
-                showToast('Checklist item title cannot be empty.', 'error');
+                showToast(`${taskLabel} title cannot be empty.`, 'error');
                 return null;
             }
         }
@@ -43,21 +69,25 @@ export function useTasks() {
             // Send the new task details to Supabase through the API function
             const createdTask = await createTask(task);
 
-            // New tasks are ordered newest first throughout the application.
-            dispatch({ type: 'PREPEND_TASK', payload: createdTask });
+            // Append subtasks and nested checklist items; prepend normal tasks.
+            if (createdTask.parent_task_id) {
+                dispatch({ type: 'ADD_TASK', payload: createdTask });
+            } else {
+                dispatch({ type: 'PREPEND_TASK', payload: createdTask });
+            }
 
             // Show a success message and return true to indicate the operation worked
-            showToast(`"${createdTask.title}" created successfully.`, 'success');
+            showToast(`${taskLabel} "${createdTask.title}" created successfully.`, 'success');
             return createdTask;
         } catch (error) {
             // Log the actual error in the browser console to help with debugging
-            console.error('Unable to create task:', error);
+            console.error(`Unable to create task ${taskLabel.toLowerCase()}:`, error);
 
             // Show an error message and return false if the operation fails
-            showToast(`Failed to create "${task.title}".`, 'error');
+            showToast(`Failed to create ${taskLabel.toLowerCase()} "${task.title}".`, 'error');
             return null;
         }
-    }, [tasks, dispatch, showToast]);
+    }, [tasks, dispatch, showToast, getNewTaskLabel]);
 
     // Preserve the boolean result used by checklist creation and other callers.
     const addTask = useCallback(async (task: CreateTaskInput): Promise<boolean> => {
@@ -72,10 +102,12 @@ export function useTasks() {
             refresh?: boolean;
             showToast?: boolean;
             completedDependencyTaskIds?: ReadonlySet<string>;
+            additionalAuditChanges?: Record<string, AuditChange>;
         } = {}
     ): Promise<boolean> => {
         const currentTask = tasks.find((task) => task.id === taskId);
         const taskTitle = updates.title ?? currentTask?.title ?? 'Task';
+        const taskLabel = currentTask ? getTaskLabel(currentTask) : 'Task'; 
 
         try {
             // Check whether all required dependencies are completed first.
@@ -116,7 +148,11 @@ export function useTasks() {
             }
 
             // Save the task changes.
-            const updatedTask = await updateTask(taskId, updates);
+            const updatedTask = await updateTask(
+                taskId,
+                updates,
+                options.additionalAuditChanges
+            );
             dispatch({ type: 'UPDATE_TASK', payload: updatedTask });
 
             // Generate the next occurrence only when the task first becomes Done.
@@ -205,7 +241,15 @@ export function useTasks() {
             }
 
             if (options.showToast !== false) {
-                showToast(`"${updatedTask.title}" updated successfully.`, 'success');
+                const updatedTaskLabel = getTaskLabel(updatedTask);
+                if (updates.title !== undefined && currentTask?.title !== updatedTask.title) {
+                    showToast(
+                        `${updatedTaskLabel} "${currentTask?.title}" updated to "${updatedTask.title}" successfully.`,
+                        'success'
+                    );
+                } else {
+                    showToast(`${updatedTaskLabel} "${updatedTask.title}" updated successfully.`,'success');
+                }
             }
 
             return true;
@@ -213,12 +257,12 @@ export function useTasks() {
             console.error('Unable to update task:', error);
 
             if (options.showToast !== false) {
-                showToast(`Failed to update "${taskTitle}".`, 'error');
+                showToast(`Failed to update ${taskLabel.toLowerCase()} "${taskTitle}".`, 'error');
             }
 
             return false;
         }
-    }, [tasks, dispatch, refreshData, showToast]);
+    }, [tasks, dispatch, refreshData, showToast, getTaskLabel]);
 
     // Restore a soft-deleted task and its nested checklist items.
     const undoDeleteTask = useCallback(async (taskId: string): Promise<void> => {
@@ -236,11 +280,11 @@ export function useTasks() {
             // Update all restored tasks directly in shared state.
             dispatch({ type: 'RESTORE_TASKS', payload: restoredTasks });
 
-            showToast(`"${restoredTask.title}" restored successfully.`, 'success');
+            showToast(`Task "${restoredTask.title}" restored successfully.`, 'success');
         } catch (error) {
             console.error('Unable to restore task:', error);
             showToast(
-                `Failed to restore "${tasks.find((task) => task.id === taskId)?.title ?? 'task'}".`,
+                `Failed to restore task "${tasks.find((task) => task.id === taskId)?.title ?? 'task'}".`,
                 'error'
             );
         }
@@ -253,11 +297,11 @@ export function useTasks() {
             const duplicatedTask = await duplicateTaskApi(task);
             dispatch({ type: 'PREPEND_TASK', payload: duplicatedTask });
 
-            showToast(`"${task.title}" duplicated successfully.`, 'success');
+            showToast(`Task "${task.title}" duplicated successfully.`, 'success');
             return true;
         } catch (error) {
             console.error('Unable to duplicate task:', error);
-            showToast(`Failed to duplicate "${task.title}".`, 'error');
+            showToast(`Failed to duplicate task "${task.title}".`, 'error');
             return false;
         }
     }, [dispatch, showToast]);
@@ -269,12 +313,12 @@ export function useTasks() {
             const restoredTask = await restoreArchivedTaskApi(taskId);
             dispatch({ type: 'UPDATE_TASK', payload: restoredTask });
 
-            showToast(`"${restoredTask.title}" restored successfully.`, 'success');
+            showToast(`Task "${restoredTask.title}" restored successfully.`, 'success');
             return true;
         } catch (error) {
             console.error('Unable to restore archived task:', error);
             showToast(
-                `Failed to restore "${tasks.find((task) => task.id === taskId)?.title ?? 'task'}".`,
+                `Failed to restore task "${tasks.find((task) => task.id === taskId)?.title ?? 'task'}".`,
                 'error'
             );
             return false;
@@ -286,7 +330,7 @@ export function useTasks() {
             const archivedTask = await archiveTaskApi(taskId);
             dispatch({ type: 'UPDATE_TASK', payload: archivedTask });
 
-            showToast(`"${archivedTask.title}" archived.`, 'success', {
+            showToast(`Task "${archivedTask.title}" archived.`, 'success', {
                 label: 'Undo',
                 onClick: () => {restoreArchivedTask(taskId)}
             });
@@ -295,7 +339,7 @@ export function useTasks() {
         } catch (error) {
             console.error('Unable to archive task:', error);
             showToast(
-                `Failed to archive "${tasks.find((task) => task.id === taskId)?.title ?? 'task'}".`,
+                `Failed to archive task "${tasks.find((task) => task.id === taskId)?.title ?? 'task'}".`,
                 'error'
             );
             return false;
@@ -357,6 +401,9 @@ export function useTasks() {
 
     // Soft-delete a task and provide an Undo option.
     const removeTask = useCallback(async (taskId: string): Promise<boolean> => {
+        const currentTask = tasks.find((task) => task.id === taskId);
+        const taskLabel = currentTask ? getTaskLabel(currentTask) : 'Task';
+
         try {
             // Record the deletion timestamp in Supabase.
             const deletedTask = await deleteTask(taskId);
@@ -365,21 +412,20 @@ export function useTasks() {
             dispatch({ type: 'DELETE_TASK', payload: taskId });
 
             // Allow the user to restore the task from the notification.
-            showToast(`"${deletedTask.title}" deleted.`, 'success', {
+            showToast(`${getTaskLabel(deletedTask)} "${deletedTask.title}" deleted.`, 'success', {
                 label: 'Undo',
-                onClick: () => {undoDeleteTask(taskId)}
+                onClick: () => { undoDeleteTask(taskId); }
             });
 
             return true;
         } catch (error) {
             console.error('Unable to delete task:', error);
             showToast(
-                `Failed to delete "${tasks.find((task) => task.id === taskId)?.title ?? 'task'}".`,
-                'error'
+                `Failed to delete ${taskLabel.toLowerCase()} "${currentTask?.title ?? 'task'}".`, 'error'
             );
             return false;
         }
-    }, [tasks, dispatch, showToast, undoDeleteTask]);
+    }, [tasks, dispatch, showToast, undoDeleteTask, getTaskLabel]);
 
     // Make these task operations available to components that use this custom hook
     return { addTask, addTaskWithResult, editTask, bulkEditTasks, removeTask, duplicateTask,

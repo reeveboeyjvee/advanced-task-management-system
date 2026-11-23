@@ -9,7 +9,7 @@ interface ToastProps {
 }
 
 // Reusable notification component.
-function Toast({ message, type, onClose, actionLabel, onAction }: ToastProps) {
+export default function Toast({ message, type, onClose, actionLabel, onAction }: ToastProps) {
     return (
         <div className={`toast toast-${type}`} role={type === 'error' ? 'alert' : 'status'}>
             <span className="toast-message">{message}</span>
@@ -31,5 +31,3 @@ function Toast({ message, type, onClose, actionLabel, onAction }: ToastProps) {
         </div>
     )
 }
-
-export default Toast

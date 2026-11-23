@@ -352,11 +352,20 @@ export default function TeamsPage() {
             const currentMemberIds = currentMembers.map((member) => member.id);
 
             // Find which members need to be added or removed.
-            const membersToAdd = memberIds.filter(
-                (id) =>
-                    !currentMemberIds.includes(id) &&
-                    id !== savedTeam.created_by
-            );
+            const membersToAdd = [
+                // Automatically add the team creator when creating a new team.
+                ...(!editingTeam
+                    ? users.filter((member) => member.id === savedTeam.created_by)
+                    : []),
+
+                // Add other selected members who are not already in the team.
+                ...users.filter(
+                    (member) =>
+                        memberIds.includes(member.id) &&
+                        !currentMemberIds.includes(member.id) &&
+                        member.id !== savedTeam.created_by
+                )
+            ];
             const membersToRemove = currentMemberIds.filter(
                 (id) =>
                     !memberIds.includes(id) &&
@@ -371,7 +380,7 @@ export default function TeamsPage() {
                         addTeamMembers(
                             savedTeam.id,
                             // Get the full user records matching the selected member IDs.
-                            users.filter((member) => membersToAdd.includes(member.id)),
+                            membersToAdd,
                             savedTeam.name,
                             // True if editing an existing team, false if creating a new team.
                             Boolean(editingTeam)

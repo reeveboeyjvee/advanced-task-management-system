@@ -41,6 +41,8 @@ export default function FilterBar(props: FilterBarProps) {
         <div className="filter-bar" role="group" aria-label="Task filters">
             <select
                 className="filter-select"
+                id="filter-status"
+                name="filter-status"
                 aria-label="Filter tasks by status"
                 value={props.status}
                 onChange={(e) => props.onStatusChange(e.target.value)}
@@ -54,6 +56,8 @@ export default function FilterBar(props: FilterBarProps) {
             </select>
             <select
                 className="filter-select"
+                id="filter-priority"
+                name="filter-priority"
                 aria-label="Filter tasks by priority"
                 value={props.priority}
                 onChange={(e) => props.onPriorityChange(e.target.value)}
@@ -66,6 +70,8 @@ export default function FilterBar(props: FilterBarProps) {
             </select>
             <select
                 className="filter-select"
+                id="filter-project"
+                name="filter-project"
                 aria-label="Filter tasks by project"
                 value={props.projectId}
                 onChange={(e) => props.onProjectChange(e.target.value)}
@@ -80,6 +86,8 @@ export default function FilterBar(props: FilterBarProps) {
             </select>
             <select
                 className="filter-select"
+                id="filter-assignee"
+                name="filter-assignee"
                 aria-label="Filter tasks by assignee"
                 value={props.assigneeId}
                 onChange={(e) => props.onAssigneeChange(e.target.value)}
@@ -95,6 +103,8 @@ export default function FilterBar(props: FilterBarProps) {
             </select>
             <select
                 className="filter-select"
+                id="filter-tag"
+                name="filter-tag"
                 aria-label="Filter tasks by tag"
                 value={props.tagId}
                 onChange={(e) => props.onTagChange(e.target.value)}
@@ -115,6 +125,8 @@ export default function FilterBar(props: FilterBarProps) {
             </select>
             <select
                 className="filter-select"
+                id="filter-date-preset"
+                name="filter-date-preset"
                 aria-label="Filter by due date"
                 value={props.datePreset}
                 onChange={(e) => props.onDatePresetChange(e.target.value as TaskDatePreset)}
@@ -132,6 +144,8 @@ export default function FilterBar(props: FilterBarProps) {
                     <input
                         type="date"
                         className="filter-date-input"
+                        id="filter-date-from"
+                        name="filter-date-from"
                         aria-label="Due date from"
                         value={props.dateFrom}
                         onChange={(e) => props.onDateFromChange(e.target.value)}
@@ -139,6 +153,8 @@ export default function FilterBar(props: FilterBarProps) {
                     <input
                         type="date"
                         className="filter-date-input"
+                        id="filter-date-to"
+                        name="filter-date-to"
                         aria-label="Due date to"
                         value={props.dateTo}
                         min={props.dateFrom || undefined}

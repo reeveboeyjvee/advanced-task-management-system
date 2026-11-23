@@ -15,6 +15,8 @@ export default function TaskSearchBar({ value, onChange }: TaskSearchBarProps) {
                 ref={inputRef}
                 type="search"
                 className="task-search-input"
+                id="task-search"
+                name="task-search"
                 placeholder="Search by task title or description"
                 aria-label="Search tasks by title or description"
                 value={value}

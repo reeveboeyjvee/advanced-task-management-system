@@ -252,7 +252,7 @@ main,
     font-weight: 700;
     line-height: 1.2;
     text-align: left;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
 }
 
 .page-area h1 + p {
@@ -568,7 +568,7 @@ main,
 
 .project-card-header h2 {
     margin-top: 0;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
 }
 
 .project-sections {
@@ -592,14 +592,54 @@ main,
 }
 
 .project-details {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
     min-width: 0;
 }
 
 .project-details p {
+    margin: 0;
+    overflow-wrap: break-word;
+}
+
+.project-description {
+    line-height: 1.5;
+}
+
+/* Status / Project type / Team rows */
+.project-meta {
     display: flex;
-    align-items: center;
-    gap: 8px;
-    overflow-wrap: anywhere;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+}
+
+.project-meta-row {
+    display: block;
+    min-width: 0;
+}
+
+.project-meta-row dt {
+    display: inline;
+    margin-right: 6px;
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.project-meta-row dd {
+    display: inline;
+    margin: 0;
+    color: var(--text-primary);
+    font-weight: 400;
+    overflow-wrap: break-word;
+}
+
+.project-meta-row p {
+    margin: 6px 0 0;
+    color: var(--text-secondary);
+    font-weight: 400;
+    overflow-wrap: break-word;
 }
 
 .project-card-actions {
@@ -1006,7 +1046,7 @@ main,
 .checklist-item span {
     flex: 1;
     min-width: 0;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
 }
 
 .checklist-action-button {
@@ -1179,7 +1219,7 @@ main,
 .comment-item p {
     margin: 4px 0 0;
     color: var(--text-primary);
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
 }
 
 .comment-actions {
@@ -1341,7 +1381,7 @@ main,
 }
 
 .dependency-list li strong {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     color: var(--text-primary);
 }
 
@@ -1584,7 +1624,7 @@ main,
     border-radius: 6px;
     font-size: 12px;
     font-weight: 600;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
 }
 
 /* ==============================
@@ -2477,79 +2517,18 @@ main,
     color: var(--primary-button-text);
 }
 
-.tag-manager-form {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    max-width: 480px;
-    margin-bottom: 24px;
-    padding: 18px;
-    border: 1px solid var(--border-color);
-    border-radius: var(--control-radius);
-    background-color: var(--app-bg);
-}
-
-.tag-manager-form h3 {
-    color: var(--text-primary);
-    font-size: 17px;
-}
-
-.tag-manager-form > div {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.tag-manager-form label {
-    color: var(--text-primary);
-    font-size: 14px;
-    font-weight: 600;
-}
-
-.tag-manager-form input[type='text'] {
-    width: 100%;
-    min-height: 42px;
-    padding: 10px 12px;
-    border: 1px solid var(--border-color);
-    border-radius: 7px;
-    background-color: var(--surface-bg);
-    color: var(--text-primary);
-    font-size: 14px;
-}
-
-.tag-manager-form input[type='color'] {
-    width: 65px;
-    height: 40px;
-    padding: 3px;
-    border: 1px solid var(--border-color);
-    border-radius: 7px;
-    background-color: var(--surface-bg);
-    cursor: pointer;
-}
-
-.tag-manager-form > div:last-child {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 10px;
-}
-
-.tag-manager-form button[type='submit'] {
-    border-color: transparent;
-    background-color: var(--primary-button-bg);
-    color: var(--primary-button-text);
-}
-
 .tag-manager-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
     gap: 12px;
 }
 
 .tag-manager-item {
     display: flex;
+    flex-wrap: wrap;    /* buttons move below the name when space is tight */
     justify-content: space-between;
     align-items: center;
-    gap: 12px;
+    gap: 10px 12px;
     min-width: 0;
     padding: 13px;
     border: 1px solid var(--border-color);
@@ -2560,12 +2539,13 @@ main,
 .tag-manager-item-info {
     display: flex;
     align-items: center;
+    flex: 1 1 130px;            /* name needs at least ~130px, otherwise buttons wrap */
     gap: 10px;
     min-width: 0;
     color: var(--text-primary);
     font-size: 14px;
     font-weight: 600;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;  /* only breaks a word if it can't fit on its own line */
 }
 
 .tag-color-indicator {
@@ -2577,7 +2557,7 @@ main,
 
 .tag-manager-item-actions {
     display: flex;
-    flex-shrink: 0;
+    flex: 0 0 auto;
     gap: 6px;
 }
 
@@ -2639,10 +2619,6 @@ main,
 
 @media (max-width: 360px) {
     .tag-manager {
-        padding: 12px;
-    }
-
-    .tag-manager-form {
         padding: 12px;
     }
 }
