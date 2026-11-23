@@ -4,7 +4,7 @@ import FullCalendar, { useCalendarController, type EventClickInfo,
 import dayGridPlugin from '@fullcalendar/react/daygrid'; // Provides the month-style calendar layout.
 import '@fullcalendar/react/skeleton.css';
 import interactionPlugin from '@fullcalendar/react/interaction'
-import { useTaskState, useAppStatus } from '../../state/StateContext';
+import { useTaskState, useProjectState, useAppStatus } from '../../state/StateContext';
 import { parseDateOnly, parseUtcDateTime, dateInputToUtcTimestamp } from '../../utils/dateUtils';
 import { updateTask } from '../../api/taskApi';
 import { addDays, isBefore, startOfDay, format } from 'date-fns';
@@ -24,8 +24,9 @@ export default function CalendarView() {
     // Use calendar controller.
     const controller = useCalendarController();
 
-    // Retrieve tasks and their loading/error states from the shared application state.
+    // Retrieve tasks, projects and their loading/error states from the shared application state.
     const { tasks, dispatch } = useTaskState();
+    const { projects } = useProjectState();
     const { isLoading, error } = useAppStatus();
 
     // Store the task selected by the user on the calendar.
@@ -147,6 +148,8 @@ export default function CalendarView() {
                 !isBefore(dueDate, today) &&
                 !isBefore(upcomingDeadline, dueDate);
 
+            const project = projects.find((item) => item.id === task.project_id);
+
             // Each task becomes one all-day calendar event.
             return [
                 {
@@ -165,12 +168,13 @@ export default function CalendarView() {
                     // Store the overdue result for later calendar styling.
                     extendedProps: {
                         isOverdue,
-                        isUpcoming
+                        isUpcoming,
+                        projectColor: project?.color || null
                     }
                 }
             ]
         });
-    }, [tasks]);
+    }, [tasks, projects]);
 
     if (isLoading) {
         return <p>Loading calendar tasks...</p>
@@ -201,12 +205,14 @@ export default function CalendarView() {
                 <FullCalendar
                     plugins={calendarPlugins}
                     initialView="dayGridMonth"
+                    fixedWeekCount={false}
                     editable={true}
                     dayCellFormat={{ day: 'numeric' }}
                     events={calendarEvents}
                     eventContent={(info) => (
                         <CalendarTaskEvents
-                            event={info.event}
+                            title={info.event.title}
+                            projectColor={info.event.extendedProps.projectColor ?? null}
                             isOverdue={info.event.extendedProps.isOverdue}
                             isUpcoming={info.event.extendedProps.isUpcoming}
                         />
@@ -216,8 +222,17 @@ export default function CalendarView() {
                     height="auto"
                     tableHeaderSticky={false}
                     dayHeaderClass="calendar-day-header"
-                    dayCellClass="calendar-day-cell"
                     dayRowClass="calendar-week-row"
+                    dayCellClass={(info) =>
+                        `calendar-day-cell${info.isOther ? ' calendar-day-other' : ''}`
+                    }
+                    dayCellTopClass="calendar-day-top"
+                    dayCellTopInnerClass={(info) =>
+                        `calendar-day-number${info.isToday ? ' calendar-day-number-today' : ''}`
+                    }
+                    dayCellInnerClass="calendar-day-inner"
+                    rowEventClass="calendar-row-event"
+                    rowEventInnerClass="calendar-row-event-inner"
                     controller={controller}
                 />
             </div>
