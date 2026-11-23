@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
 import NavLinks from './NavLinks';
 import '../../../styles/Sidebar.css';
+import appicon from '../../../assets/images/appicon.png';
 
 // Browser storage key used to remember the sidebar's collapsed state.
 const SIDEBAR_STORAGE_KEY = 'taskhub-sidebar-collapsed';
@@ -105,7 +106,12 @@ export default function Sidebar() {
     return (
         <aside className={`sidebar${showCollapsed ? ' collapsed' : ''}`}>
             <div className="sidebar-brand">
-                {!showCollapsed && <h2>📋 TaskHub</h2>}
+                {!showCollapsed && (
+                    <div className="sidebar-brand-title">
+                        <img src={appicon} alt="TaskHub Logo" className="sidebar-brand-logo" />
+                        <h2>TaskHub</h2>
+                    </div>
+                )}
 
                 <button
                     type="button"

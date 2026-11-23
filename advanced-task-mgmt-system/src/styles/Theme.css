@@ -16,6 +16,13 @@
     --primary-button-text: #ffffff;
     --accent: #4338ca;
     --accent-bg: #e0e7ff;
+
+    /* Timeline status colours (light) */
+    --timeline-conflict: #dc2626;
+    --timeline-conflict-stripe-a: #dc2626;
+    --timeline-conflict-stripe-b: #ef4444;
+    --timeline-overdue: #dc2626;
+    --timeline-due-soon: #d97706;
 }
 
 /* ========================================
@@ -36,4 +43,11 @@
     --primary-button-text: #17181d;
     --accent: #c7b9ff;
     --accent-bg: #39334f;
+
+    /* Timeline status colours (dark) */
+    --timeline-conflict: #f87171;
+    --timeline-conflict-stripe-a: #dc2626;
+    --timeline-conflict-stripe-b: #ef4444;
+    --timeline-overdue: #f87171;
+    --timeline-due-soon: #fbbf24;
 }

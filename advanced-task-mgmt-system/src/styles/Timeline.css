@@ -1,20 +1,113 @@
-/* Colours used for timeline scheduling warnings. */
-:root {
-    --timeline-conflict: #dc2626;
-    --timeline-conflict-dark: #991b1b;
-    --timeline-conflict-border: #7f1d1d;
+/* ========================================
+   Timeline Gantt theme
+   Maps the app theme tokens onto the library's --gantt-* tokens.
+   Both selectors are required: the library redeclares tokens on
+   [data-theme="dark"], which would otherwise win.
+======================================== */
+.gantt-container.timeline-gantt,
+.gantt-container.timeline-gantt[data-theme='dark'] {
+    --gantt-background: var(--surface-bg);
+    --gantt-foreground: var(--text-primary);
+    --gantt-muted: var(--hover-bg);
+    --gantt-muted-foreground: var(--text-secondary);
+    --gantt-border: var(--border-color);
+    --gantt-border-subtle: color-mix(in srgb, var(--border-color) 45%, transparent);
+    --gantt-accent: var(--accent);
+
+    /* Uncolored bars, summary bars and progress fill */
+    --gantt-bar-bg: color-mix(in srgb, var(--accent) 35%, var(--surface-bg));
+    --gantt-bar-bg-hover: color-mix(in srgb, var(--accent) 50%, var(--surface-bg));
+    --gantt-bar-text: var(--text-primary);
+    --gantt-summary-bg: var(--accent-bg);
+    --gantt-summary-bg-hover: var(--sidebar-active-bg);
+
+    /* Dependency arrows, today line, weekend shading */
+    --gantt-arrow: var(--text-secondary);
+    --gantt-today-marker: var(--accent);
+    --gantt-non-working-bg: color-mix(in srgb, var(--text-primary) 4%, transparent);
+
+    --gantt-bar-shadow-hover: 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 
-/* Highlight tasks with dependency scheduling conflicts. */
-.gantt-task-bar.timeline-task-conflict {
+/* Rounded card around the whole chart */
+.gantt-container.timeline-gantt {
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+/* Pill-shaped bars with bold white labels */
+.gantt-container.timeline-gantt .gantt-task-bar {
+    border-radius: 8px;
+    font-weight: 500;
+}
+
+/* Done tasks fade into the background */
+.gantt-container.timeline-gantt .gantt-task-bar.timeline-task-done {
+    opacity: 0.45;
+}
+
+/* Tasks that take part in a dependency get a coral outline */
+.gantt-container.timeline-gantt .gantt-task-bar.timeline-task-linked {
+    box-shadow: 0 0 0 1.5px #f08a7e;
+}
+
+/* Scheduling conflict: red diagonal stripes only, no outline */
+.gantt-container.timeline-gantt .gantt-task-bar.timeline-task-conflict {
     background: repeating-linear-gradient(
         135deg,
-        var(--timeline-conflict),
-        var(--timeline-conflict) 6px,
-        var(--timeline-conflict-dark) 6px,
-        var(--timeline-conflict-dark) 12px
+        var(--timeline-conflict-stripe-a),
+        var(--timeline-conflict-stripe-a) 6px,
+        var(--timeline-conflict-stripe-b) 6px,
+        var(--timeline-conflict-stripe-b) 12px
     ) !important;
-    border: 1px solid var(--timeline-conflict-border);
+    color: #ffffff !important;
+    opacity: 1;
+}
+
+/* Force all text elements inside conflict bars to remain white */
+.gantt-container.timeline-gantt
+.gantt-task-bar.timeline-task-conflict * {
+    color: #ffffff !important;
+    fill: #ffffff !important;
+}
+
+/* Due within the next 7 days: amber border only, bar background untouched */
+.gantt-container.timeline-gantt .gantt-task-bar.timeline-task-due-soon {
+    box-shadow: 0 0 0 2px var(--timeline-due-soon) !important;
+}
+
+/* Past due date: red border only, bar background untouched */
+.gantt-container.timeline-gantt .gantt-task-bar.timeline-task-overdue {
+    box-shadow: 0 0 0 2px var(--timeline-overdue) !important;
+}
+
+/* Status dot in the task list (first cell of each row) */
+.gantt-container.timeline-gantt .gantt-grid-row .gantt-grid-cell:first-child::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 6px;
+    border-radius: 50%;
+    vertical-align: middle;
+    background: var(--dot, var(--text-secondary));
+}
+
+/* Assignee suffix shown after the task title in the task list.
+   The text itself is generated per task in TimelineView. */
+.gantt-container.timeline-gantt .gantt-grid-row .gantt-grid-cell:first-child::after {
+    color: var(--text-secondary);
+    font-weight: 400;
+    white-space: pre;
+}
+
+.gantt-container.timeline-gantt .gantt-grid-row.timeline-status-in_progress {
+    --dot: #4a8fa8;
+}
+.gantt-container.timeline-gantt .gantt-grid-row.timeline-status-todo,
+.gantt-container.timeline-gantt .gantt-grid-row.timeline-status-done {
+    --dot: #5b4fe0;
 }
 
 /* Display the dependency arrow legend above the Gantt chart. */

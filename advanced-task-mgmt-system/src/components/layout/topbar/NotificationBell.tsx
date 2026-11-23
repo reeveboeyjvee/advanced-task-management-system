@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import useNotifications from '../../../hooks/useNotifications';
 import NotificationPanel from '../../overlays/NotificationPanel';
+import notificationIcon from '../../../assets/images/notification.png';
 
 // Display the notification bell and its dropdown panel.
 export default function NotificationBell() {
@@ -136,7 +137,7 @@ export default function NotificationBell() {
                 aria-expanded={isOpen}
                 aria-haspopup="true"
             >
-                <span className="bell-icon">🔔</span>
+                <img src={notificationIcon} alt="notification" className="bell-icon" />
                 {unreadCount > 0 && (
                     <span className="notification-count">
                         {unreadCount > 99 ? '99+' : unreadCount}

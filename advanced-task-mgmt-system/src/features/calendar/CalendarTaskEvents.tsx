@@ -1,4 +1,4 @@
-type CalendarTaskEventsProps = {
+interface CalendarTaskEventsProps {
     title: string;
     projectColor: string | null;
     isOverdue: boolean;

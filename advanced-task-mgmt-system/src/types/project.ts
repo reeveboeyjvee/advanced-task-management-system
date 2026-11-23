@@ -5,7 +5,7 @@ export interface Project {
     description: string | null;
     color: string | null;
     start_date: string | null;
-    end_date: string | null;
+    end_date: string | null;    
     owner_id: string | null;
     team_id: string | null;
     archived_at: string | null;

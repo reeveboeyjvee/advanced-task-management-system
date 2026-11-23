@@ -1,10 +1,12 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, useEffect } from 'react';
 import type { Task } from '../../types/task';
 import { ReactGanttChart, type GanttHandle, type GanttScaleKey, 
     type Task as GanttTask, type TaskTransformed
 } from '@jaeungkim/gantt-chart';
 import '@jaeungkim/gantt-chart/style.css';
-import { useTaskState, usePeopleState, useAppStatus, useDependencyState } from '../../state/StateContext';
+import { useTaskState, usePeopleState, useProjectState, useAppStatus, 
+    useDependencyState 
+} from '../../state/StateContext';
 import { getDatedTimelineTasks, mapTasksToGanttTasks } from './timelineMapper';
 import { getTimelineScheduleConflicts } from './timelineConflictChecker';
 import { dateInputToUtcTimestamp, parseUtcDateTime } from '../../utils/dateUtils';
@@ -37,11 +39,68 @@ function getUtcDateInput(value: string): string | null {
     return date.toISOString().slice(0, 10);
 }
 
+// Accept only 6-digit hex colours before using them in generated CSS.
+function isValidHexColor(value: string | null | undefined): value is string {
+    return typeof value === 'string' && /^#[0-9A-Fa-f]{6}$/.test(value);
+}
+
+// Choose dark or white text depending on how light the project colour is.
+function getReadableTextColor(hex: string): string {
+    const red = parseInt(hex.slice(1, 3), 16);
+    const green = parseInt(hex.slice(3, 5), 16);
+    const blue = parseInt(hex.slice(5, 7), 16);
+    const luminance = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
+    return luminance > 0.55 ? '#17181d' : '#ffffff';
+}
+
+// Build a CSS-safe class name that identifies one task's bar and list row.
+function getTaskClassName(taskId: string): string {
+    return `timeline-task-${taskId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+}
+
+// Escape user-provided text before placing it inside a CSS string.
+function escapeCssString(value: string): string {
+    return value
+        .replace(/\\/g, '\\\\')
+        .replace(/"/g, '\\"')
+        .replace(/</g, '\\3c ')
+        .replace(/[\r\n]+/g, ' ');
+}
+
+// Number of days before a deadline when a task is highlighted as due soon.
+const DUE_SOON_DAYS = 7; 
+
+// Adjust to match how your app marks a finished task.
+function isTaskComplete(task: Task): boolean {
+    return task.status === 'done';
+}
+
+// Completed tasks never get a deadline warning.
+// due_date uses 23:59 UTC, so a task due today is not overdue until that time passes.
+function getDeadlineClassName(task: Task, now: number): string | undefined {
+    if (!task.due_date || isTaskComplete(task)) return undefined;
+
+    const dueDate = parseUtcDateTime(task.due_date);
+
+    if (!dueDate) return undefined;
+
+    const dueTime = dueDate.getTime();
+
+    if (dueTime < now) return 'timeline-task-overdue';
+
+    if (dueTime <= now + DUE_SOON_DAYS * 24 * 60 * 60 * 1000) {
+        return 'timeline-task-due-soon';
+    }
+
+    return undefined;
+}
+
 export default function TimelineView() {
     // Retrieve tasks, registered user profiles, dependencies, loading/error states from 
     // shared application state.
     const { tasks } = useTaskState();
     const { users } = usePeopleState();
+    const { projects } = useProjectState();
     const { isLoading, error } = useAppStatus();
     const { dependencies, isLoadingDependencies, dependencyError } = useDependencyState();
 
@@ -67,6 +126,16 @@ export default function TimelineView() {
     // Track the task selected for editing and whether its dialog is open.
     const [selectedTask, setSelectedTask] = useState<Task | null>(null);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+    // Current time used for overdue / due-soon checks.
+    // Stored in state because Date.now() is impure and can't be called during render.
+    const [now, setNow] = useState(() => Date.now());
+
+    // Refresh hourly so deadline outlines update without a page reload.
+    useEffect(() => {
+        const intervalId = window.setInterval(() => setNow(Date.now()), 60 * 60 * 1000);
+        return () => window.clearInterval(intervalId);
+    }, []);
 
     // Prevent multiple overlapping database updates for the same task.
     const savingTaskIds = useRef<Set<string>>(new Set());
@@ -118,10 +187,80 @@ export default function TimelineView() {
         [scheduleConflicts]
     );
 
+    // Create a lookup map to find user details quickly using their IDs.
+    const usersById = useMemo(
+        () => new Map(users.map((user) => [user.id, user])),
+        [users]
+    );
+
+    // Create a lookup map to find project details quickly using their IDs.
+    const projectsById = useMemo(
+        () => new Map(projects.map((project) => [project.id, project])),
+        [projects]
+    );
+        
     // Convert validated tasks into the Gantt chart format.
-    const ganttTasks: GanttTask[] = useMemo(
-        () => mapTasksToGanttTasks(visibleTasks, visibleDependencies, conflictTaskIds),
-        [visibleTasks, visibleDependencies, conflictTaskIds]
+    // The task name stays as the plain title so the tooltip shows the title only.
+    // Each task also receives its project colour and CSS classes for its own
+    // styling, plus the overdue or due-soon class when its deadline requires one.
+    const ganttTasks: GanttTask[] = useMemo(() => {
+        return mapTasksToGanttTasks(visibleTasks, visibleDependencies, conflictTaskIds).map(
+            (ganttTask) => {
+                const task = activeTasksById.get(ganttTask.id);
+
+                if (!task) return ganttTask;
+
+                const projectColor = task.project_id ? projectsById.get(task.project_id)?.color : null;
+
+                return {
+                    ...ganttTask,
+                    color: isValidHexColor(projectColor) ? projectColor : ganttTask.color,
+                    className: [
+                        ganttTask.className,
+                        getTaskClassName(task.id),
+                        getDeadlineClassName(task, now)
+                    ].filter(Boolean).join(' ')
+                };
+            }
+        );
+    }, [visibleTasks, visibleDependencies, conflictTaskIds, activeTasksById, projectsById, now]);
+
+    // Generate per-task CSS rules for the Gantt chart. These rules add the assignee
+    // name to the task list, colour the project bullet and keep bar text readable.
+    const timelineTaskStyles = useMemo(
+        () =>
+            visibleTasks
+                .map((task) => {
+                    const taskClass = getTaskClassName(task.id);
+                    const projectColor = task.project_id
+                        ? projectsById.get(task.project_id)?.color
+                        : null;
+                    const assigneeName = task.assignee_id
+                        ? usersById.get(task.assignee_id)?.name ?? 'Unassigned'
+                        : 'Unassigned';
+
+                    const rules = [
+                        // Task list only: " (Assignee name)" after the title.
+                        `.gantt-grid-row.${taskClass} .gantt-grid-cell:first-child::after { content: " (${escapeCssString(assigneeName)})"; }`
+                    ];
+
+                    if (isValidHexColor(projectColor)) {
+                        // Project-coloured bullet in the task list.
+                        rules.push(`.gantt-grid-row.${taskClass} { --dot: ${projectColor}; }`);
+
+                        // Readable label colour on the project-coloured bar.
+                        // Conflict bars keep their own white text.
+                        rules.push(
+                            `.gantt-task-bar.${taskClass}:not(.timeline-task-conflict), ` +
+                            `.gantt-task-bar.${taskClass}:not(.timeline-task-conflict) * ` +
+                            `{ color: ${getReadableTextColor(projectColor)} !important; }`
+                        );
+                    }
+
+                    return rules.join('\n');
+                })
+                .join('\n'),
+        [visibleTasks, projectsById, usersById]
     );
 
     // Identify overlapping schedules for each assignee.
@@ -324,8 +463,8 @@ export default function TimelineView() {
                 showToast('Unable to update the task schedule.', 'error');
                 setChartVersion((previous) => previous + 1);
             }
-        } catch (error) {
-            console.error('Unable to reschedule task:', error);
+        } catch (saveError) {
+            console.error('Unable to reschedule task:', saveError);
 
             showToast('An error occurred while updating the task schedule.', 'error');
             setChartVersion((previous) => previous + 1);
@@ -356,13 +495,13 @@ export default function TimelineView() {
     // Open the existing task dialog when a task bar or task-list row is clicked.
     function handleTaskClick(task: TaskTransformed) {
         // Find the original application task using the ID provided by the Gantt chart.
-        const selectedTask = activeTasksById.get(task.id);
+        const clickedTask = activeTasksById.get(task.id);
 
         // Do not open the dialog if the task no longer exists in the application state.
-        if (!selectedTask) return;
+        if (!clickedTask) return;
 
         // Store the selected task and open the existing task editor.
-        setSelectedTask(selectedTask);
+        setSelectedTask(clickedTask);
         setIsDialogOpen(true);
     }
 
@@ -411,12 +550,16 @@ export default function TimelineView() {
                 </div>
             </div>
             <div className="timeline-chart-container">
+                <style>{timelineTaskStyles}</style>
                 <ReactGanttChart
                     key={chartVersion}
                     ref={ganttRef}
+                    className="timeline-gantt"
                     tasks={ganttTasks}
                     showTaskList
                     height={500}
+                    rowHeight={43}
+                    barHeight={28}
                     defaultScale={scale}
                     // Keep the scale selector synchronized whenever the chart's scale changes.
                     onScaleChange={setScale}

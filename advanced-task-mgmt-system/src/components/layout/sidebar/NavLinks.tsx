@@ -1,4 +1,12 @@
 import { NavLink, useSearchParams } from 'react-router';
+import dashboardIcon from '../../../assets/images/dashboard.png';
+import todoIcon from '../../../assets/images/todo.png';
+import kanbanIcon from '../../../assets/images/kanban.png';
+import calendarIcon from '../../../assets/images/calendar.png';
+import timelineIcon from '../../../assets/images/timeline.png'
+import projectsIcon from '../../../assets/images/projects.png';
+import teamsIcon from '../../../assets/images/teams.png';
+import clockIcon from '../../../assets/images/clock.png';
 
 // Displays the application's navigation links.
 // Hides navigation labels and section headings when collapsed.
@@ -23,7 +31,7 @@ function NavLinks({ isCollapsed }: { isCollapsed: boolean }) {
                             title="Dashboard"
                             className={({ isActive }) => (isActive ? 'active' : '')}
                         >
-                            <span className="nav-icon">📊</span>
+                            <img src={dashboardIcon} alt="dashboard" className="nav-icon" />
                             {!isCollapsed && <span className="nav-label">Dashboard</span>}
                         </NavLink>
                     </li>
@@ -34,7 +42,7 @@ function NavLinks({ isCollapsed }: { isCollapsed: boolean }) {
                             title="My Tasks"
                             className={({ isActive }) => (isActive ? 'active' : '')}
                         >
-                            <span className="nav-icon">📝</span>
+                            <img src={todoIcon} alt="todo" className="nav-icon" />
                             {!isCollapsed && <span className="nav-label">List</span>}
                         </NavLink>
                     </li>
@@ -45,7 +53,7 @@ function NavLinks({ isCollapsed }: { isCollapsed: boolean }) {
                             title="Board"
                             className={({ isActive }) => (isActive ? 'active' : '')}
                         >
-                            <span className="nav-icon"> 🗂️</span>
+                            <img src={kanbanIcon} alt="board" className="nav-icon" />
                             {!isCollapsed && <span className="nav-label">Board</span>}
                         </NavLink>
                     </li>
@@ -56,7 +64,7 @@ function NavLinks({ isCollapsed }: { isCollapsed: boolean }) {
                             title="Calendar"
                             className={({ isActive }) => (isActive ? 'active' : '')}
                         >
-                            <span className="nav-icon">📆</span>
+                            <img src={calendarIcon} alt="calendar" className="nav-icon" />
                             {!isCollapsed && <span className="nav-label">Calendar</span>}
                         </NavLink>
                     </li>
@@ -67,7 +75,7 @@ function NavLinks({ isCollapsed }: { isCollapsed: boolean }) {
                             title="Timeline"
                             className={({ isActive }) => (isActive ? 'active' : '')}
                         >
-                            <span className="nav-icon">🗓️</span>
+                            <img src={timelineIcon} alt="timeline" className="nav-icon" />
                             {!isCollapsed && <span className="nav-label">Timeline</span>}
                         </NavLink>
                     </li>
@@ -86,7 +94,7 @@ function NavLinks({ isCollapsed }: { isCollapsed: boolean }) {
                             title="Projects"
                             className={({ isActive }) => (isActive ? 'active' : '')}
                         >
-                            <span className="nav-icon">🧩</span>
+                            <img src={projectsIcon} alt="project" className="nav-icon" />
                             {!isCollapsed && <span className="nav-label">Projects</span>}
                         </NavLink>
                     </li>
@@ -98,7 +106,7 @@ function NavLinks({ isCollapsed }: { isCollapsed: boolean }) {
                             title="Team"
                             className={({ isActive }) => (isActive ? 'active' : '')}
                         >
-                            <span className="nav-icon">👨‍👩‍👧‍👦</span>
+                            <img src={teamsIcon} alt="teams" className="nav-icon" />
                             {!isCollapsed && <span className="nav-label">Team</span>}
                         </NavLink>
                     </li>
@@ -117,7 +125,7 @@ function NavLinks({ isCollapsed }: { isCollapsed: boolean }) {
                             title="Audit History"
                             className={({ isActive }) => (isActive ? 'active' : '')}
                         >
-                            <span className="nav-icon">🕒</span>
+                            <img src={clockIcon} alt="audit-history-clock-time" className="nav-icon" />
                             {!isCollapsed && <span className="nav-label">Audit History</span>}
                         </NavLink>
                     </li>

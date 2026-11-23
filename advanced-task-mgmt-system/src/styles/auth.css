@@ -73,6 +73,14 @@
     font-weight: 700;
 }
 
+/* Logo image */
+.auth-brand-logo {
+    width: 2.375rem;
+    height: 2.375rem;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
 .auth-brand-icon {
     display: flex;
     flex: 0 0 2.375rem;

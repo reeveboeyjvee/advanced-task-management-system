@@ -1,9 +1,10 @@
-function AuthBrand() {
+import appicon from '../../assets/images/appicon.png';
+
+export default function AuthBrand() {
     return (
         <div className="auth-brand">
-            <span aria-hidden="true">📋 TaskHub</span>
+            <img src={appicon} alt="TaskHub Logo" className="auth-brand-logo" />
+            <span aria-hidden="true">TaskHub</span>
         </div>
-    );
+    )
 }
-
-export default AuthBrand;
