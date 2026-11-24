@@ -1,5 +1,5 @@
 import { ThemeProvider } from './state/ThemeContext';
-import { Routes, Route, Navigate } from 'react-router';
+import { Routes, Route, Navigate, Link } from 'react-router';
 import './styles/App.css';
 import AppLayout from './components/layout/AppLayout';
 import { AuthProvider } from './state/AuthContext';
@@ -30,7 +30,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     const { user, isLoading } = useAuth();
 
     // Wait until Supabase finishes checking the existing session.
-    if (isLoading) return <p>Loading...</p>;
+    if (isLoading) return <p role="status">Loading...</p>;
 
     // Redirect unauthenticated users to the Login page.
     if (!user) return <Navigate to="/login" replace />;
@@ -39,11 +39,18 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     return <div>{children}</div>;
 }
 
-// Temporary Dashboard page component.
+// Not Found page component.
 function NotFound() {
-    return <h1>404 - Page Not Found</h1>;
+    return (
+        <>
+            <h1>Page not found</h1>
+            <p>
+                The page you are looking for does not exist.{' '}
+                <Link to="/">Go to Dashboard</Link>
+            </p>
+        </>
+    );
 }
-
 // Keep the main application pages inside the existing layout.
 function MainApp() {
     return (
@@ -58,9 +65,9 @@ function MainApp() {
                     <Route path="/timeline" element={<TimelinePage />} />
                     <Route path="/projects" element={<ProjectPage />} />
                     <Route path="/team" element={<TeamsPage />} />
-                    <Route path="/history" element={<AuditHistoryPage />} />
-                    <Route path="*" element={<NotFound />} />
+                    <Route path="/history" element={<AuditHistoryPage />} />\
                     <Route path="/settings" element={<SettingsPage />} />
+                    <Route path="*" element={<NotFound />} />
                 </Routes>
                 <CommandPalette />
             </AppLayout>

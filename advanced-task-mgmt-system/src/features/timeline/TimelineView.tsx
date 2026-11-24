@@ -125,6 +125,9 @@ export default function TimelineView() {
     // without directly modifying the chart's internal state.
     const ganttRef = useRef<GanttHandle>(null);
 
+    // Reference to the chart wrapper, used to detect tooltips cut off at the bottom.
+    const chartContainerRef = useRef<HTMLDivElement>(null);
+
     // Store the currently selected timeline scale.
     // The initial scale is monthly to provide a useful overview of task schedules.
     const [scale, setScale] = useState<GanttScaleKey>('month');
@@ -145,6 +148,63 @@ export default function TimelineView() {
     useEffect(() => {
         const intervalId = window.setInterval(() => setNow(Date.now()), 60 * 60 * 1000);
         return () => window.clearInterval(intervalId);
+    }, []);
+
+    // Flip a bar tooltip above its bar when it would be clipped at the bottom.
+    // Tooltips with enough room below keep the library's default position.
+    useEffect(() => {
+        const container = chartContainerRef.current;
+        if (!container) return;
+
+        const GAP = 8;
+        let hoveredBar: HTMLElement | null = null;
+
+        function adjustTooltip() {
+            const tooltip = container!.querySelector<HTMLElement>('.gantt-bar-tooltip');
+            if (!tooltip) return;
+
+            // Reset first so the measurement uses the library's natural position.
+            tooltip.style.translate = '';
+            tooltip.classList.remove('timeline-tooltip-above');
+
+            const tooltipRect = tooltip.getBoundingClientRect();
+            const limit = Math.min(container!.getBoundingClientRect().bottom, window.innerHeight);
+
+            if (tooltipRect.bottom > limit) {
+                const barRect = hoveredBar?.getBoundingClientRect();
+                // Place the tooltip's bottom edge just above the hovered bar.
+                const targetTop = barRect
+                    ? barRect.top - GAP - tooltipRect.height
+                    : tooltipRect.top - tooltipRect.height - 40;
+
+                tooltip.style.translate = `0 ${targetTop - tooltipRect.top}px`;
+                tooltip.classList.add('timeline-tooltip-above');
+            }
+        }
+
+        function handleMouseOver(event: MouseEvent) {
+            const bar = (event.target as HTMLElement).closest<HTMLElement>('.gantt-task-bar');
+            if (bar) hoveredBar = bar;
+        }
+
+        const observer = new MutationObserver(() => {
+            adjustTooltip();
+            // Discard mutations caused by our own style/class changes to avoid a loop.
+            observer.takeRecords();
+        });
+
+        observer.observe(container, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['style', 'class'],
+        });
+        container.addEventListener('mouseover', handleMouseOver);
+
+        return () => {
+            observer.disconnect();
+            container.removeEventListener('mouseover', handleMouseOver);
+        };
     }, []);
 
     // Prevent multiple overlapping database updates for the same task.
@@ -560,7 +620,7 @@ export default function TimelineView() {
                     </label>
                 </div>
             </div>
-            <div className="timeline-chart-container">
+            <div className="timeline-chart-container" ref={chartContainerRef}>
                 <style>{timelineTaskStyles}</style>
                 <ReactGanttChart
                     key={chartVersion}

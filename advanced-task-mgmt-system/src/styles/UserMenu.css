@@ -1,3 +1,4 @@
+
 /* Anchor for the absolutely positioned dropdown */
 .user-menu {
     position: relative;
@@ -25,14 +26,10 @@
         box-shadow 0.2s ease;
 }
 
-.user-menu .profile-button:hover,
-.user-menu .profile-button[aria-expanded='true'] {
+/* Hover only: the button is not highlighted while the menu is open */
+.user-menu .profile-button:hover {
     border-color: var(--accent);
     background-color: var(--hover-bg);
-}
-
-.user-menu .profile-button[aria-expanded='true'] {
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
 .user-menu .profile-button:focus-visible {
@@ -106,18 +103,15 @@
         transform 0.12s ease;
 }
 
-.user-menu .dropdown-item:hover {
+/* Only the menu items get the highlight (hover or keyboard focus) */
+.user-menu .dropdown-item:hover,
+.user-menu .dropdown-item:focus-visible {
     background-color: var(--hover-bg);
     color: var(--sidebar-active-text);
 }
 
 .user-menu .dropdown-item:active {
     transform: scale(0.98);
-}
-
-.user-menu .dropdown-item:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: -2px;
 }
 
 /* Small screens: keep the panel inside the viewport */

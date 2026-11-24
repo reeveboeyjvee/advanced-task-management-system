@@ -81,6 +81,40 @@
     box-shadow: 0 0 0 2px var(--status-overdue) !important;
 }
 
+/* Tooltip: use the app theme tokens instead of the library's inverted colours.
+   Light mode = light background + dark text, dark mode = dark background + light text. */
+.gantt-container.timeline-gantt .gantt-bar-tooltip {
+    background-color: var(--surface-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+/* Arrow on top of the tooltip matches the tooltip background */
+.gantt-container.timeline-gantt .gantt-bar-tooltip::after {
+    border-bottom-color: var(--surface-bg);
+}
+
+/* Task name (first line) */
+.gantt-container.timeline-gantt .gantt-bar-tooltip .gantt-tooltip-name {
+    color: var(--text-primary) !important;
+}
+
+/* Dates and duration (next lines) */
+.gantt-container.timeline-gantt .gantt-bar-tooltip .gantt-tooltip-meta {
+    color: var(--text-secondary) !important;
+    opacity: 1;
+}
+
+/* Tooltip flipped above the bar: move the arrow from the top edge to the bottom edge. */
+.gantt-container.timeline-gantt .gantt-bar-tooltip.timeline-tooltip-above::after {
+    top: auto;
+    bottom: -12px;
+    border-bottom-color: transparent;
+    border-top-color: var(--surface-bg);
+    transform: none;
+}
+
 /* Status dot in the task list (first cell of each row) */
 .gantt-container.timeline-gantt .gantt-grid-row .gantt-grid-cell:first-child::before {
     content: '';

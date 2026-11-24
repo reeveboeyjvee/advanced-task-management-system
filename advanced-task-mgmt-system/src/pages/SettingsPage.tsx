@@ -25,7 +25,7 @@ function isValidEmail(value: string): boolean {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
-// Choose a text colour that is readable against the avatar background.
+// Choose a text colour that remains readable against the avatar background.
 function getAvatarTextColor(hex: string): string {
     // Extract the red, green and blue values from the hexadecimal colour.
     const red = parseInt(hex.slice(1, 3), 16);
@@ -53,7 +53,7 @@ function getInitials(name: string): string {
     );
 }
 
-// Define the available pages users can open when starting the application.
+// Define the available pages users can select as their application startup page.
 const startupViewOptions = [
     { value: 'dashboard', label: 'Dashboard' },
     { value: 'list', label: 'List' },
@@ -76,6 +76,7 @@ function isValidAvatarFile(file: File): boolean {
     return ALLOWED_AVATAR_TYPES.includes(file.type) && file.size <= MAX_AVATAR_SIZE;
 }
 
+// Load an image from its URL before using it for cropping.
 function createImage(url: string): Promise<HTMLImageElement> {
     return new Promise((resolve, reject) => {
         const image = new Image();
@@ -87,7 +88,8 @@ function createImage(url: string): Promise<HTMLImageElement> {
     });
 }
 
-// Create a JPEG file containing only the selected crop area.
+// Create a new image file using only the area selected by the user in the cropper.
+// The canvas allows the selected crop area to be exported as a separate image.
 async function getCroppedImage(imageSrc: string, pixelCrop: Area): Promise<File> {
     const image = await createImage(imageSrc);
     const canvas = document.createElement('canvas');
@@ -97,12 +99,13 @@ async function getCroppedImage(imageSrc: string, pixelCrop: Area): Promise<File>
         throw new Error('Unable to process the selected image.');
     }
 
-    // Use a consistent square size for uploaded profile pictures.
+    // Use a fixed square output size so uploaded profile pictures have consistent dimensions.
     const outputSize = 512;
     canvas.width = outputSize;
     canvas.height = outputSize;
 
-    // Draw the selected image area onto the square canvas.
+    // Draw only the selected portion of the original image onto the canvas.
+    // This ensures that the final picture contains the crop area chosen by the user.
     context.drawImage(
         image,
         pixelCrop.x,
@@ -115,7 +118,7 @@ async function getCroppedImage(imageSrc: string, pixelCrop: Area): Promise<File>
         outputSize,
     );
 
-    // Convert the canvas into a JPEG file for Supabase Storage.
+    // Convert the canvas image into a JPEG file that can be uploaded to Supabase Storage.
     const blob = await new Promise<Blob>((resolve, reject) => {
         canvas.toBlob(
             (result) => {
@@ -169,6 +172,9 @@ export default function SettingsPage() {
     // Keep a reference to the temporary preview URL so it can be released when no longer needed.
     const avatarPreviewUrlRef = useRef<string | null>(null);
 
+    // Keep a reference to the hidden file input so the visible button can open the file picker.
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
     // Store the selected image while the user adjusts its crop.
     const [cropImageUrl, setCropImageUrl] = useState<string | null>(null);
     const [crop, setCrop] = useState({ x: 0, y: 0 });
@@ -178,9 +184,18 @@ export default function SettingsPage() {
     const [isProcessingCrop, setIsProcessingCrop] = useState(false);
     const [isPreparingCrop, setIsPreparingCrop] = useState(false);
 
+    // Keep a reference to the current crop image URL so it can be released when no longer needed.
     const cropImageUrlRef = useRef<string | null>(null);
 
-    // Release the temporary preview URL when SettingsPage unmounts.
+    // Keep references to the cropper dialog and the button that opened it.
+    // These references allow keyboard focus to move into the dialog and return
+    // to the original button when the dialog closes.
+    const cropDialogRef = useRef<HTMLDivElement>(null);
+    const cropTriggerRef = useRef<HTMLButtonElement | null>(null);
+    const wasCropOpenRef = useRef(false);
+
+    // Release temporary image URLs when SettingsPage unmounts.
+    // Object URLs are created for local image previews and should be revoked when no longer needed.
     useEffect(() => {
         return () => {
             if (cropImageUrlRef.current) {
@@ -214,9 +229,19 @@ export default function SettingsPage() {
     const [confirmPassword, setConfirmPassword] = useState('');
     const [isChangingPassword, setIsChangingPassword] = useState(false);
 
+    // Keep references to the password dialog and the button that opens it.
+    // This allows focus to be managed when the dialog opens and closes.
+    const passwordDialogRef = useRef<HTMLElement>(null);
+    const passwordDialogTriggerRef = useRef<HTMLButtonElement>(null);
+
     // Track whether the account deletion dialog is open and whether deletion is in progress.
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
     const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+
+    // Keep references to the delete dialog and the button that opens it.
+    // These references help restore keyboard focus after the dialog is closed.
+    const deleteDialogRef = useRef<HTMLElement>(null);
+    const deleteDialogTriggerRef = useRef<HTMLButtonElement>(null);
 
     // Store the user's preferred startup page and its saving status.
     const [startupView, setStartupView] = useState('dashboard');
@@ -226,6 +251,7 @@ export default function SettingsPage() {
     );
 
     // Load the current user's profile information into the editable form fields.
+    // This allows the saved name and email address to appear when the page is opened.
     useEffect(() => {
         if (profile) {
             // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -235,6 +261,7 @@ export default function SettingsPage() {
     }, [profile]);
 
     // Load the user's preferred startup page from Auth metadata.
+    // Use Dashboard as the default if the saved value is not one of the available pages.
     useEffect(() => {
         if (user) {
             const savedView = user.user_metadata?.startup_view;
@@ -342,13 +369,71 @@ export default function SettingsPage() {
     }
 
     // Close the password dialog and clear its fields when no password update is running.
-    function closePasswordDialog() {
+    const closePasswordDialog = useCallback(() => {
         if (isChangingPassword) return;
         setIsPasswordDialogOpen(false);
         setCurrentPassword('');
         setNewPassword('');
         setConfirmPassword('');
-    }
+    }, [isChangingPassword]);
+
+    // Move keyboard focus into the password dialog when it opens.
+    // When the dialog closes, return focus to the button that opened it.
+    useEffect(() => {
+        if (isPasswordDialogOpen) {
+            document.getElementById('current-password')?.focus();
+        } else {
+            passwordDialogTriggerRef.current?.focus();
+        }
+    }, [isPasswordDialogOpen]);
+
+    // Keep keyboard navigation inside the password dialog and support Escape to close it.
+    // This prevents keyboard users from moving to page elements behind the open dialog.
+    useEffect(() => {
+        if (!isPasswordDialogOpen) return;
+
+        function handleDialogKeyDown(event: KeyboardEvent) {
+            const dialog = passwordDialogRef.current;
+
+            if (!dialog) return;
+
+            // Allow users to close the dialog with Escape unless a password update is in progress.
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closePasswordDialog();
+                return;
+            }
+
+            if (event.key !== 'Tab') return;
+
+            // Find the enabled interactive elements inside the dialog.
+            // Their positions determine where keyboard focus should move.
+            const focusableElements = dialog.querySelectorAll<HTMLElement>(
+                'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [href], [tabindex]:not([tabindex="-1"])',
+            );
+
+            if (focusableElements.length === 0) return;
+
+            const firstElement = focusableElements[0];
+            const lastElement = focusableElements[focusableElements.length - 1];
+
+            // If Shift + Tab is pressed on the first element, move focus to the last element.
+            if (event.shiftKey && document.activeElement === firstElement) {
+                event.preventDefault();
+                lastElement.focus();
+            // If Tab is pressed on the last element, move focus back to the first element.
+            } else if (!event.shiftKey && document.activeElement === lastElement) {
+                event.preventDefault();
+                firstElement.focus();
+            }
+        }
+
+        document.addEventListener('keydown', handleDialogKeyDown);
+
+        return () => {
+            document.removeEventListener('keydown', handleDialogKeyDown);
+        };
+    }, [isPasswordDialogOpen, isChangingPassword, closePasswordDialog]);
 
     // Validate the password fields and submit the password change request.
     async function handleChangePassword() {
@@ -402,10 +487,69 @@ export default function SettingsPage() {
     }
 
     // Close the account deletion dialog unless an account deletion is in progress.
-    function closeDeleteDialog() {
+    const closeDeleteDialog = useCallback(() => {
         if (isDeletingAccount) return;
         setIsDeleteDialogOpen(false);
-    }
+    }, [isDeletingAccount]);
+
+    // Move keyboard focus into the delete dialog when it opens.
+    // When the dialog closes, return focus to the button that opened it.
+    useEffect(() => {
+        if (isDeleteDialogOpen) {
+            deleteDialogRef.current
+                ?.querySelector<HTMLButtonElement>('.password-cancel-btn')
+                ?.focus();
+        } else {
+            deleteDialogTriggerRef.current?.focus();
+        }
+    }, [isDeleteDialogOpen]);
+
+    // Keep keyboard navigation inside the delete dialog and support Escape to close it.
+    // This prevents keyboard users from moving to page elements behind the open dialog.
+    useEffect(() => {
+        if (!isDeleteDialogOpen) return;
+
+        function handleDialogKeyDown(event: KeyboardEvent) {
+            const dialog = deleteDialogRef.current;
+
+            if (!dialog) return;
+
+            // Allow users to close the dialog with Escape unless deletion is in progress.
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeDeleteDialog();
+                return;
+            }
+
+            if (event.key !== 'Tab') return;
+
+            // Find the enabled interactive elements inside the dialog.
+            const focusableElements = dialog.querySelectorAll<HTMLElement>(
+                'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [href], [tabindex]:not([tabindex="-1"])',
+            );
+
+            if (focusableElements.length === 0) return;
+
+            const firstElement = focusableElements[0];
+            const lastElement = focusableElements[focusableElements.length - 1];
+
+            // Wrap keyboard focus from the first element to the last when Shift + Tab is pressed.
+            if (event.shiftKey && document.activeElement === firstElement) {
+                event.preventDefault();
+                lastElement.focus();
+            // Wrap keyboard focus from the last element to the first when Tab is pressed.
+            } else if (!event.shiftKey && document.activeElement === lastElement) {
+                event.preventDefault();
+                firstElement.focus();
+            }
+        }
+
+        document.addEventListener('keydown', handleDialogKeyDown);
+
+        return () => {
+            document.removeEventListener('keydown', handleDialogKeyDown);
+        };
+    }, [isDeleteDialogOpen, isDeletingAccount, closeDeleteDialog]);
 
     // Permanently delete the authenticated user's account.
     async function handleDeleteAccount() {
@@ -464,6 +608,7 @@ export default function SettingsPage() {
         }
 
         // Create a temporary URL so the cropper can display the selected image.
+        // The image can be previewed and adjusted before being uploaded.
         const imageUrl = URL.createObjectURL(file);
 
         cropImageUrlRef.current = imageUrl;
@@ -578,6 +723,7 @@ export default function SettingsPage() {
         setCroppedAreaPixels(croppedAreaPixels);
     }, []);
 
+    // Convert the selected crop area into an upload-ready image file and prepare its preview.
     async function handleCropConfirmation() {
         if (!cropImageUrl || !croppedAreaPixels || isProcessingCrop) return;
 
@@ -599,9 +745,9 @@ export default function SettingsPage() {
             setAvatarFile(croppedFile);
 
             // Close the cropper and release the original selected image URL.
-            setIsCropOpen(false);
             URL.revokeObjectURL(cropImageUrl);
             cropImageUrlRef.current = null;
+            setIsCropOpen(false);
             setCropImageUrl(null);
             setCrop({ x: 0, y: 0 });
             setZoom(1);
@@ -616,7 +762,8 @@ export default function SettingsPage() {
         }
     }
 
-    function handleCropCancellation() {
+    // Cancel cropping, release the temporary image URL, and reset the crop settings.
+    const handleCropCancellation = useCallback(() => {
         // Release the temporary image URL when the user cancels cropping.
         if (cropImageUrlRef.current) {
             URL.revokeObjectURL(cropImageUrlRef.current);
@@ -630,7 +777,73 @@ export default function SettingsPage() {
         setCrop({ x: 0, y: 0 });
         setZoom(1);
         setCroppedAreaPixels(null);
-    }
+    }, []);
+
+    // Move focus into the cropper when it opens and restore it to its trigger when it closes.
+    // This helps keyboard users continue from the button they used to open the cropper.
+    useEffect(() => {
+        if (isCropOpen) {
+            cropDialogRef.current
+                ?.querySelector<HTMLButtonElement>('.avatar-crop-cancel')
+                ?.focus();
+
+            wasCropOpenRef.current = true;
+        } else if (wasCropOpenRef.current) {
+            cropTriggerRef.current?.focus();
+            wasCropOpenRef.current = false;
+        }
+    }, [isCropOpen]);
+
+    // Keep keyboard navigation inside the cropper and support Escape to close it.
+    // This prevents focus from moving to elements behind the open cropper dialog.
+    useEffect(() => {
+        if (!isCropOpen) return;
+
+        function handleCropDialogKeyDown(event: KeyboardEvent) {
+            const dialog = cropDialogRef.current;
+
+            if (!dialog) return;
+
+            // Allow users to close the cropper with Escape unless image processing is in progress.
+            if (event.key === 'Escape') {
+                event.preventDefault();
+
+                if (!isProcessingCrop) {
+                    handleCropCancellation();
+                }
+
+                return;
+            }
+
+            if (event.key !== 'Tab') return;
+
+            // Find the enabled interactive elements inside the cropper dialog.
+            const focusableElements = dialog.querySelectorAll<HTMLElement>(
+                'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [href], [tabindex]:not([tabindex="-1"])',
+            );
+
+            if (focusableElements.length === 0) return;
+
+            const firstElement = focusableElements[0];
+            const lastElement = focusableElements[focusableElements.length - 1];
+
+            // Move focus to the last element when Shift + Tab is pressed on the first element.
+            if (event.shiftKey && document.activeElement === firstElement) {
+                event.preventDefault();
+                lastElement.focus();
+            // Move focus to the first element when Tab is pressed on the last element.
+            } else if (!event.shiftKey && document.activeElement === lastElement) {
+                event.preventDefault();
+                firstElement.focus();
+            }
+        }
+
+        document.addEventListener('keydown', handleCropDialogKeyDown);
+
+        return () => {
+            document.removeEventListener('keydown', handleCropDialogKeyDown);
+        };
+    }, [isCropOpen, isProcessingCrop, handleCropCancellation]);
 
     // Check whether a saved profile picture or a newly selected preview is available.
     const hasProfilePicture = Boolean(avatarPreviewUrl || avatarUrl);
@@ -677,31 +890,37 @@ export default function SettingsPage() {
                                 <span>Profile picture</span>
                                 <p>JPEG, PNG or WebP. Maximum size: 2 MB.</p>
                                 <div className="profile-avatar-actions">
-                                    <label
-                                        htmlFor="profile-picture-upload"
-                                        className="avatar-upload-btn"
-                                    >
-                                        Choose Picture
-                                    </label>
                                     <input
+                                        ref={fileInputRef}
                                         id="profile-picture-upload"
+                                        className="visually-hidden"
                                         type="file"
                                         accept="image/jpeg,image/png,image/webp"
                                         disabled={isUploadingAvatar || isRemovingAvatar}
                                         onChange={(e) => {
-                                            // Pass the first selected file to the avatar validation function.
                                             handleAvatarSelection(e.target.files?.[0]);
-
-                                            // Reset the input so the same file can be selected again if needed.
                                             e.currentTarget.value = '';
                                         }}
-                                        hidden
                                     />
+                                    <button
+                                        type="button"
+                                        className="avatar-upload-btn"
+                                        onClick={(e) => {
+                                            cropTriggerRef.current = e.currentTarget;
+                                            fileInputRef.current?.click();
+                                        }}
+                                        disabled={isUploadingAvatar || isRemovingAvatar}
+                                    >
+                                        Choose Picture
+                                    </button>
                                     {(avatarUrl || avatarFile) && (
                                         <button
                                             type="button"
                                             className="avatar-upload-btn"
-                                            onClick={handleEditAvatarCrop}
+                                            onClick={(e) => {
+                                                cropTriggerRef.current = e.currentTarget;
+                                                handleEditAvatarCrop();
+                                            }}
                                             disabled={
                                                 isUploadingAvatar ||
                                                 isRemovingAvatar ||
@@ -804,14 +1023,13 @@ export default function SettingsPage() {
                                     ? 'Remove your profile picture to customize your avatar colour.'
                                     : 'Choose a colour or enter a HEX value, such as #808080.'}
                             </span>
-                            {avatarColorSaveStatus === 'saving' && (
-                                <span className="field-help">Saving avatar colour...</span>
-                            )}
-                            {avatarColorSaveStatus === 'saved' && (
-                                <span className="field-help">
-                                    Avatar colour saved successfully.
-                                </span>
-                            )}
+                            <span className="field-help" role="status" aria-live="polite">
+                                {avatarColorSaveStatus === 'saving'
+                                    ? 'Saving avatar colour...'
+                                    : avatarColorSaveStatus === 'saved'
+                                        ? 'Avatar colour saved successfully.'
+                                        : ''}
+                            </span>
                             {avatarColorSaveStatus === 'error' && (
                                 <span className="field-help" role="alert">
                                     Unable to save avatar colour. Please try again.
@@ -830,14 +1048,13 @@ export default function SettingsPage() {
                                 <option value="light">Light</option>
                                 <option value="dark">Dark</option>
                             </select>
-                            {themeSaveStatus === 'saving' && (
-                                <span className="field-help">Saving theme preference...</span>
-                            )}
-                            {themeSaveStatus === 'saved' && (
-                                <span className="field-help">
-                                    Theme preference saved successfully.
-                                </span>
-                            )}
+                            <span className="field-help" role="status" aria-live="polite">
+                                {themeSaveStatus === 'saving'
+                                    ? 'Saving theme preference...'
+                                    : themeSaveStatus === 'saved'
+                                    ? 'Theme preference saved successfully.'
+                                    : ''}
+                            </span>
                             {themeSaveStatus === 'error' && (
                                 <span className="field-help" role="alert">
                                     Unable to save theme preference. Please try again.
@@ -857,6 +1074,7 @@ export default function SettingsPage() {
                             {isSavingProfile ? 'Saving...' : 'Save Profile'}
                         </button>
                         <button
+                            ref={passwordDialogTriggerRef}
                             type="button"
                             className="change-password-btn"
                             onClick={() => setIsPasswordDialogOpen(true)}
@@ -864,6 +1082,7 @@ export default function SettingsPage() {
                             Change Password
                         </button>
                         <button
+                            ref={deleteDialogTriggerRef}
                             type="button"
                             className="delete-account-btn"
                             onClick={() => setIsDeleteDialogOpen(true)}
@@ -909,16 +1128,13 @@ export default function SettingsPage() {
                                         Reset to Default
                                     </button>
                                 </div>
-                                {isSavingStartupView && (
-                                    <span className="field-help">
-                                        Saving startup page preference...
-                                    </span>
-                                )}
-                                {startupViewSaveStatus === 'saved' && (
-                                    <span className="field-help">
-                                        Startup page preference saved successfully.
-                                    </span>
-                                )}
+                                <span className="field-help" role="status" aria-live="polite">
+                                    {isSavingStartupView
+                                        ? 'Saving startup page preference...'
+                                        : startupViewSaveStatus === 'saved'
+                                            ? 'Startup page preference saved successfully.'
+                                            : ''}
+                                </span>
                                 {startupViewSaveStatus === 'error' && (
                                     <span className="field-help" role="alert">
                                         Unable to save startup page preference. Please try again.
@@ -929,6 +1145,8 @@ export default function SettingsPage() {
                     </div>
                 </section>
             </div>
+
+            {/* Change Password Dialog */}
             {isPasswordDialogOpen && (
                 <div
                     className="password-dialog-overlay"
@@ -939,6 +1157,7 @@ export default function SettingsPage() {
                     }}
                 >
                     <section
+                        ref={passwordDialogRef}
                         className="password-dialog"
                         role="dialog"
                         aria-modal="true"
@@ -1011,6 +1230,8 @@ export default function SettingsPage() {
                     </section>
                 </div>
             )}
+
+            {/* Account Deletion Dialog */}
             {isDeleteDialogOpen && (
                 <div
                     className="password-dialog-overlay"
@@ -1021,6 +1242,7 @@ export default function SettingsPage() {
                     }}
                 >
                     <section
+                        ref={deleteDialogRef}
                         className="password-dialog delete-account-dialog"
                         role="alertdialog"
                         aria-modal="true"
@@ -1055,11 +1277,22 @@ export default function SettingsPage() {
                     </section>
                 </div>
             )}
+
+            {/* Profile Picture Cropper Dialog */}
             {isCropOpen && cropImageUrl && (
                 <div className="avatar-crop-overlay">
-                    <div className="avatar-crop-dialog">
-                        <h2>Adjust Profile Picture</h2>
-                        <p>Drag the image to reposition it and adjust the zoom.</p>
+                    <div
+                        ref={cropDialogRef}
+                        className="avatar-crop-dialog"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="avatar-crop-title"
+                        aria-describedby="avatar-crop-description"
+                    >
+                        <h2 id="avatar-crop-title">Adjust Profile Picture</h2>
+                        <p id="avatar-crop-description">
+                            Drag the image to reposition it and adjust the zoom.
+                        </p>
                         <div className="avatar-crop-container">
                             <Cropper
                                 image={cropImageUrl}

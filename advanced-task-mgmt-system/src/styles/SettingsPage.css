@@ -641,6 +641,25 @@
 /* --------------------------------------------------------------------------
    Accessibility
    -------------------------------------------------------------------------- */
+   /* Keep the file input accessible to keyboard users while hiding its visual appearance. */
+.settings-page .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Show a visible focus indicator on the upload label when its input receives keyboard focus. */
+.settings-page .avatar-upload-btn:focus-visible {
+    outline: 2px solid var(--st-accent);
+    outline-offset: 3px;
+}
+
 .settings-page input:focus-visible,
 .settings-page select:focus-visible,
 .settings-page button:focus-visible {
