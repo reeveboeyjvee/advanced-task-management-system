@@ -282,7 +282,8 @@
 }
 
 .team-card-overdue {
-    color: #dc2626;
+    color: var(--status-overdue);
+    font-weight: 600;
 }
 
 /* Keep the team management actions at the bottom. */
@@ -308,13 +309,14 @@
 
 /* Delete: red text and red border. */
 .team-card-actions .team-card-delete {
-    color: #dc2626;
-    border-color: #dc2626;
+    color: var(--danger);
+    border-color: var(--danger);
 }
 
 .team-card-actions .team-card-delete:hover:not(:disabled) {
-    color: #b91c1c;
-    border-color: #b91c1c;
+    color: var(--danger-hover);
+    background: var(--danger-bg);
+    border-color: var(--danger-hover);
 }
 
 /* ========================================
@@ -414,7 +416,7 @@
 
 /* Red highted to display number of overdue tasks. */
 .people-card-overdue {
-    color: #dc2626;
+    color: var(--status-overdue);
     font-weight: 600;
 }
 
@@ -841,7 +843,8 @@
 
 .team-member-card > button {
     flex-shrink: 0;
-    color: #dc2626;
+    color: var(--danger);
+    border-color: var(--danger);
 }
 
 /* ========================================
@@ -854,7 +857,7 @@
     padding: 22px;
     background: var(--surface-bg);
     border: 1px solid var(--border-color);
-    border-left: 4px solid #dc2626;
+    border-left: 4px solid var(--danger);
     border-radius: 10px;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.07);
 }
@@ -875,13 +878,14 @@
 }
 
 .team-delete-confirmation button:last-child {
-    background: #dc2626;
+    background: var(--danger);
     color: #ffffff;
-    border-color: #dc2626;
+    border-color: var(--danger);
 }
 
-.team-delete-confirmation button:last-child:hover {
-    background: #b91c1c;
+.team-delete-confirmation button:last-child:hover:not(:disabled) {
+    background: var(--danger-hover);
+    border-color: var(--danger-hover);
 }
 
 /* ========================================
@@ -1402,16 +1406,16 @@
 
 /* Red text and border for the destructive action. */
 .team-delete-confirm {
-    background: var(--surface) !important;
-    color: #dc2626 !important;
-    border: 1px solid #dc2626 !important;
+    background: var(--surface-bg) !important;
+    color: var(--danger) !important;
+    border: 1px solid var(--danger) !important;
     font-weight: 600 !important;
 }
 
 .team-delete-confirm:hover:not(:disabled) {
-    background: var(--surface-hover) !important;
-    color: #b91c1c !important;
-    border-color: #b91c1c !important;
+    background: var(--danger-bg) !important;
+    color: var(--danger-hover) !important;
+    border-color: var(--danger-hover) !important;
 }
 
 /* Responsive layout for smaller screens. */

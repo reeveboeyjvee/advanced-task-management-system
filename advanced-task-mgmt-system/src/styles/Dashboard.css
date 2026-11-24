@@ -13,19 +13,6 @@
     --dash-pad: clamp(12px, 1.5vw, 20px);
 }
 
-/* Deadline date colours. Light theme uses darker shades so the text stays
-   readable on a white card; dark theme uses lighter shades for a dark card.
-   Change a colour here and every deadline date follows. */
-.dashboard-page {
-    --date-overdue: #dc2626;
-    --date-upcoming: #b45309;
-}
-
-[data-theme='dark'] .dashboard-page {
-    --date-overdue: #f87171;
-    --date-upcoming: #fbbf24;
-}
-
 /* ---------- Dashboard page layout ---------- */
 .dashboard-page {
     display: flex;
@@ -33,8 +20,6 @@
     gap: clamp(16px, 2vw, 24px);
     min-width: 0;
 }
-
-/* .dashboard-page-title is styled by the shared .page-area h1 rule. */
 
 /* ---------- Dashboard heading ---------- */
 .dashboard-heading {
@@ -144,29 +129,30 @@
 .dashboard-chart-options button {
     min-width: 64px;
     padding: 7px 14px;
-    color: var(--text-secondary);
-    background: var(--card-bg);
+    color: var(--text-primary);
+    background-color: var(--surface-bg);
     border: 1px solid var(--border-color);
     border-radius: 6px;
     font-size: 14px;
     font-weight: 500;
     cursor: pointer;
-    transition: background-color 0.2s ease, color 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .dashboard-chart-options button[aria-pressed="true"] {
-    color: #ffffff;
-    background: #3B82F6;
-    border-color: #3B82F6;
+    background-color: var(--accent-bg);
+    border-color: var(--accent);
+    color: var(--accent);
 }
 
 .dashboard-chart-options button:hover {
-    border-color: #3B82F6;
+    background-color: var(--hover-bg);
+    border-color: var(--accent);
 }
 
 .dashboard-chart-options button:focus-visible {
-    outline: 2px solid #3B82F6;
-    outline-offset: 3px;
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
 }
 
 /* ---------- Donut chart layout ---------- */

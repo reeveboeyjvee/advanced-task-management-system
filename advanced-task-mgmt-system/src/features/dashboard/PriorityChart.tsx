@@ -11,10 +11,10 @@ interface PriorityChartProps {
 }
 
 const PRIORITY_COLORS: Record<TaskPriority, string> = {
-    Low: '#22C55E',
-    Medium: '#EAB308',
-    High: '#F97316',
-    Urgent: '#EF4444'
+    Low: '#22c55e',
+    Medium: '#eab308',
+    High: '#f97316',
+    Urgent: '#e11c1c'
 };
 
 // Properties Recharts passes to a custom axis tick.

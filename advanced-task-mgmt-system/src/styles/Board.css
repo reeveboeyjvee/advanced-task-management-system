@@ -12,17 +12,7 @@
     overflow-x: auto;
     padding: 0 0 16px;
     align-items: start;
-
-    /* Due date colours. Light theme uses darker shades so the date stays
-       readable on a white card; dark theme uses lighter shades for a dark card.
-       Same colours as the Dashboard and the task table. */
-    --date-overdue: #dc2626;
-    --date-upcoming: #b45309;
-}
-
-[data-theme='dark'] .kanban-board {
-    --date-overdue: #f87171;
-    --date-upcoming: #fbbf24;
+    /* Due date colours (--date-overdue / --date-upcoming) come from Theme.css. */
 }
 
 .kanban-column {
@@ -238,7 +228,7 @@
 }
 
 .priority-low .kanban-priority-dot {
-    background-color: #16a34a;
+    background-color: #22c55e;
 }
 
 .priority-medium .kanban-priority-dot {
@@ -250,7 +240,7 @@
 }
 
 .priority-urgent .kanban-priority-dot {
-    background-color: #dc2626;
+    background-color: #e11c1c;
 }
 
 /* The "Due:" label always keeps the normal secondary colour. */

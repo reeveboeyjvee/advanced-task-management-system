@@ -155,7 +155,7 @@ export default function DashboardPage() {
                     <p>Loading dashboard data...</p>
                 </div>
             </div>
-        );
+        )
     }
 
     if (error) {
@@ -167,7 +167,7 @@ export default function DashboardPage() {
                 </div>
                 <button type="button" onClick={refreshData}>Try Again</button>
             </div>
-        );
+        )
     }
 
     const projectExists = projects.some((project) => project.id === projectId);
@@ -180,7 +180,7 @@ export default function DashboardPage() {
                     <p role="status">This project is unavailable or no longer exists.</p>
                 </div>
             </div>
-        );
+        )
     }
 
     return (

@@ -74,12 +74,12 @@
 
 /* Due within the next 7 days: amber border only, bar background untouched */
 .gantt-container.timeline-gantt .gantt-task-bar.timeline-task-due-soon {
-    box-shadow: 0 0 0 2px var(--timeline-due-soon) !important;
+    box-shadow: 0 0 0 2px var(--status-upcoming) !important;
 }
 
 /* Past due date: red border only, bar background untouched */
 .gantt-container.timeline-gantt .gantt-task-bar.timeline-task-overdue {
-    box-shadow: 0 0 0 2px var(--timeline-overdue) !important;
+    box-shadow: 0 0 0 2px var(--status-overdue) !important;
 }
 
 /* Status dot in the task list (first cell of each row) */

@@ -17,12 +17,25 @@
     --accent: #4338ca;
     --accent-bg: #e0e7ff;
 
-    /* Timeline status colours (light) */
+    /* Deadline status colours (light) - single source of truth.
+       --status-*  : borders and indicators (Timeline bars).
+       --date-*    : date text; darker amber keeps contrast on white cards.
+       Used by the Dashboard, Board, Task table and Timeline. */
+    --status-overdue: #dc2626;
+    --status-upcoming: #d97706;
+    --date-overdue: #dc2626;
+    --date-upcoming: #d97706;
+
+    /* Timeline scheduling-conflict colours (light) */
     --timeline-conflict: #dc2626;
     --timeline-conflict-stripe-a: #dc2626;
     --timeline-conflict-stripe-b: #ef4444;
-    --timeline-overdue: #dc2626;
-    --timeline-due-soon: #d97706;
+
+    /* Destructive action colours (light) - for delete */
+    --danger: #dc2626;
+    --danger-hover: #b91c1c;
+    --danger-bg: #fef2f2;
+    --danger-border: #fecaca;
 }
 
 /* ========================================
@@ -44,10 +57,20 @@
     --accent: #c7b9ff;
     --accent-bg: #39334f;
 
-    /* Timeline status colours (dark) */
+    /* Deadline status colours (dark): lighter shades for dark surfaces */
+    --status-overdue: #f87171;
+    --status-upcoming: #fbbf24;
+    --date-overdue: #f87171;
+    --date-upcoming: #fbbf24;
+
+    /* Timeline scheduling-conflict colours (dark) */
     --timeline-conflict: #f87171;
     --timeline-conflict-stripe-a: #dc2626;
     --timeline-conflict-stripe-b: #ef4444;
-    --timeline-overdue: #f87171;
-    --timeline-due-soon: #fbbf24;
+
+    /* Destructive action colours (dark) - for delete */
+    --danger: #f87171;
+    --danger-hover: #ef4444;
+    --danger-bg: #3b2023;
+    --danger-border: #71343a;
 }
