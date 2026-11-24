@@ -3,11 +3,18 @@ import type { UserListItem } from '../../types/user';
 import type { Task } from '../../types/task';
 import { usePeopleState } from '../../state/StateContext';
 
+// Choose a text colour that is readable against the avatar background.
 function getAvatarTextColor(hex: string): string {
+    // Extract the red, green and blue values from the hexadecimal colour.
     const red = parseInt(hex.slice(1, 3), 16);
     const green = parseInt(hex.slice(3, 5), 16);
     const blue = parseInt(hex.slice(5, 7), 16);
+
+    // Calculate the background brightness using the RGB values.
+    // Each colour channel has a different weight based on human visual perception.
     const luminance = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
+
+    // Use dark text on bright backgrounds and white text on dark backgrounds.
     return luminance > 0.55 ? '#17181d' : '#ffffff';
 }
 
@@ -18,7 +25,7 @@ interface PeopleListProps {
 
 export default function PeopleList({ users, tasks }: PeopleListProps) {
     const navigate = useNavigate();
-    const { avatarColors } = usePeopleState();
+    const { avatarColors, avatarUrls } = usePeopleState();
 
     // Get the current time to identify overdue tasks.
     // eslint-disable-next-line react-hooks/purity
@@ -63,16 +70,22 @@ export default function PeopleList({ users, tasks }: PeopleListProps) {
                                     <div
                                         className="people-card-avatar"
                                         style={{
-                                            backgroundColor: avatarColors[user.id] ?? '#808080',
+                                            backgroundColor: avatarUrls[user.id]
+                                                ? 'transparent'
+                                                : avatarColors[user.id] ?? '#808080',
                                             color: getAvatarTextColor(avatarColors[user.id] ?? '#808080')
                                         }}
                                     >
-                                        {user.name
-                                            .split(' ')
-                                            .filter(Boolean)
-                                            .slice(0, 2)
-                                            .map((part) => part[0].toUpperCase())
-                                            .join('')}
+                                        {avatarUrls[user.id] ? (
+                                            <img src={avatarUrls[user.id]} alt={`${user.name}'s profile`} />
+                                        ) : (
+                                            user.name
+                                                .split(' ')
+                                                .filter(Boolean)
+                                                .slice(0, 2)
+                                                .map((part) => part[0].toUpperCase())
+                                                .join('')
+                                        )}
                                     </div>
                                     <div className="people-card-details">
                                         <strong>{user.name}</strong>

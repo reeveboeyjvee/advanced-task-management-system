@@ -517,16 +517,23 @@ function describeLog(log: Audit, users: UserListItem[], projects: Project[], arc
     return `${entity} ${log.action}`;
 }
 
+// Choose a text colour that is readable against the avatar background.
 function getAvatarTextColor(hex: string): string {
+    // Extract the red, green and blue values from the hexadecimal colour.
     const red = parseInt(hex.slice(1, 3), 16);
     const green = parseInt(hex.slice(3, 5), 16);
     const blue = parseInt(hex.slice(5, 7), 16);
+
+    // Calculate the background brightness using the RGB values.
+    // Each colour channel has a different weight based on human visual perception.
     const luminance = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
+
+    // Use dark text on bright backgrounds and white text on dark backgrounds.
     return luminance > 0.55 ? '#17181d' : '#ffffff';
 }
 
 export default function AuditHistoryPage() {
-    const { users, avatarColors } = usePeopleState();
+    const { users, avatarColors, avatarUrls } = usePeopleState();
     const { projects, archivedProjects, sections } = useProjectState();
 
     // Store all audit records retrieved from the database.
@@ -947,6 +954,12 @@ export default function AuditHistoryPage() {
                                 // Find the user who performed this action.
                                 const user = users.find((item) => item.id === log.user_id);
                                 const name = user?.name ?? 'Unknown user';
+
+                                // Retrieve the actor's profile picture and fallback avatar colour.
+                                const avatarUrl = log.user_id ? avatarUrls[log.user_id] : undefined;
+                                const backgroundColor = (
+                                    log.user_id ? avatarColors[log.user_id] : undefined
+                                ) ?? '#808080';
                                 return (
                                     <tr key={log.id}>
                                         <td className="audit-history-col-when">
@@ -958,14 +971,16 @@ export default function AuditHistoryPage() {
                                                 <span
                                                     className="audit-history-avatar"
                                                     style={{
-                                                        backgroundColor: (log.user_id ? avatarColors[log.user_id] : undefined) ?? '#808080',
-                                                        color: getAvatarTextColor(
-                                                            (log.user_id ? avatarColors[log.user_id] : undefined) ?? '#808080'
-                                                        )
+                                                        backgroundColor: avatarUrl ? 'transparent' : backgroundColor,
+                                                        color: getAvatarTextColor(backgroundColor)
                                                     }}
                                                     aria-hidden="true"
                                                 >
-                                                    {getInitials(name)}
+                                                    {avatarUrl ? (
+                                                        <img src={avatarUrl} alt="" />
+                                                    ) : (
+                                                        getInitials(name)
+                                                    )}
                                                 </span>
                                                 <span className="audit-history-user-name">{name}</span>
                                             </div>

@@ -898,8 +898,22 @@ Write tests throughout development instead of postponing all testing until the e
 9. Run TypeScript checks, linting, automated tests, and production builds regularly.
 **Completion criteria:** Core functionality and important edge cases pass automated tests, TypeScript checks, and production builds.
 
+## 14. Additional Improvement - Settings Page
+### Step 26: Enhance Profile Settings with Profile Picture Management
+1. Allow users to select and upload a profile picture.
+2. Display a preview of the selected picture before uploading.
+3. Validate the image file type and size.
+4. Allow users to replace or remove their existing profile picture.
+5. Provide image cropping, repositioning, and zoom controls.
+6. Allow users to edit the crop of an already-uploaded profile picture.
+7. Display profile pictures throughout the application, including the top bar, board, team and audit history pages, also it displays in edit task form in audit history panel which is the activity history section part.
+8. Display user initials and assigned avatar colours when no profile picture is available.
+9. Store profile pictures securely using Supabase Storage and manage signed URL expiry and refresh.
+10. Verify profile picture upload, replacement, removal, persistence, access permissions, and display across the application.
+**Completion criteria:** Users can upload, preview, crop, edit, replace, and remove their profile pictures. Profile pictures are securely stored and displayed consistently throughout the application, with appropriate initials and avatar-colour fallbacks when no picture is available.
+
 ## 14. Final Verification and Documentation
-### Step 26: Prepare the Application for Evaluation
+### Step 27: Prepare the Application for Evaluation
 1. Review all functional and technical requirements against the implemented features.
 2. Verify database initialization, migrations, sample data, and environment configuration.
 3. Confirm that sensitive credentials are not exposed.
@@ -926,7 +940,7 @@ New technologies, including Supabase and database relationships, should be learn
 
 The objective is to build a reliable application while developing the ability to understand, implement, debug, and maintain the code independently.
 
-## 15. Implementation Priority
+## 16. Implementation Priority
 Development should follow this order:<br>
 **First:** Project setup, initial database design, Supabase integration, and core task operations.<br>
 **Second:** Task validation, projects, sections, tags, assignments, subtasks, comments, and deadline handling.<br>

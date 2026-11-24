@@ -167,18 +167,27 @@
     gap: 16px;
 }
 
-.profile-avatar {
+.settings-page .profile-avatar {
     display: flex;
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
     width: 68px;
     height: 68px;
-    border: 1px solid rgb(0 0 0 / 8%);
+    border: none;
     border-radius: 50%;
     font-size: 1.25rem;
     font-weight: 700;
     transition: background-color 0.15s ease;
+    overflow: hidden;
+}
+
+.settings-page .profile-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
 }
 
 .profile-avatar-description span {
@@ -193,6 +202,64 @@
     color: var(--st-muted);
     font-size: 0.8rem;
     line-height: 1.4;
+}
+
+/* Profile picture upload controls */
+.profile-avatar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.profile-avatar-actions .avatar-upload-btn,
+.profile-avatar-actions .avatar-remove-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 7px 11px;
+    box-sizing: border-box;
+    border: 1px solid var(--st-input-border);
+    border-radius: 7px;
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease,
+        opacity 0.15s ease;
+}
+
+.profile-avatar-actions .avatar-upload-btn {
+    color: var(--primary-button-text, #ffffff);
+    background: var(--primary-button-bg, #3730a3);
+    border-color: var(--primary-button-bg, #3730a3);
+}
+
+.profile-avatar-actions .avatar-remove-btn {
+    color: var(--danger);
+    background: var(--danger-bg);
+    border-color: var(--danger-border);
+}
+
+.profile-avatar-actions .avatar-remove-btn:hover:not(:disabled) {
+    color: #ffffff;
+    background: var(--danger-hover);
+    border-color: var(--danger-hover);
+    opacity: 1;
+}
+
+.profile-avatar-actions .avatar-upload-btn:hover,
+.profile-avatar-actions .avatar-remove-btn:hover {
+    opacity: 0.85;
+}
+
+.profile-avatar-actions button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
 }
 
 /* Avatar colour controls */
@@ -213,6 +280,127 @@
     flex: 1;
     max-width: 180px;
     font-family: monospace;
+}
+
+.avatar-color-picker:disabled,
+.avatar-hex-input:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ==========================================================================
+   Profile Picture Cropper
+   ========================================================================== */
+.avatar-crop-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.65);
+}
+
+.avatar-crop-dialog {
+    width: 100%;
+    max-width: 480px;
+    padding: 24px;
+    border: 1px solid var(--st-border);
+    border-radius: 12px;
+    background: var(--st-surface);
+    color: var(--st-text);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+}
+
+.avatar-crop-dialog h2 {
+    margin: 0 0 8px;
+    font-size: 20px;
+}
+
+.avatar-crop-dialog p {
+    margin: 0 0 20px;
+    color: var(--st-muted);
+    font-size: 14px;
+}
+
+.avatar-crop-container {
+    position: relative;
+    width: 100%;
+    height: 320px;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #1a1a1a;
+}
+
+.avatar-crop-zoom {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.avatar-crop-zoom label {
+    color: var(--st-text);
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.avatar-crop-zoom input {
+    width: 100%;
+    accent-color: var(--st-accent);
+    cursor: pointer;
+}
+
+.avatar-crop-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.avatar-crop-actions button {
+    min-height: 38px;
+    padding: 8px 16px;
+    border: 1px solid var(--st-border);
+    border-radius: 6px;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.avatar-crop-cancel {
+    background: transparent;
+    color: var(--st-text);
+}
+
+.avatar-crop-confirm {
+    border-color: var(--st-accent) !important;
+    background: var(--st-accent);
+    color: var(--st-surface);
+}
+
+.avatar-crop-actions button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+    .avatar-crop-dialog {
+        padding: 18px;
+    }
+
+    .avatar-crop-container {
+        height: 280px;
+    }
+
+    .avatar-crop-actions {
+        flex-direction: column-reverse;
+    }
+
+    .avatar-crop-actions button {
+        width: 100%;
+    }
 }
 
 /* --------------------------------------------------------------------------
