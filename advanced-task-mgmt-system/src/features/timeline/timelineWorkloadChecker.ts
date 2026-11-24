@@ -23,14 +23,18 @@ interface ScheduledTask {
 }
 
 // Find tasks assigned to the same person that have overlapping scheduled date ranges.
-export function getTimelineWorkloadOverlaps(tasks: Task[], users: UserListItem[]): AssigneeWorkloadOverlap[] {
+export function getTimelineWorkloadOverlaps(
+    tasks: Task[],
+    users: UserListItem[],
+): AssigneeWorkloadOverlap[] {
     // Group scheduled tasks by assignee ID so tasks can be compared within each person's workload.
     const tasksByAssignee = new Map<string, ScheduledTask[]>();
 
     // Process each task and keep only those with valid scheduling information.
     for (const task of tasks) {
         // Skip archived or deleted tasks, as well as tasks without an assignee or complete dates.
-        if (task.archived_at !== null ||
+        if (
+            task.archived_at !== null ||
             task.deleted_at !== null ||
             !task.assignee_id ||
             !task.start_date ||
@@ -55,7 +59,7 @@ export function getTimelineWorkloadOverlaps(tasks: Task[], users: UserListItem[]
         assigneeTasks.push({
             task,
             startTime: startDate.getTime(),
-            endTime: dueDate.getTime()
+            endTime: dueDate.getTime(),
         });
 
         // Save the updated task list using the assignee ID as the key.
@@ -77,7 +81,11 @@ export function getTimelineWorkloadOverlaps(tasks: Task[], users: UserListItem[]
         for (let firstIndex = 0; firstIndex < assigneeTasks.length; firstIndex++) {
             const firstTask = assigneeTasks[firstIndex];
 
-            for (let secondIndex = firstIndex + 1; secondIndex < assigneeTasks.length; secondIndex++) {
+            for (
+                let secondIndex = firstIndex + 1;
+                secondIndex < assigneeTasks.length;
+                secondIndex++
+            ) {
                 const secondTask = assigneeTasks[secondIndex];
 
                 // Check whether the two tasks' scheduled date ranges overlap.
@@ -91,7 +99,7 @@ export function getTimelineWorkloadOverlaps(tasks: Task[], users: UserListItem[]
                     // Store both tasks so the Timeline can identify the overlapping schedules.
                     overlappingPairs.push({
                         firstTask: firstTask.task,
-                        secondTask: secondTask.task
+                        secondTask: secondTask.task,
                     });
                 }
             }
@@ -101,7 +109,7 @@ export function getTimelineWorkloadOverlaps(tasks: Task[], users: UserListItem[]
         if (overlappingPairs.length > 0) {
             workloadOverlaps.push({
                 assignee,
-                overlappingPairs
+                overlappingPairs,
             });
         }
     }

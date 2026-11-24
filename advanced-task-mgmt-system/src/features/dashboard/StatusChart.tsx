@@ -1,6 +1,15 @@
 import { memo, useMemo, useState } from 'react';
-import { BarChart, Bar, PieChart, Pie, Sector, XAxis, YAxis, Tooltip, ResponsiveContainer,
-    LabelList
+import {
+    BarChart,
+    Bar,
+    PieChart,
+    Pie,
+    Sector,
+    XAxis,
+    YAxis,
+    Tooltip,
+    ResponsiveContainer,
+    LabelList,
 } from 'recharts';
 import type { PieSectorShapeProps } from 'recharts';
 import type { TaskStatus } from '../../types/task';
@@ -15,7 +24,7 @@ const STATUS_COLORS: Record<TaskStatus, string> = {
     'To Do': '#3B82F6',
     'In Progress': '#8B5CF6',
     'In Review': '#F59E0B',
-    Done: '#22C55E'
+    Done: '#22C55E',
 };
 
 // Properties Recharts passes to a custom axis tick.
@@ -43,13 +52,7 @@ function StatusAxisTick({ x = 0, y = 0, width, visibleTicksCount, payload }: Sta
     const lines = labelWidth > slotWidth - 2 ? label.split(' ') : [label];
 
     return (
-        <text
-            x={x}
-            y={y}
-            textAnchor="middle"
-            fill="var(--text-secondary)"
-            fontSize={fontSize}
-        >
+        <text x={x} y={y} textAnchor="middle" fill="var(--text-secondary)" fontSize={fontSize}>
             {lines.map((line, index) => (
                 <tspan key={line} x={x} dy={index === 0 ? '0.9em' : '1.15em'}>
                     {line}
@@ -67,13 +70,11 @@ function StatusChart({ statusCounts, totalTasks }: StatusChartProps) {
     // Recreate chart data only when the status counts change.
     const chartData = useMemo(
         () =>
-            (Object.entries(statusCounts) as [TaskStatus, number][]).map(
-                ([status, count]) => ({
-                    status,
-                    count
-                })
-            ),
-        [statusCounts]
+            (Object.entries(statusCounts) as [TaskStatus, number][]).map(([status, count]) => ({
+                status,
+                count,
+            })),
+        [statusCounts],
     );
 
     return (
@@ -107,7 +108,7 @@ function StatusChart({ statusCounts, totalTasks }: StatusChartProps) {
                             top: 20,
                             right: 8,
                             left: 0,
-                            bottom: 5
+                            bottom: 5,
                         }}
                     >
                         <XAxis
@@ -115,9 +116,7 @@ function StatusChart({ statusCounts, totalTasks }: StatusChartProps) {
                             interval={0}
                             height={50}
                             tickMargin={4}
-                            tick={(props) => (
-                                <StatusAxisTick {...(props as StatusAxisTickProps)} />
-                            )}
+                            tick={(props) => <StatusAxisTick {...(props as StatusAxisTickProps)} />}
                         />
                         {/* A fixed, narrow width gives the bars more room on phones. */}
                         <YAxis
@@ -140,10 +139,14 @@ function StatusChart({ statusCounts, totalTasks }: StatusChartProps) {
                                         fill={STATUS_COLORS[status as TaskStatus]}
                                         rx={4}
                                     />
-                                )
+                                );
                             }}
                         >
-                            <LabelList dataKey="count" position="top" fill="var(--text-secondary)" />
+                            <LabelList
+                                dataKey="count"
+                                position="top"
+                                fill="var(--text-secondary)"
+                            />
                         </Bar>
                     </BarChart>
                 </ResponsiveContainer>
@@ -165,9 +168,11 @@ function StatusChart({ statusCounts, totalTasks }: StatusChartProps) {
                                     shape={(props: PieSectorShapeProps) => (
                                         <Sector
                                             {...props}
-                                            fill={STATUS_COLORS[
-                                                String(props.payload.status) as TaskStatus
-                                            ]}
+                                            fill={
+                                                STATUS_COLORS[
+                                                    String(props.payload.status) as TaskStatus
+                                                ]
+                                            }
                                         />
                                     )}
                                 />
@@ -192,14 +197,16 @@ function StatusChart({ statusCounts, totalTasks }: StatusChartProps) {
                                     className="dashboard-donut-legend-color"
                                     style={{ backgroundColor: STATUS_COLORS[status] }}
                                 />
-                                <span>{status} ({count})</span>
+                                <span>
+                                    {status} ({count})
+                                </span>
                             </div>
                         ))}
                     </div>
                 </div>
             )}
         </section>
-    )
+    );
 }
 
 export default memo(StatusChart);

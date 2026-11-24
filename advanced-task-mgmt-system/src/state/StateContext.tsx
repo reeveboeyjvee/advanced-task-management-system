@@ -1,6 +1,16 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState,
-    type ReactNode, type Dispatch, type SetStateAction
+import {
+    createContext,
+    useCallback,
+    useContext,
+    useEffect,
+    useMemo,
+    useReducer,
+    useRef,
+    useState,
+    type ReactNode,
+    type Dispatch,
+    type SetStateAction,
 } from 'react';
 import { supabase } from '../api/supabase';
 import { useAuth } from '../hooks/useAuth';
@@ -13,7 +23,7 @@ import type { Section } from '../types/section';
 import { getUsers, getUserProfile, updateUserProfile, getUserAvatarUrls } from '../api/userApi';
 import type { UserListItem, UserProfile } from '../types/user';
 import { getTasks } from '../api/taskApi';
-    
+
 // Information and functions shared across the application.
 interface StateContextType {
     users: UserListItem[];
@@ -52,12 +62,14 @@ type TaskStateContextType = Pick<StateContextType, 'tasks' | 'dispatch'> & {
 };
 
 // Expose project and section information through the project context.
-type ProjectStateContextType = Pick<StateContextType,
+type ProjectStateContextType = Pick<
+    StateContextType,
     'projects' | 'archivedProjects' | 'sections' | 'updateProjectArchiveState'
 >;
 
 // Expose task dependency information and management functions.
-type DependencyStateContextType = Pick<StateContextType,
+type DependencyStateContextType = Pick<
+    StateContextType,
     | 'dependencies'
     | 'isLoadingDependencies'
     | 'dependencyError'
@@ -70,7 +82,8 @@ type DependencyStateContextType = Pick<StateContextType,
 type PeopleStateContextType = Pick<StateContextType, 'users' | 'avatarColors' | 'avatarUrls'>;
 
 // Expose the current user's profile and profile-related functions.
-type ProfileStateContextType = Pick<StateContextType,
+type ProfileStateContextType = Pick<
+    StateContextType,
     | 'profile'
     | 'avatarColor'
     | 'setAvatarColor'
@@ -125,9 +138,10 @@ export function StateProvider({ children }: { children: ReactNode }) {
     const [avatarColor, setAvatarColorState] = useState<string>('#808080');
 
     // Track the avatar colour saving status.
-    const [avatarColorSaveStatus, setAvatarColorSaveStatus] =
-        useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
-    
+    const [avatarColorSaveStatus, setAvatarColorSaveStatus] = useState<
+        'idle' | 'saving' | 'saved' | 'error'
+    >('idle');
+
     // Avatar color loaded for each user.
     const [avatarColorLoadedForUser, setAvatarColorLoadedForUser] = useState<string | null>(null);
 
@@ -148,44 +162,52 @@ export function StateProvider({ children }: { children: ReactNode }) {
                 setAvatarColorSaveStatus('saving');
             }
         },
-        [avatarColor, userId, avatarColorLoadedForUser]
+        [avatarColor, userId, avatarColorLoadedForUser],
     );
 
     // Retrieve fresh signed avatar URLs for registered users.
-    const refreshAvatarUrls = useCallback(async (userIds?: string[]) => {
-        // Give this request an ID so outdated requests can be ignored.
-        // Each new request increases the counter.
-        const currentRequest = ++avatarRequestId.current;
+    const refreshAvatarUrls = useCallback(
+        async (userIds?: string[]) => {
+            // Give this request an ID so outdated requests can be ignored.
+            // Each new request increases the counter.
+            const currentRequest = ++avatarRequestId.current;
 
-        // Clear avatar URLs when nobody is authenticated.
-        if (!userId) {
-            setAvatarUrls({});
-            return;
-        }
-
-        // Use the supplied user IDs or retrieve the IDs of all registered users
-        // together with the currently authenticated user.
-        // Set removes duplicate IDs before requesting the URLs.
-        const ids = [...new Set(
-            userIds ?? [...usersRef.current.map((registeredUser) => registeredUser.id), userId]
-        )];
-
-        try {
-            // Request new signed URLs from Supabase Storage.
-            const urls = await getUserAvatarUrls(ids);
-
-            // Only apply the results if this is still the latest request.
-            // This prevents an older request from replacing more recent avatar information.
-            if (currentRequest === avatarRequestId.current) {
-                setAvatarUrls(urls);
+            // Clear avatar URLs when nobody is authenticated.
+            if (!userId) {
+                setAvatarUrls({});
+                return;
             }
-        } catch (error) {
-            // Only log errors from the latest avatar URL request.
-            if (currentRequest === avatarRequestId.current) {
-                console.error('Unable to load user avatar URLs:', error);
+
+            // Use the supplied user IDs or retrieve the IDs of all registered users
+            // together with the currently authenticated user.
+            // Set removes duplicate IDs before requesting the URLs.
+            const ids = [
+                ...new Set(
+                    userIds ?? [
+                        ...usersRef.current.map((registeredUser) => registeredUser.id),
+                        userId,
+                    ],
+                ),
+            ];
+
+            try {
+                // Request new signed URLs from Supabase Storage.
+                const urls = await getUserAvatarUrls(ids);
+
+                // Only apply the results if this is still the latest request.
+                // This prevents an older request from replacing more recent avatar information.
+                if (currentRequest === avatarRequestId.current) {
+                    setAvatarUrls(urls);
+                }
+            } catch (error) {
+                // Only log errors from the latest avatar URL request.
+                if (currentRequest === avatarRequestId.current) {
+                    console.error('Unable to load user avatar URLs:', error);
+                }
             }
-        }
-    }, [userId]);
+        },
+        [userId],
+    );
 
     // Update the shared avatar URL after a user uploads or replaces a profile picture.
     // This allows components using the shared context to display the new picture immediately.
@@ -193,7 +215,7 @@ export function StateProvider({ children }: { children: ReactNode }) {
         // Keep the existing avatar URLs and replace the URL for the specified user.
         setAvatarUrls((currentUrls) => ({
             ...currentUrls,
-            [targetUserId]: url
+            [targetUserId]: url,
         }));
     }, []);
 
@@ -223,7 +245,7 @@ export function StateProvider({ children }: { children: ReactNode }) {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setAvatarColors((currentColors) => ({
             ...currentColors,
-            [userId]: avatarColor
+            [userId]: avatarColor,
         }));
 
         // Wait 500 milliseconds before saving.
@@ -232,8 +254,8 @@ export function StateProvider({ children }: { children: ReactNode }) {
             try {
                 const { error } = await supabase.auth.updateUser({
                     data: {
-                        avatar_color: avatarColor
-                    }
+                        avatar_color: avatarColor,
+                    },
                 });
 
                 // Handle any error returned by Supabase Auth.
@@ -346,7 +368,7 @@ export function StateProvider({ children }: { children: ReactNode }) {
     // Remove a task dependency from the shared state using its ID.
     const removeDependencyFromState = useCallback((dependencyId: string) => {
         setDependencies((previous) =>
-            previous.filter((dependency) => dependency.id !== dependencyId)
+            previous.filter((dependency) => dependency.id !== dependencyId),
         );
     }, []);
 
@@ -393,8 +415,13 @@ export function StateProvider({ children }: { children: ReactNode }) {
             // Retrieve tasks that have not been soft-deleted and other application data.
             // Promise.all() runs the requests concurrently instead of waiting for each one
             // to finish before starting the next request.
-            const [taskData, projectResult, sectionResult, userResult, profileResult,
-                avatarResult
+            const [
+                taskData,
+                projectResult,
+                sectionResult,
+                userResult,
+                profileResult,
+                avatarResult,
             ] = await Promise.all([
                 // Retrieve undeleted tasks.
                 getTasks(),
@@ -413,7 +440,7 @@ export function StateProvider({ children }: { children: ReactNode }) {
                 getUserProfile(userId),
 
                 // Retrieve the saved avatar colours for registered users.
-                supabase.rpc('get_user_avatar_colors')
+                supabase.rpc('get_user_avatar_colors'),
             ]);
 
             // Check whether the projects and avatar colour queries returned errors.
@@ -427,7 +454,7 @@ export function StateProvider({ children }: { children: ReactNode }) {
                 // SET_TASKS replaces the existing task list with the retrieved records.
                 dispatch({
                     type: 'SET_TASKS',
-                    payload: taskData
+                    payload: taskData,
                 });
 
                 const allProjects = (projectResult.data ?? []) as Project[];
@@ -449,7 +476,7 @@ export function StateProvider({ children }: { children: ReactNode }) {
                 // The returned signed URLs are stored in shared state for use by other components.
                 await refreshAvatarUrls([
                     ...userResult.map((registeredUser) => registeredUser.id),
-                    userId
+                    userId,
                 ]);
 
                 // Ignore this result if another data refresh started while avatar URLs were loading.
@@ -458,10 +485,12 @@ export function StateProvider({ children }: { children: ReactNode }) {
                 // Convert the retrieved avatar colours into a user ID lookup.
                 // Object.fromEntries() creates an object using each user's ID as its key.
                 const sharedAvatarColors = Object.fromEntries(
-                    (avatarResult.data ?? []).map((item: { user_id: string; avatar_color: string }) => [
-                        item.user_id,
-                        item.avatar_color
-                    ])
+                    (avatarResult.data ?? []).map(
+                        (item: { user_id: string; avatar_color: string }) => [
+                            item.user_id,
+                            item.avatar_color,
+                        ],
+                    ),
                 );
 
                 setAvatarColors(sharedAvatarColors);
@@ -483,7 +512,7 @@ export function StateProvider({ children }: { children: ReactNode }) {
                 setError(
                     error instanceof Error
                         ? error.message
-                        : 'Unable to load tasks, projects and sections.'
+                        : 'Unable to load tasks, projects and sections.',
                 );
 
                 throw error;
@@ -511,7 +540,7 @@ export function StateProvider({ children }: { children: ReactNode }) {
 
             return updatedProfile;
         },
-        [userId]
+        [userId],
     );
 
     // Move a project between the active and archived project lists.
@@ -519,28 +548,28 @@ export function StateProvider({ children }: { children: ReactNode }) {
         if (archivedProject.archived_at === null) {
             // Remove the restored project from the archived list.
             setArchivedProjects((currentProjects) =>
-                currentProjects.filter((project) => project.id !== archivedProject.id)
+                currentProjects.filter((project) => project.id !== archivedProject.id),
             );
 
             // Restore the project and keep the list sorted alphabetically.
             setProjects((currentProjects) =>
                 [
                     ...currentProjects.filter((project) => project.id !== archivedProject.id),
-                    archivedProject
-                ].sort((a, b) => a.name.localeCompare(b.name))
+                    archivedProject,
+                ].sort((a, b) => a.name.localeCompare(b.name)),
             );
         } else {
             // Remove the archived project from the active list.
             setProjects((currentProjects) =>
-                currentProjects.filter((project) => project.id !== archivedProject.id)
+                currentProjects.filter((project) => project.id !== archivedProject.id),
             );
 
             // Add the project to the archived list and keep it sorted alphabetically.
             setArchivedProjects((currentProjects) =>
                 [
                     ...currentProjects.filter((project) => project.id !== archivedProject.id),
-                    archivedProject
-                ].sort((a, b) => a.name.localeCompare(b.name))
+                    archivedProject,
+                ].sort((a, b) => a.name.localeCompare(b.name)),
             );
         }
     }, []);
@@ -575,9 +604,12 @@ export function StateProvider({ children }: { children: ReactNode }) {
 
         // Request fresh URLs every 50 minutes.
         // This renews the URLs before their one-hour expiry.
-        const interval = window.setInterval(() => {
-            refreshAvatarUrls();
-        }, 50 * 60 * 1000);
+        const interval = window.setInterval(
+            () => {
+                refreshAvatarUrls();
+            },
+            50 * 60 * 1000,
+        );
 
         // Clear the interval when the user changes or the provider unmounts.
         return () => window.clearInterval(interval);
@@ -587,7 +619,7 @@ export function StateProvider({ children }: { children: ReactNode }) {
     // on every render when its dependencies have not changed.
     const taskState = useMemo(
         () => ({ tasks, dispatch, taskTagsRefreshVersion, notifyTaskTagsChanged }),
-        [tasks, taskTagsRefreshVersion, notifyTaskTagsChanged]
+        [tasks, taskTagsRefreshVersion, notifyTaskTagsChanged],
     );
 
     // Memoize the project context value.
@@ -596,9 +628,9 @@ export function StateProvider({ children }: { children: ReactNode }) {
             projects,
             archivedProjects,
             sections,
-            updateProjectArchiveState
+            updateProjectArchiveState,
         }),
-        [projects, archivedProjects, sections, updateProjectArchiveState]
+        [projects, archivedProjects, sections, updateProjectArchiveState],
     );
 
     // Memoize the dependency context value.
@@ -609,7 +641,7 @@ export function StateProvider({ children }: { children: ReactNode }) {
             dependencyError,
             refreshDependencies,
             addDependencyToState,
-            removeDependencyFromState
+            removeDependencyFromState,
         }),
         [
             dependencies,
@@ -617,19 +649,19 @@ export function StateProvider({ children }: { children: ReactNode }) {
             dependencyError,
             refreshDependencies,
             addDependencyToState,
-            removeDependencyFromState
-        ]
+            removeDependencyFromState,
+        ],
     );
 
     // Memoize the people context value, including registered users and their avatar information.
     const peopleState = useMemo(
         () => ({ users, avatarColors, avatarUrls }),
-        [users, avatarColors, avatarUrls]
+        [users, avatarColors, avatarUrls],
     );
 
     // Retrieve the current user's signed avatar URL using their profile ID.
     // Return null when no profile picture URL is available.
-    const avatarUrl = profile?.id ? avatarUrls[profile.id] ?? null : null;
+    const avatarUrl = profile?.id ? (avatarUrls[profile.id] ?? null) : null;
 
     // Memoize the profile context value so profile-related components
     // receive updated information when one of its dependencies changes.
@@ -642,7 +674,7 @@ export function StateProvider({ children }: { children: ReactNode }) {
             updateProfile,
             avatarUrl,
             updateAvatarUrl,
-            removeAvatarUrl
+            removeAvatarUrl,
         }),
         [
             profile,
@@ -652,14 +684,14 @@ export function StateProvider({ children }: { children: ReactNode }) {
             updateProfile,
             avatarUrl,
             updateAvatarUrl,
-            removeAvatarUrl
-        ]
+            removeAvatarUrl,
+        ],
     );
 
     // Memoize the application loading and error information.
     const appStatus = useMemo(
         () => ({ isLoading, error, refreshData }),
-        [isLoading, error, refreshData]
+        [isLoading, error, refreshData],
     );
 
     // Provide the shared state to child components through separate contexts.
@@ -677,7 +709,7 @@ export function StateProvider({ children }: { children: ReactNode }) {
                 </DependencyStateContext.Provider>
             </ProjectStateContext.Provider>
         </TaskStateContext.Provider>
-    )
+    );
 }
 
 // Access task information from the TaskStateContext.

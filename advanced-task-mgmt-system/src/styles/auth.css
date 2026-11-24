@@ -6,7 +6,11 @@
        Hover mixes the button colour a little toward its text colour. */
     --auth-primary: var(--primary-button-bg);
     --auth-primary-text: var(--primary-button-text);
-    --auth-primary-hover: color-mix(in srgb, var(--primary-button-bg) 85%, var(--primary-button-text));
+    --auth-primary-hover: color-mix(
+        in srgb,
+        var(--primary-button-bg) 85%,
+        var(--primary-button-text)
+    );
     --auth-focus-ring: var(--accent);
 
     /* Theme.css has no status colours, so light-dark() picks one per theme
@@ -16,11 +20,10 @@
 
     --auth-card-radius: 0.75rem;
     --auth-field-radius: 0.5rem;
-    --auth-touch-target: 2.75rem;          /* 44px: minimum comfortable tap size */
-    --auth-field-gap: 0.875rem;            /* space between form fields          */
+    --auth-touch-target: 2.75rem; /* 44px: minimum comfortable tap size */
+    --auth-field-gap: 0.875rem; /* space between form fields          */
     --auth-card-padding: clamp(1rem, 3.5vw, 1.5rem);
 }
-
 
 /* ==========================================================================
    2. PAGE WRAPPER (centres the card on every screen size)
@@ -41,7 +44,6 @@
     box-sizing: border-box;
     background: var(--app-bg);
 }
-
 
 /* ==========================================================================
    3. CARD
@@ -109,7 +111,6 @@
     text-align: center;
 }
 
-
 /* ==========================================================================
    4. FORM
    ========================================================================== */
@@ -160,7 +161,7 @@
 }
 
 /* Invalid input */
-.form-group input[aria-invalid="true"] {
+.form-group input[aria-invalid='true'] {
     border-color: var(--auth-error);
 }
 
@@ -170,7 +171,6 @@
     color: var(--auth-success);
     font-size: 0.875rem;
 }
-
 
 /* ==========================================================================
    5. BUTTON
@@ -194,7 +194,6 @@
     opacity: 0.6;
     cursor: not-allowed;
 }
-
 
 /* ==========================================================================
    6. LINKS
@@ -229,7 +228,6 @@
     background-clip: content-box;
 }
 
-
 /* ==========================================================================
    7. ACCESSIBILITY
    Keyboard focus uses a real outline (not just a box-shadow) so it also
@@ -240,7 +238,7 @@
     outline-offset: 2px;
 }
 
-.auth-card input[aria-invalid="true"]:focus-visible {
+.auth-card input[aria-invalid='true']:focus-visible {
     outline-color: var(--auth-error);
 }
 
@@ -269,7 +267,9 @@
 @media (prefers-reduced-motion: no-preference) {
     .form-group input,
     .auth-button {
-        transition: background-color 0.15s ease, border-color 0.15s ease,
+        transition:
+            background-color 0.15s ease,
+            border-color 0.15s ease,
             box-shadow 0.15s ease;
     }
 
@@ -290,7 +290,7 @@
         text-decoration: underline;
     }
 
-    .form-group input[aria-invalid="true"] {
+    .form-group input[aria-invalid='true'] {
         border-color: Highlight;
     }
 }

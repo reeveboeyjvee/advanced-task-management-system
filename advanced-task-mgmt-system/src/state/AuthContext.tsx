@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         // Listen for login, logout and other authentication changes.
         const {
-            data: { subscription }
+            data: { subscription },
         } =
             // Listens for login and logout events.
             supabase.auth.onAuthStateChange((_event, newSession) => {
@@ -78,5 +78,5 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         <AuthContext.Provider value={{ user, session, isLoading, login, logout }}>
             {children}
         </AuthContext.Provider>
-    )
+    );
 }

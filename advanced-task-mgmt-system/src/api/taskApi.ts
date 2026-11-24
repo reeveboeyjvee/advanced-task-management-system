@@ -2,8 +2,11 @@ import { supabase } from './supabase';
 import type { Task } from '../types/task';
 import { addAuditLog } from './auditApi';
 import type { AuditChange } from '../types/audit';
-import { canAddChecklistItem, getTaskDepth, MAX_CHECKLIST_DEPTH,
-    validateChecklistTitle
+import {
+    canAddChecklistItem,
+    getTaskDepth,
+    MAX_CHECKLIST_DEPTH,
+    validateChecklistTitle,
 } from '../logic/checklistRules';
 import { getTaskTagIds, saveTaskTagIds } from './tagApi';
 
@@ -12,7 +15,7 @@ export type CreateTaskInput = Pick<Task, 'title' | 'priority' | 'status'> &
     Partial<
         Pick<
             Task,
-            'project_id'
+            | 'project_id'
             | 'section_id'
             | 'parent_task_id'
             | 'assignee_id'
@@ -28,7 +31,7 @@ export type CreateTaskInput = Pick<Task, 'title' | 'priority' | 'status'> &
 // Allow existing task fields to be updated without requiring every field.
 export type UpdateTaskInput = Partial<CreateTaskInput>;
 
- // Extract the date portion to avoid comparing different timestamp formats.
+// Extract the date portion to avoid comparing different timestamp formats.
 function getDateOnly(value: unknown) {
     if (typeof value !== 'string') {
         return value;
@@ -38,7 +41,10 @@ function getDateOnly(value: unknown) {
 }
 
 // Identify which task fields have changed.
-function getTaskChanges(previous: Task, updates: UpdateTaskInput): Record<string, AuditChange> | null {
+function getTaskChanges(
+    previous: Task,
+    updates: UpdateTaskInput,
+): Record<string, AuditChange> | null {
     const changes: Record<string, AuditChange> = {};
 
     for (const [key, newValue] of Object.entries(updates)) {
@@ -49,14 +55,15 @@ function getTaskChanges(previous: Task, updates: UpdateTaskInput): Record<string
         const oldValue = previous[key as keyof Task];
 
         // Compare only the date portion for date fields.
-        const hasChanged = key === 'start_date' || key === 'due_date'
-            ? getDateOnly(oldValue) !== getDateOnly(newValue)
-            : oldValue !== newValue;
+        const hasChanged =
+            key === 'start_date' || key === 'due_date'
+                ? getDateOnly(oldValue) !== getDateOnly(newValue)
+                : oldValue !== newValue;
 
         if (hasChanged) {
             changes[key] = {
                 old: oldValue,
-                new: newValue
+                new: newValue,
             };
         }
     }
@@ -86,10 +93,7 @@ export async function getTasksByIds(taskIds: string[]): Promise<Task[]> {
 
     // Continue retrieving parent tasks until the hierarchy is complete.
     while (pendingIds.length > 0) {
-        const { data, error } = await supabase
-            .from('tasks')
-            .select('*')
-            .in('id', pendingIds);
+        const { data, error } = await supabase.from('tasks').select('*').in('id', pendingIds);
 
         if (error) throw error;
 
@@ -107,14 +111,13 @@ export async function getTasksByIds(taskIds: string[]): Promise<Task[]> {
             ...new Set(
                 retrievedTasks
                     .map((task) => task.parent_task_id)
-                    .filter((id): id is string => id !== null && !retrievedIds.has(id))
-            )
+                    .filter((id): id is string => id !== null && !retrievedIds.has(id)),
+            ),
         ];
     }
 
     return allTasks;
 }
-
 
 // Check whether an active task has already generated its next occurrence.
 export async function getRecurringOccurrence(sourceTaskId: string): Promise<Task | null> {
@@ -133,19 +136,15 @@ export async function getRecurringOccurrence(sourceTaskId: string): Promise<Task
 type RecurringTaskNode = {
     task: Task;
     children: RecurringTaskNode[];
-}
-
+};
 
 // Create the next recurring task and copy its tags and subtask hierarchy.
 export async function createRecurringOccurrence(
     sourceTask: Task,
-    nextTask: CreateTaskInput
+    nextTask: CreateTaskInput,
 ): Promise<Task> {
     // Retrieve all active tasks to identify the complete subtask hierarchy.
-    const { data, error } = await supabase
-        .from('tasks')
-        .select('*')
-        .is('deleted_at', null);
+    const { data, error } = await supabase.from('tasks').select('*').is('deleted_at', null);
 
     if (error) throw error;
 
@@ -176,7 +175,7 @@ export async function createRecurringOccurrence(
 
             return {
                 task: child,
-                children: buildSubtaskTree(child.id, nextVisited)
+                children: buildSubtaskTree(child.id, nextVisited),
             };
         });
     }
@@ -207,7 +206,7 @@ export async function createRecurringOccurrence(
                 start_date: null,
                 due_date: null,
                 recurrence: original.recurrence,
-                position: original.position
+                position: original.position,
             });
 
             // Preserve the original subtask's tag assignments.
@@ -227,7 +226,7 @@ export async function createRecurringOccurrence(
 export async function createTask(
     task: CreateTaskInput,
     auditAction: 'created' | 'duplicated' = 'created',
-    auditChanges?: Record<string, AuditChange>
+    auditChanges?: Record<string, AuditChange>,
 ): Promise<Task> {
     // Validate checklist items before inserting them into Supabase.
     if (task.parent_task_id) {
@@ -244,9 +243,7 @@ export async function createTask(
         const currentTasks = (tasksData ?? []) as Task[];
 
         // Find the proposed parent task.
-        const parentTask = currentTasks.find(
-            (item) => item.id === task.parent_task_id
-        );
+        const parentTask = currentTasks.find((item) => item.id === task.parent_task_id);
 
         if (!parentTask) {
             throw new Error('Unable to find the parent task.');
@@ -267,12 +264,10 @@ export async function createTask(
     const taskId = crypto.randomUUID();
 
     // Insert the task without requesting the returned row.
-    const { error: insertError } = await supabase
-        .from('tasks')
-        .insert({
-            ...task,
-            id: taskId
-        });
+    const { error: insertError } = await supabase.from('tasks').insert({
+        ...task,
+        id: taskId,
+    });
 
     if (insertError) {
         throw insertError;
@@ -299,9 +294,9 @@ export async function createTask(
         changes: auditChanges ?? {
             title: {
                 old: null,
-                new: createdTask.title
-            }
-        }
+                new: createdTask.title,
+            },
+        },
     });
 
     return createdTask;
@@ -346,12 +341,11 @@ function getDescendantInfo(taskId: string, tasks: Task[]): { ids: Set<string>; d
     return { ids: descendants, depth: maxDepth };
 }
 
-
 // Update a task by ID while validating checklist relationships.
 export async function updateTask(
     taskId: string,
     updates: UpdateTaskInput,
-    additionalAuditChanges: Record<string, AuditChange> = {}
+    additionalAuditChanges: Record<string, AuditChange> = {},
 ): Promise<Task> {
     // Retrieve the task before making changes.
     const { data: previousData, error: previousError } = await supabase
@@ -396,9 +390,7 @@ export async function updateTask(
 
             const currentTasks = (tasksData ?? []) as Task[];
 
-            const parentTask = currentTasks.find(
-                (item) => item.id === updates.parent_task_id
-            );
+            const parentTask = currentTasks.find((item) => item.id === updates.parent_task_id);
 
             if (!parentTask) {
                 throw new Error('Unable to find the parent task.');
@@ -426,34 +418,31 @@ export async function updateTask(
 
     // Determine whether the project or section assignment has changed.
     const projectChanged =
-        updates.project_id !== undefined &&
-        updates.project_id !== previousTask.project_id;
+        updates.project_id !== undefined && updates.project_id !== previousTask.project_id;
 
     const sectionChanged =
-        updates.section_id !== undefined &&
-        updates.section_id !== previousTask.section_id;
+        updates.section_id !== undefined && updates.section_id !== previousTask.section_id;
 
     const assignmentChanged = projectChanged || sectionChanged;
 
     // Keep the existing section only when the project has not changed.
-    const nextProjectId = updates.project_id !== undefined
-        ? updates.project_id
-        : previousTask.project_id;
+    const nextProjectId =
+        updates.project_id !== undefined ? updates.project_id : previousTask.project_id;
 
     const nextSectionId =
         updates.section_id !== undefined
             ? updates.section_id
             : projectChanged
-                ? null
-                : previousTask.section_id;
+              ? null
+              : previousTask.section_id;
 
     // Include any automatically cleared section in the audit changes.
     const effectiveUpdates: UpdateTaskInput = assignmentChanged
         ? {
-            ...updates,
-            project_id: nextProjectId,
-            section_id: nextSectionId
-        }
+              ...updates,
+              project_id: nextProjectId,
+              section_id: nextSectionId,
+          }
         : updates;
 
     const changes = getTaskChanges(previousTask, effectiveUpdates);
@@ -462,20 +451,17 @@ export async function updateTask(
     if (changes) {
         changes.entity_name = {
             old: previousTask.title,
-            new: previousTask.title
+            new: previousTask.title,
         };
     }
 
     // Update the task and all its descendants when assignments change.
     if (assignmentChanged) {
-        const { error: assignmentError } = await supabase.rpc(
-            'update_task_project_assignment',
-            {
-                p_task_id: taskId,
-                p_project_id: nextProjectId,
-                p_section_id: nextSectionId
-            }
-        );
+        const { error: assignmentError } = await supabase.rpc('update_task_project_assignment', {
+            p_task_id: taskId,
+            p_project_id: nextProjectId,
+            p_section_id: nextSectionId,
+        });
 
         if (assignmentError) throw assignmentError;
     }
@@ -520,14 +506,14 @@ export async function updateTask(
     // Combine task field changes with any additional audit changes.
     const auditChanges = {
         ...(changes ?? {}),
-        ...additionalAuditChanges
+        ...additionalAuditChanges,
     };
 
     // Preserve the task title for the activity history.
     if (Object.keys(auditChanges).length > 0) {
         auditChanges.entity_name = {
             old: previousTask.title,
-            new: updatedTask.title
+            new: updatedTask.title,
         };
     }
 
@@ -544,7 +530,7 @@ export async function updateTask(
             entity: 'task',
             entityId: taskId,
             action: 'updated',
-            changes: auditChanges
+            changes: auditChanges,
         });
     }
 
@@ -602,9 +588,9 @@ export async function deleteTask(taskId: string): Promise<Task> {
         changes: {
             title: {
                 old: selectedTask.title,
-                new: null
-            }
-        }
+                new: null,
+            },
+        },
     });
 
     return deletedTask;
@@ -666,9 +652,9 @@ export async function restoreTask(taskId: string): Promise<Task[]> {
         changes: {
             title: {
                 old: null,
-                new: restoredTask.title
-            }
-        }
+                new: restoredTask.title,
+            },
+        },
     });
 
     return restoredTasks;
@@ -676,7 +662,10 @@ export async function restoreTask(taskId: string): Promise<Task[]> {
 
 // Create a duplicate task using the original task's details.
 export async function duplicateTask(task: Task): Promise<Task> {
-    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    const {
+        data: { user },
+        error: userError,
+    } = await supabase.auth.getUser();
 
     if (userError) throw userError;
 
@@ -742,14 +731,14 @@ export async function duplicateTask(task: Task): Promise<Task> {
         description: task.description,
         start_date: task.start_date,
         due_date: task.due_date,
-        recurrence: task.recurrence
+        recurrence: task.recurrence,
     };
 
     const duplicatedTask = await createTask(duplicate, 'duplicated', {
         title: {
             old: task.title,
-            new: duplicateTitle
-        }
+            new: duplicateTitle,
+        },
     });
 
     await saveTaskTagIds(duplicatedTask.id, tagIds);
@@ -780,9 +769,9 @@ export async function archiveTask(taskId: string): Promise<Task> {
         changes: {
             title: {
                 old: null,
-                new: archivedTask.title
-            }
-        }
+                new: archivedTask.title,
+            },
+        },
     });
 
     return archivedTask;
@@ -811,9 +800,9 @@ export async function restoreArchivedTask(taskId: string): Promise<Task> {
         changes: {
             title: {
                 old: null,
-                new: restoredTask.title
-            }
-        }
+                new: restoredTask.title,
+            },
+        },
     });
 
     return restoredTask;

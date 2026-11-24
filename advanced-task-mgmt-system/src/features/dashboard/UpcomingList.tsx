@@ -27,5 +27,5 @@ export default function UpcomingList({ upcomingTasks }: UpcomingListProps) {
                 </div>
             )}
         </section>
-    )
+    );
 }

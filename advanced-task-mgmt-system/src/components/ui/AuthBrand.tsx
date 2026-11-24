@@ -6,5 +6,5 @@ export default function AuthBrand() {
             <img src={appicon} alt="TaskHub Logo" className="auth-brand-logo" />
             <span aria-hidden="true">TaskHub</span>
         </div>
-    )
+    );
 }

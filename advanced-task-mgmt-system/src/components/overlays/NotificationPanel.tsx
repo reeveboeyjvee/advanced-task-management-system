@@ -24,7 +24,7 @@ export default function NotificationPanel({
     onMarkAsRead,
     onMarkAllAsRead,
     onDismiss,
-    onClearAll
+    onClearAll,
 }: NotificationPanelProps) {
     // Control whether all notifications or only unread notifications are displayed.
     const [showUnread, setShowUnread] = useState<boolean>(false);
@@ -90,5 +90,5 @@ export default function NotificationPanel({
                 </div>
             )}
         </div>
-    )
+    );
 }

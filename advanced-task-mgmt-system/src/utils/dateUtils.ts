@@ -13,7 +13,11 @@ export function parseDateOnly(date: string | null): Date | null {
 
         // Extract the UTC calendar date rather than the browser's local calendar date.
         // This prevents a UTC timestamp from appearing as the previous or next day.
-        return new Date(parsedDate.getUTCFullYear(), parsedDate.getUTCMonth(), parsedDate.getUTCDate());
+        return new Date(
+            parsedDate.getUTCFullYear(),
+            parsedDate.getUTCMonth(),
+            parsedDate.getUTCDate(),
+        );
     }
 
     // Date-only values must follow the YYYY-MM-DD format.
@@ -98,8 +102,8 @@ export function getNextUtcStartTimestamp(date: string | null): string | null {
         Date.UTC(
             parsedDate.getUTCFullYear(),
             parsedDate.getUTCMonth(),
-            parsedDate.getUTCDate() + 1
-        )
+            parsedDate.getUTCDate() + 1,
+        ),
     );
 
     return nextDay.toISOString();
@@ -127,6 +131,6 @@ export function formatDateOnly(date: string | null): string {
         timeZone: 'UTC',
         day: '2-digit',
         month: '2-digit',
-        year: 'numeric'
+        year: 'numeric',
     }).format(parsedDate);
 }

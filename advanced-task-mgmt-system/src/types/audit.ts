@@ -2,7 +2,8 @@
 export type AuditEntity = 'task' | 'project' | 'section' | 'tag' | 'team' | 'import' | 'export';
 
 // Define the actions recorded in the activity history.
-export type AuditAction = 'created' | 'updated' | 'deleted' | 'archived' | 'restored' | 'duplicated';
+export type AuditAction =
+    'created' | 'updated' | 'deleted' | 'archived' | 'restored' | 'duplicated';
 
 // Describe the previous and new values of a changed field.
 export interface AuditChange {

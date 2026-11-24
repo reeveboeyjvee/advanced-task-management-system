@@ -1,3 +1,3 @@
 export default function TaskActionsMenu() {
-    return <div></div>
+    return <div></div>;
 }

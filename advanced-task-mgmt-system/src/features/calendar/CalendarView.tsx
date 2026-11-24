@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react';
-import FullCalendar, { useCalendarController, type EventClickInfo, 
-    type EventDropInfo } from '@fullcalendar/react';
+import FullCalendar, {
+    useCalendarController,
+    type EventClickInfo,
+    type EventDropInfo,
+} from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/react/daygrid'; // Provides the month-style calendar layout.
 import '@fullcalendar/react/skeleton.css';
-import interactionPlugin from '@fullcalendar/react/interaction'
+import interactionPlugin from '@fullcalendar/react/interaction';
 import { useTaskState, useProjectState, useAppStatus } from '../../state/StateContext';
 import { parseDateOnly, parseUtcDateTime, dateInputToUtcTimestamp } from '../../utils/dateUtils';
 import { updateTask } from '../../api/taskApi';
@@ -35,7 +38,7 @@ export default function CalendarView() {
     // Track whether the task dialog is open.
     const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-    // Find and store the task when the user clicks a calendar event. 
+    // Find and store the task when the user clicks a calendar event.
     function handleEventClick(info: EventClickInfo) {
         const clickedTask = tasks.find((task) => task.id === info.event.id);
         if (clickedTask && selectedTask?.id !== clickedTask.id) {
@@ -96,17 +99,19 @@ export default function CalendarView() {
             dispatch({ type: 'UPDATE_TASK', payload: updatedTask });
 
             showToast(
-                `${updatedTask.title} due date has been rescheduled from ${
-                    format(originalDueDate!, 'dd/MM/yyyy')
-                } to ${
-                    format(newDueDate, 'dd/MM/yyyy')
-                }.`,
-                'success'
+                `${updatedTask.title} due date has been rescheduled from ${format(
+                    originalDueDate!,
+                    'dd/MM/yyyy',
+                )} to ${format(newDueDate, 'dd/MM/yyyy')}.`,
+                'success',
             );
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
         } catch (error) {
             info.revert(); // Restore the original calendar position if saving fails.
-            showToast(`Unable to reschedule ${task.title}. Its original due date has been restored.`,'error');
+            showToast(
+                `Unable to reschedule ${task.title}. Its original due date has been restored.`,
+                'error',
+            );
         }
     }
 
@@ -162,35 +167,37 @@ export default function CalendarView() {
                     className: isOverdue
                         ? 'overdue-task'
                         : isUpcoming
-                            ? 'upcoming-task'
-                            : undefined, // Keep FullCalendar's default colour.
+                          ? 'upcoming-task'
+                          : undefined, // Keep FullCalendar's default colour.
 
                     // Store the overdue result for later calendar styling.
                     extendedProps: {
                         isOverdue,
                         isUpcoming,
-                        projectColor: project?.color || null
-                    }
-                }
-            ]
+                        projectColor: project?.color || null,
+                    },
+                },
+            ];
         });
     }, [tasks, projects]);
 
     if (isLoading) {
-        return <p>Loading calendar tasks...</p>
+        return <p>Loading calendar tasks...</p>;
     }
 
     if (error) {
-        return <p>Unable to load calendar tasks.</p>
+        return <p>Unable to load calendar tasks.</p>;
     }
 
     return (
-        <div className='calendar-page'>
+        <div className="calendar-page">
             {/* Custom toolbar outside the calendar card. */}
             <div className="calendar-page-toolbar">
                 <div className="calendar-toolbar-section">
                     <button onClick={() => controller.prev()}>&lt;</button>
-                    <h2 className="calendar-toolbar-title">{controller.view?.title ?? 'Calendar'}</h2>
+                    <h2 className="calendar-toolbar-title">
+                        {controller.view?.title ?? 'Calendar'}
+                    </h2>
                     <button onClick={() => controller.next()}>&gt;</button>
                     <button onClick={() => controller.today()}>Today</button>
                 </div>
@@ -201,7 +208,7 @@ export default function CalendarView() {
                 </div>
             </div>
             {/* Calendar Grid View */}
-            <div className='calendar-container'>
+            <div className="calendar-container">
                 <FullCalendar
                     plugins={calendarPlugins}
                     initialView="dayGridMonth"
@@ -236,13 +243,18 @@ export default function CalendarView() {
                     controller={controller}
                 />
             </div>
-            <p>Red highlighted tasks are overdue tasks, amber highlighted tasks are upcoming tasks due within
-                7 days. Drag a task onto another day to reschedule the due date, or to click on the task
-                to change it's due date.</p>
-            <p>Note: On mobile phones, rotate your device to landscape mode and minimize the side bar (for small screens only) 
-                to view the day numbers clearly in Calendar Week View.
+            <p>
+                Red highlighted tasks are overdue tasks, amber highlighted tasks are upcoming tasks
+                due within 7 days. Drag a task onto another day to reschedule the due date, or to
+                click on the task to change it's due date.
             </p>
-            {isDialogOpen && selectedTask && <TaskDialog task={selectedTask} onClose={handleClose} />}
+            <p>
+                Note: On mobile phones, rotate your device to landscape mode and minimize the side
+                bar (for small screens only) to view the day numbers clearly in Calendar Week View.
+            </p>
+            {isDialogOpen && selectedTask && (
+                <TaskDialog task={selectedTask} onClose={handleClose} />
+            )}
         </div>
-    )
+    );
 }

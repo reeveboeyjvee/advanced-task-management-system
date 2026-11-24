@@ -115,9 +115,7 @@ export default function CommentList({ taskId, refreshKey }: CommentListProps) {
             // Update only the matching comment in local state.
             // This avoids retrieving the entire comment list again after saving.
             setComments((previous) =>
-                previous.map((comment) =>
-                    comment.id === commentId ? updatedComment : comment
-                )
+                previous.map((comment) => (comment.id === commentId ? updatedComment : comment)),
             );
 
             // Close the editing form after the update succeeds.
@@ -139,17 +137,15 @@ export default function CommentList({ taskId, refreshKey }: CommentListProps) {
             // Restore the comment in the displayed list.
             setComments((previous) =>
                 [...previous, restoredComment].sort(
-                    (a, b) =>
-                        new Date(a.created_at).getTime() -
-                        new Date(b.created_at).getTime()
-                )
+                    (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+                ),
             );
 
             showToast('Comment restored.', 'success');
         } catch (error) {
             showToast(
                 error instanceof Error ? error.message : 'Unable to restore comment.',
-                'error'
+                'error',
             );
         }
     }
@@ -175,12 +171,14 @@ export default function CommentList({ taskId, refreshKey }: CommentListProps) {
             // Show an Undo action for five seconds.
             showToast('Comment deleted.', 'success', {
                 label: 'Undo',
-                onClick: () => {handleUndoDelete(commentToDelete)}
+                onClick: () => {
+                    handleUndoDelete(commentToDelete);
+                },
             });
         } catch (error) {
             showToast(
                 error instanceof Error ? error.message : 'Unable to delete comment.',
-                'error'
+                'error',
             );
         } finally {
             setDeletingCommentId(null);
@@ -255,7 +253,9 @@ export default function CommentList({ taskId, refreshKey }: CommentListProps) {
                                         <button
                                             type="button"
                                             onClick={() => handleSaveComment(comment.id)}
-                                            disabled={!editingText.trim() || savingCommentId !== null}
+                                            disabled={
+                                                !editingText.trim() || savingCommentId !== null
+                                            }
                                         >
                                             {savingCommentId === comment.id ? 'Saving...' : 'Save'}
                                         </button>
@@ -294,7 +294,9 @@ export default function CommentList({ taskId, refreshKey }: CommentListProps) {
                                             onClick={() => handleDeleteComment(comment.id)}
                                             disabled={deletingCommentId !== null}
                                         >
-                                            {deletingCommentId === comment.id ? 'Deleting...' : 'Delete'}
+                                            {deletingCommentId === comment.id
+                                                ? 'Deleting...'
+                                                : 'Delete'}
                                         </button>
                                     </div>
                                 )}
@@ -308,5 +310,5 @@ export default function CommentList({ taskId, refreshKey }: CommentListProps) {
                 when the existing comments are still available. */}
             {error && comments.length > 0 && <p role="alert">{error}</p>}
         </div>
-    )
+    );
 }

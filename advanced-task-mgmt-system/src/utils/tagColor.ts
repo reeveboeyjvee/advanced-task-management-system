@@ -5,9 +5,7 @@ const LIGHT_TEXT = '#ffffff';
 function toLinearRgb(channel: number): number {
     const normalized = channel / 255;
 
-    return normalized <= 0.04045
-        ? normalized / 12.92
-        : ((normalized + 0.055) / 1.055) ** 2.4;
+    return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
 }
 
 // Calculate WCAG relative luminance.
@@ -36,13 +34,16 @@ function getContrastRatio(color1: string, color2: string): number {
 
 // Choose the text color with the stronger contrast against the background.
 export function getContrastingTextColor(backgroundColor: string): string {
-    const hex = backgroundColor.startsWith('#')
-        ? backgroundColor
-        : `#${backgroundColor}`;
+    const hex = backgroundColor.startsWith('#') ? backgroundColor : `#${backgroundColor}`;
 
-    const normalizedHex = hex.length === 4
-        ? `#${hex.slice(1).split('').map((digit) => digit + digit).join('')}`
-        : hex;
+    const normalizedHex =
+        hex.length === 4
+            ? `#${hex
+                  .slice(1)
+                  .split('')
+                  .map((digit) => digit + digit)
+                  .join('')}`
+            : hex;
 
     if (!/^#[\da-f]{6}$/i.test(normalizedHex)) {
         return DARK_TEXT;

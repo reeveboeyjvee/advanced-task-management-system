@@ -7,30 +7,31 @@ import type { Audit } from '../types/audit';
 import AuditHistoryPage from './AuditHistoryPage';
 
 vi.mock('../api/auditApi', () => ({
-    getAllAuditLogs: vi.fn()
+    getAllAuditLogs: vi.fn(),
 }));
 
 vi.mock('../api/taskApi', () => ({
-    getTasksByIds: vi.fn()
+    getTasksByIds: vi.fn(),
 }));
 
 vi.mock('../api/teamApi', () => ({
-    getTeamsByIds: vi.fn()
+    getTeamsByIds: vi.fn(),
 }));
 
 vi.mock('../state/StateContext', () => ({
     usePeopleState: () => ({
         users: [
             { id: 'actor-1', name: 'Morgan Admin', email: 'morgan@example.com' },
-            { id: 'member-1', name: 'Alex Member', email: 'alex@example.com' }
+            { id: 'member-1', name: 'Alex Member', email: 'alex@example.com' },
         ],
-        avatarColors: {}
+        avatarUrls: {},
+        avatarColors: {},
     }),
     useProjectState: () => ({
         projects: [],
         archivedProjects: [],
-        sections: []
-    })
+        sections: [],
+    }),
 }));
 
 describe('AuditHistoryPage', () => {
@@ -44,7 +45,7 @@ describe('AuditHistoryPage', () => {
                 entity_id: 'team-1',
                 action: 'updated',
                 changes: { member: { old: null, new: 'member-1' } },
-                changed_at: '2026-11-17T04:13:47.629Z'
+                changed_at: '2026-11-17T04:13:47.629Z',
             },
             {
                 id: 'audit-removed',
@@ -53,8 +54,8 @@ describe('AuditHistoryPage', () => {
                 entity_id: 'team-1',
                 action: 'updated',
                 changes: { member: { old: 'member-1', new: null } },
-                changed_at: '2026-11-17T04:14:47.629Z'
-            }
+                changed_at: '2026-11-17T04:14:47.629Z',
+            },
         ] as Audit[]);
         vi.mocked(getTasksByIds).mockResolvedValue([]);
         vi.mocked(getTeamsByIds).mockResolvedValue([
@@ -64,15 +65,19 @@ describe('AuditHistoryPage', () => {
                 description: '',
                 created_by: 'actor-1',
                 created_at: '',
-                deleted_at: null
-            }
+                deleted_at: null,
+            },
         ]);
     });
 
     it('shows the affected member for individual team additions and removals', async () => {
         render(<AuditHistoryPage />);
 
-        expect(await screen.findByText('Team member added to: Alex Member QA Team')).toBeInTheDocument();
-        expect(screen.getByText('Team member removed from: Alex Member QA Team')).toBeInTheDocument();
+        expect(
+            await screen.findByText('Team member added to: Alex Member QA Team'),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText('Team member removed from: Alex Member QA Team'),
+        ).toBeInTheDocument();
     });
 });

@@ -31,5 +31,5 @@ export default function AppLayout({ children }: LayoutProps) {
                 <TaskDialog task={null} initialProjectId={null} onClose={handleCloseTaskDialog} />
             )}
         </div>
-    )
+    );
 }

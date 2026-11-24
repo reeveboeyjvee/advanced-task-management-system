@@ -1,5 +1,9 @@
-import { createSection, updateSection, deleteSection, type CreateSectionInput,
-     type UpdateSectionInput
+import {
+    createSection,
+    updateSection,
+    deleteSection,
+    type CreateSectionInput,
+    type UpdateSectionInput,
 } from '../api/sectionApi';
 import { useAppStatus } from '../state/StateContext';
 import { useToast } from '../state/ToastContext';
@@ -11,15 +15,15 @@ export function useSections() {
     // Create a section and refresh the shared data
     async function addSection(
         section: CreateSectionInput,
-        options: { 
-            notify?: boolean; 
+        options: {
+            notify?: boolean;
             recordAudit?: boolean;
             refresh?: boolean;
-        } = {}
+        } = {},
     ): Promise<boolean> {
         try {
             await createSection(section, {
-                recordAudit: options?.recordAudit
+                recordAudit: options?.recordAudit,
             });
             if (options.refresh !== false) await refreshData();
             if (options.notify !== false) showToast('Section created successfully.', 'success');
@@ -35,7 +39,7 @@ export function useSections() {
     async function editSection(
         sectionId: string,
         updates: UpdateSectionInput,
-        options: { notify?: boolean } = {}
+        options: { notify?: boolean } = {},
     ): Promise<boolean> {
         try {
             await updateSection(sectionId, updates);
@@ -52,7 +56,7 @@ export function useSections() {
     // Delete a section and refresh the shared data
     async function removeSection(
         sectionId: string,
-        options: { notify?: boolean } = {}
+        options: { notify?: boolean } = {},
     ): Promise<boolean> {
         try {
             await deleteSection(sectionId);
@@ -66,5 +70,5 @@ export function useSections() {
         }
     }
 
-    return { addSection, editSection, removeSection }
+    return { addSection, editSection, removeSection };
 }

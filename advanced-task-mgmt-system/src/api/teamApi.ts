@@ -12,21 +12,21 @@ export type UpdateTeamInput = Partial<CreateTeamInput>;
 // Identify which team fields have changed.
 function getTeamChanges(
     previous: Pick<Team, 'name' | 'description'>,
-    updated: Pick<Team, 'name' | 'description'>
+    updated: Pick<Team, 'name' | 'description'>,
 ): Record<string, AuditChange> | null {
     const changes: Record<string, AuditChange> = {};
 
     if (previous.name !== updated.name) {
         changes.name = {
             old: previous.name,
-            new: updated.name
+            new: updated.name,
         };
     }
 
     if (previous.description !== updated.description) {
         changes.description = {
             old: previous.description,
-            new: updated.description
+            new: updated.description,
         };
     }
 
@@ -50,10 +50,7 @@ export async function getTeams(): Promise<Team[]> {
 export async function getTeamsByIds(teamIds: string[]): Promise<Team[]> {
     if (teamIds.length === 0) return [];
 
-    const { data, error } = await supabase
-        .from('teams')
-        .select('*')
-        .in('id', teamIds);
+    const { data, error } = await supabase.from('teams').select('*').in('id', teamIds);
 
     if (error) throw error;
 
@@ -62,11 +59,7 @@ export async function getTeamsByIds(teamIds: string[]): Promise<Team[]> {
 
 // Create a new team and record the activity.
 export async function createTeam(team: CreateTeamInput): Promise<Team> {
-    const { data, error } = await supabase
-        .from('teams')
-        .insert(team)
-        .select('*')
-        .single();
+    const { data, error } = await supabase.from('teams').insert(team).select('*').single();
 
     if (error) throw error;
 
@@ -106,7 +99,7 @@ export async function updateTeam(teamId: string, updates: UpdateTeamInput): Prom
     if (changes) {
         changes.entity_name = {
             old: previousTeam.name,
-            new: previousTeam.name
+            new: previousTeam.name,
         };
     }
 
@@ -120,9 +113,9 @@ export async function updateTeam(teamId: string, updates: UpdateTeamInput): Prom
                 ...changes,
                 entity_name: {
                     old: previousTeam.name,
-                    new: updatedTeam.name
-                }
-            }
+                    new: updatedTeam.name,
+                },
+            },
         });
     }
 
@@ -162,13 +155,13 @@ export async function deleteTeam(teamId: string): Promise<Team> {
         changes: {
             name: {
                 old: deletedTeam.name,
-                new: null
+                new: null,
             },
             member_count: {
                 old: memberCount,
-                new: null
-            }
-        }
+                new: null,
+            },
+        },
     });
 
     return deletedTeam;
@@ -183,16 +176,16 @@ export async function recordTeamCreatedAudit(team: Team, memberCount: number): P
         changes: {
             name: {
                 old: null,
-                new: team.name
+                new: team.name,
             },
             description: {
                 old: null,
-                new: team.description
+                new: team.description,
             },
             member_count: {
                 old: null,
-                new: memberCount
-            }
-        }
+                new: memberCount,
+            },
+        },
     });
 }

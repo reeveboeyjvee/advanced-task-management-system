@@ -18,7 +18,7 @@ export default function KanbanColumn({
     status,
     children,
     dropPlaceholderIndex = null,
-    dropPlaceholderHeight = 120
+    dropPlaceholderHeight = 120,
 }: KanbanColumnProps) {
     // Register this column with dnd-kit using its task status as a unique ID.
     // The returned ref connects the column's DOM element to the drop target.
@@ -37,20 +37,15 @@ export default function KanbanColumn({
                 className="kanban-drop-placeholder"
                 style={{ height: dropPlaceholderHeight }}
                 aria-hidden="true"
-            />
+            />,
         );
     }
 
     return (
-        <div
-            ref={ref}
-            className={`kanban-column${isDropTarget ? ' kanban-column-over' : ''}`}
-        >
+        <div ref={ref} className={`kanban-column${isDropTarget ? ' kanban-column-over' : ''}`}>
             <h2>{status}</h2>
 
-            <div className="kanban-column-content">
-                {columnItems}
-            </div>
+            <div className="kanban-column-content">{columnItems}</div>
         </div>
-    )
+    );
 }

@@ -1,17 +1,27 @@
 import { useMemo, useRef, useState, useEffect } from 'react';
 import type { Task } from '../../types/task';
-import { ReactGanttChart, type GanttHandle, type GanttScaleKey, 
-    type Task as GanttTask, type TaskTransformed
+import {
+    ReactGanttChart,
+    type GanttHandle,
+    type GanttScaleKey,
+    type Task as GanttTask,
+    type TaskTransformed,
 } from '@jaeungkim/gantt-chart';
 import '@jaeungkim/gantt-chart/style.css';
-import { useTaskState, usePeopleState, useProjectState, useAppStatus, 
-    useDependencyState 
+import {
+    useTaskState,
+    usePeopleState,
+    useProjectState,
+    useAppStatus,
+    useDependencyState,
 } from '../../state/StateContext';
 import { getDatedTimelineTasks, mapTasksToGanttTasks } from './timelineMapper';
 import { getTimelineScheduleConflicts } from './timelineConflictChecker';
 import { dateInputToUtcTimestamp, parseUtcDateTime } from '../../utils/dateUtils';
-import { getTaskScheduleConflicts, getDependentTaskScheduleConflicts, 
-    shiftTaskScheduleToStart
+import {
+    getTaskScheduleConflicts,
+    getDependentTaskScheduleConflicts,
+    shiftTaskScheduleToStart,
 } from '../../logic/dependencyRules';
 import { useTasks } from '../../hooks/useTasks';
 import { useToast } from '../../state/ToastContext';
@@ -68,7 +78,7 @@ function escapeCssString(value: string): string {
 }
 
 // Number of days before a deadline when a task is highlighted as due soon.
-const DUE_SOON_DAYS = 7; 
+const DUE_SOON_DAYS = 7;
 
 // Adjust to match how your app marks a finished task.
 function isTaskComplete(task: Task): boolean {
@@ -96,7 +106,7 @@ function getDeadlineClassName(task: Task, now: number): string | undefined {
 }
 
 export default function TimelineView() {
-    // Retrieve tasks, registered user profiles, dependencies, loading/error states from 
+    // Retrieve tasks, registered user profiles, dependencies, loading/error states from
     // shared application state.
     const { tasks } = useTaskState();
     const { users } = usePeopleState();
@@ -143,25 +153,22 @@ export default function TimelineView() {
     // Exclude archived tasks from the active Timeline.
     const activeTasks = useMemo(
         () => tasks.filter((task) => task.archived_at === null && task.deleted_at === null),
-        [tasks]
+        [tasks],
     );
 
     // Look up active tasks by ID without repeatedly searching the task array.
     const activeTasksById = useMemo(
         () => new Map(activeTasks.map((task) => [task.id, task])),
-        [activeTasks]
+        [activeTasks],
     );
 
     // Keep only active tasks with valid start and due dates.
-    const visibleTasks = useMemo(
-        () => getDatedTimelineTasks(activeTasks),
-        [activeTasks]
-    );
+    const visibleTasks = useMemo(() => getDatedTimelineTasks(activeTasks), [activeTasks]);
 
     // Create a lookup Set for tasks displayed in the Timeline.
     const visibleTaskIds = useMemo(
         () => new Set(visibleTasks.map((task) => task.id)),
-        [visibleTasks]
+        [visibleTasks],
     );
 
     // Only include dependencies where both tasks are visible.
@@ -170,35 +177,32 @@ export default function TimelineView() {
             dependencies.filter(
                 (dependency) =>
                     visibleTaskIds.has(dependency.task_id) &&
-                    visibleTaskIds.has(dependency.depends_on_task_id)
+                    visibleTaskIds.has(dependency.depends_on_task_id),
             ),
-        [dependencies, visibleTaskIds]
+        [dependencies, visibleTaskIds],
     );
 
     // Calculate scheduling conflicts once for both the chart and warning panel.
     const scheduleConflicts = useMemo(
         () => getTimelineScheduleConflicts(visibleTasks, visibleDependencies),
-        [visibleTasks, visibleDependencies]
+        [visibleTasks, visibleDependencies],
     );
 
     // Reuse the conflict results when assigning Gantt bar styling.
     const conflictTaskIds = useMemo(
         () => new Set(scheduleConflicts.map((conflict) => conflict.task.id)),
-        [scheduleConflicts]
+        [scheduleConflicts],
     );
 
     // Create a lookup map to find user details quickly using their IDs.
-    const usersById = useMemo(
-        () => new Map(users.map((user) => [user.id, user])),
-        [users]
-    );
+    const usersById = useMemo(() => new Map(users.map((user) => [user.id, user])), [users]);
 
     // Create a lookup map to find project details quickly using their IDs.
     const projectsById = useMemo(
         () => new Map(projects.map((project) => [project.id, project])),
-        [projects]
+        [projects],
     );
-        
+
     // Convert validated tasks into the Gantt chart format.
     // The task name stays as the plain title so the tooltip shows the title only.
     // Each task also receives its project colour and CSS classes for its own
@@ -210,7 +214,9 @@ export default function TimelineView() {
 
                 if (!task) return ganttTask;
 
-                const projectColor = task.project_id ? projectsById.get(task.project_id)?.color : null;
+                const projectColor = task.project_id
+                    ? projectsById.get(task.project_id)?.color
+                    : null;
 
                 return {
                     ...ganttTask,
@@ -218,10 +224,12 @@ export default function TimelineView() {
                     className: [
                         ganttTask.className,
                         getTaskClassName(task.id),
-                        getDeadlineClassName(task, now)
-                    ].filter(Boolean).join(' ')
+                        getDeadlineClassName(task, now),
+                    ]
+                        .filter(Boolean)
+                        .join(' '),
                 };
-            }
+            },
         );
     }, [visibleTasks, visibleDependencies, conflictTaskIds, activeTasksById, projectsById, now]);
 
@@ -236,12 +244,12 @@ export default function TimelineView() {
                         ? projectsById.get(task.project_id)?.color
                         : null;
                     const assigneeName = task.assignee_id
-                        ? usersById.get(task.assignee_id)?.name ?? 'Unassigned'
+                        ? (usersById.get(task.assignee_id)?.name ?? 'Unassigned')
                         : 'Unassigned';
 
                     const rules = [
                         // Task list only: " (Assignee name)" after the title.
-                        `.gantt-grid-row.${taskClass} .gantt-grid-cell:first-child::after { content: " (${escapeCssString(assigneeName)})"; }`
+                        `.gantt-grid-row.${taskClass} .gantt-grid-cell:first-child::after { content: " (${escapeCssString(assigneeName)})"; }`,
                     ];
 
                     if (isValidHexColor(projectColor)) {
@@ -252,21 +260,21 @@ export default function TimelineView() {
                         // Conflict bars keep their own white text.
                         rules.push(
                             `.gantt-task-bar.${taskClass}:not(.timeline-task-conflict), ` +
-                            `.gantt-task-bar.${taskClass}:not(.timeline-task-conflict) * ` +
-                            `{ color: ${getReadableTextColor(projectColor)} !important; }`
+                                `.gantt-task-bar.${taskClass}:not(.timeline-task-conflict) * ` +
+                                `{ color: ${getReadableTextColor(projectColor)} !important; }`,
                         );
                     }
 
                     return rules.join('\n');
                 })
                 .join('\n'),
-        [visibleTasks, projectsById, usersById]
+        [visibleTasks, projectsById, usersById],
     );
 
     // Identify overlapping schedules for each assignee.
     const workloadOverlaps = useMemo(
         () => getTimelineWorkloadOverlaps(visibleTasks, users),
-        [visibleTasks, users]
+        [visibleTasks, users],
     );
 
     // Move a task's start date to the latest prerequisite completion date.
@@ -309,13 +317,11 @@ export default function TimelineView() {
             Date.UTC(
                 latestDueDate.getUTCFullYear(),
                 latestDueDate.getUTCMonth(),
-                latestDueDate.getUTCDate() + 1
-            )
+                latestDueDate.getUTCDate() + 1,
+            ),
         );
 
-        const newStartDate = dateInputToUtcTimestamp(
-            nextStartDate.toISOString().slice(0, 10)
-        );
+        const newStartDate = dateInputToUtcTimestamp(nextStartDate.toISOString().slice(0, 10));
 
         if (!newStartDate) return;
 
@@ -323,7 +329,7 @@ export default function TimelineView() {
         const shiftedSchedule = shiftTaskScheduleToStart(
             task.start_date,
             task.due_date,
-            newStartDate
+            newStartDate,
         );
 
         if (!shiftedSchedule) {
@@ -337,7 +343,7 @@ export default function TimelineView() {
                 task.id,
                 shiftedSchedule.due_date,
                 activeTasks,
-                dependencies
+                dependencies,
             );
 
             if (dependentConflicts.length > 0) {
@@ -366,7 +372,8 @@ export default function TimelineView() {
         const changedTask = updatedTasks.find((updatedTask) => {
             const originalTask = originalTasksById.get(updatedTask.id);
 
-            return (originalTask &&
+            return (
+                originalTask &&
                 (originalTask.startDate !== updatedTask.startDate ||
                     originalTask.endDate !== updatedTask.endDate)
             );
@@ -420,7 +427,7 @@ export default function TimelineView() {
             taskId,
             startTimestamp,
             activeTasks,
-            dependencies
+            dependencies,
         );
 
         // Check whether the proposed due date creates conflicts for dependent tasks.
@@ -428,13 +435,13 @@ export default function TimelineView() {
             taskId,
             dueTimestamp,
             activeTasks,
-            dependencies
+            dependencies,
         );
 
         if (prerequisiteConflicts.length > 0 || dependentConflicts.length > 0) {
             showToast(
                 'This schedule conflicts with task dependencies. The changes were not saved.',
-                'error'
+                'error',
             );
             setChartVersion((previous) => previous + 1);
             return;
@@ -449,12 +456,12 @@ export default function TimelineView() {
                 taskId,
                 {
                     start_date: startTimestamp,
-                    due_date: dueTimestamp
+                    due_date: dueTimestamp,
                 },
                 {
                     refresh: false,
-                    showToast: false
-                }
+                    showToast: false,
+                },
             );
 
             if (success) {
@@ -512,11 +519,11 @@ export default function TimelineView() {
     }
 
     if (isLoading || isLoadingDependencies) {
-        return <p>Loading timeline tasks...</p>
+        return <p>Loading timeline tasks...</p>;
     }
 
     if (error || dependencyError) {
-        return <p>Unable to load timeline data.</p>
+        return <p>Unable to load timeline data.</p>;
     }
 
     return (
@@ -527,8 +534,12 @@ export default function TimelineView() {
             <div className="timeline-controls">
                 <DependencyArrow />
                 <div className="timeline-toolbar">
-                    <button type="button" onClick={handleScrollToToday}>Today</button>
-                    <button type="button" onClick={handleZoomToFit}>Fit</button>
+                    <button type="button" onClick={handleScrollToToday}>
+                        Today
+                    </button>
+                    <button type="button" onClick={handleZoomToFit}>
+                        Fit
+                    </button>
                     <label>
                         Timeline Scale
                         <select
@@ -574,7 +585,7 @@ export default function TimelineView() {
                     allowLinkDelete={false}
                     onTasksChange={handleTasksChange}
                     onTaskClick={handleTaskClick}
-                />                       
+                />
             </div>
             {isDialogOpen && (
                 <TaskDialog
@@ -589,5 +600,5 @@ export default function TimelineView() {
                 onMoveStart={handleMoveTaskStart}
             />
         </div>
-    )
+    );
 }

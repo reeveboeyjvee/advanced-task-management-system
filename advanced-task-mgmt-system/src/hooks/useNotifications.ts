@@ -3,7 +3,7 @@ import { AuthContext } from '../state/AuthContext';
 import {
     getNotifications,
     markNotificationAsRead,
-    markAllNotificationsAsRead
+    markAllNotificationsAsRead,
 } from '../api/notificationApi';
 import { supabase } from '../api/supabase';
 import type { Notification } from '../types/notification';
@@ -67,7 +67,7 @@ export default function useNotifications() {
             setDismissedIds(
                 Array.isArray(parsed)
                     ? parsed.filter((id): id is string => typeof id === 'string')
-                    : []
+                    : [],
             );
         } catch {
             // Use an empty array if the stored data is invalid or cannot
@@ -99,14 +99,14 @@ export default function useNotifications() {
     // in the notification list.
     const visibleNotifications = useMemo(
         () => notifications.filter((notification) => !dismissedIds.includes(notification.id)),
-        [notifications, dismissedIds]
+        [notifications, dismissedIds],
     );
 
     // Count unread notifications that are still visible to the user.
     // Dismissed notifications are excluded from the unread count.
     const unreadCount = useMemo(
         () => visibleNotifications.filter((notification) => !notification.is_read).length,
-        [visibleNotifications]
+        [visibleNotifications],
     );
 
     // Retrieve the latest notification records for the logged-in user.
@@ -134,7 +134,7 @@ export default function useNotifications() {
             // Update the notification list with the latest database records.
             setNotifications((current) => {
                 const notificationMap = new Map(
-                    current.map((notification) => [notification.id, notification])
+                    current.map((notification) => [notification.id, notification]),
                 );
 
                 data.forEach((notification) => {
@@ -142,14 +142,13 @@ export default function useNotifications() {
                 });
 
                 return Array.from(notificationMap.values()).sort(
-                    (a, b) =>
-                        new Date(b.created_at).getTime() -
-                        new Date(a.created_at).getTime()
+                    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
                 );
             });
         } catch (error) {
             // Display the actual error message when available.
-            const message = error instanceof Error ? error.message : 'Unable to load notifications.';
+            const message =
+                error instanceof Error ? error.message : 'Unable to load notifications.';
             setError(message);
         } finally {
             // Stop the loading state whether the request succeeds or fails.
@@ -178,7 +177,7 @@ export default function useNotifications() {
                     event: 'INSERT',
                     schema: 'public',
                     table: 'notifications',
-                    filter: `user_id=eq.${user.id}`
+                    filter: `user_id=eq.${user.id}`,
                 },
                 (payload) => {
                     // Convert the incoming database record into a notification.
@@ -187,14 +186,14 @@ export default function useNotifications() {
                     // Add the notification only if it is not already in the list.
                     setNotifications((current) => {
                         const alreadyExists = current.some(
-                            (notification) => notification.id === newNotification.id
+                            (notification) => notification.id === newNotification.id,
                         );
 
                         if (alreadyExists) return current;
 
                         return [newNotification, ...current];
                     });
-                }
+                },
             )
             .subscribe((status) => {
                 // Refresh notifications after the Realtime subscription becomes active.
@@ -225,13 +224,14 @@ export default function useNotifications() {
             // Other notification records remain unchanged.
             setNotifications((current) =>
                 current.map((notification) =>
-                    notification.id === notificationId ? updatedNotification : notification
-                )
+                    notification.id === notificationId ? updatedNotification : notification,
+                ),
             );
         } catch (error) {
             // Store the error message and pass the error to the caller
             // so the component using this hook can handle the failure.
-            const message = error instanceof Error ? error.message : 'Unable to mark notification as read.';
+            const message =
+                error instanceof Error ? error.message : 'Unable to mark notification as read.';
             setError(message);
             throw error;
         }
@@ -250,18 +250,20 @@ export default function useNotifications() {
             // Create a Map to match updated notification records by their IDs.
             // This makes it easier to find the updated version of each record.
             const updatedById = new Map(
-                updatedNotifications.map((notification) => [notification.id, notification])
+                updatedNotifications.map((notification) => [notification.id, notification]),
             );
 
             // Replace the existing notification records with their updated versions.
             // Notifications not returned by the API remain unchanged.
             setNotifications((current) =>
-                current.map((notification) => updatedById.get(notification.id) ?? notification)
+                current.map((notification) => updatedById.get(notification.id) ?? notification),
             );
         } catch (error) {
             // Store the error message and pass the error to the caller.
             const message =
-                error instanceof Error ? error.message : 'Unable to mark all notifications as read.';
+                error instanceof Error
+                    ? error.message
+                    : 'Unable to mark all notifications as read.';
             setError(message);
             throw error;
         }
@@ -272,7 +274,7 @@ export default function useNotifications() {
     function dismissNotification(notificationId: string): void {
         setDismissedIds((current) =>
             // Avoid adding the same notification ID more than once.
-            current.includes(notificationId) ? current : [...current, notificationId]
+            current.includes(notificationId) ? current : [...current, notificationId],
         );
     }
 
@@ -281,7 +283,7 @@ export default function useNotifications() {
     function clearAllNotifications(): void {
         setDismissedIds((current) => [
             // Set removes duplicate IDs before converting the result back into an array.
-            ...new Set([...current, ...notifications.map((notification) => notification.id)])
+            ...new Set([...current, ...notifications.map((notification) => notification.id)]),
         ]);
     }
 
@@ -296,6 +298,6 @@ export default function useNotifications() {
         markAsRead,
         markAllAsRead,
         dismissNotification,
-        clearAllNotifications
-    }
+        clearAllNotifications,
+    };
 }

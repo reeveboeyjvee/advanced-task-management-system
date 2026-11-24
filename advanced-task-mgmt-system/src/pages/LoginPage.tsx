@@ -15,7 +15,7 @@ const startupViewRoutes: Record<string, string> = {
     timeline: '/timeline',
     projects: '/projects',
     team: '/team',
-    'audit-history': '/history'
+    'audit-history': '/history',
 };
 
 // Error message for each field (a missing key means the field is valid).
@@ -24,7 +24,7 @@ type LoginFieldErrors = Partial<Record<'email' | 'password', string>>;
 // Input id for each field, in the order they appear on screen.
 const fieldIds: Record<keyof LoginFieldErrors, string> = {
     email: 'email',
-    password: 'password'
+    password: 'password',
 };
 
 export default function LoginPage() {
@@ -88,7 +88,7 @@ export default function LoginPage() {
         // Stop if the form contains validation errors, and move focus to the
         // first invalid field so keyboard and screen-reader users land on it.
         const firstInvalid = (Object.keys(fieldIds) as (keyof LoginFieldErrors)[]).find(
-            (field) => validationErrors[field]
+            (field) => validationErrors[field],
         );
         if (firstInvalid) {
             document.getElementById(fieldIds[firstInvalid])?.focus();
@@ -103,7 +103,10 @@ export default function LoginPage() {
             showToast('Login successful.', 'success');
 
             // Retrieve the authenticated user's saved startup preference.
-            const { data: { user }, error } = await supabase.auth.getUser();
+            const {
+                data: { user },
+                error,
+            } = await supabase.auth.getUser();
             if (error) throw error;
             const startupView = user?.user_metadata?.startup_view;
 
@@ -116,7 +119,7 @@ export default function LoginPage() {
         } catch (error) {
             showToast(
                 error instanceof Error ? error.message : 'Something went wrong. Please try again.',
-                'error'
+                'error',
             );
         } finally {
             // Re-enable the login button after the request finishes.
@@ -193,7 +196,12 @@ export default function LoginPage() {
                     </div>
 
                     {/* Submit the login form */}
-                    <button type="submit" className="auth-button" disabled={isLoading} aria-busy={isLoading}>
+                    <button
+                        type="submit"
+                        className="auth-button"
+                        disabled={isLoading}
+                        aria-busy={isLoading}
+                    >
                         {isLoading ? 'Logging in...' : 'Login'}
                     </button>
                 </form>
@@ -208,5 +216,5 @@ export default function LoginPage() {
                 </div>
             </div>
         </main>
-    )
+    );
 }

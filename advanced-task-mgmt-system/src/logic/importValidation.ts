@@ -90,7 +90,9 @@ function parseCsvContent(csvContent: string): string[][] {
                     index++;
                 }
             } else {
-                throw new Error('The CSV file contains unexpected characters after a quoted value.');
+                throw new Error(
+                    'The CSV file contains unexpected characters after a quoted value.',
+                );
             }
 
             continue;
@@ -165,7 +167,7 @@ const csvHeaders = [
     'Archived At',
     'Deleted At',
     'Created At',
-    'Updated At'
+    'Updated At',
 ] as const;
 
 // Validate the headers, rows and field values of an imported CSV file.
@@ -203,13 +205,15 @@ export function validateProjectDataCsv(csvContent: string): Record<string, strin
 
     // Reject columns that are not part of the supported export format.
     for (const header of headers) {
-        if (!csvHeaders.includes(header as typeof csvHeaders[number])) {
+        if (!csvHeaders.includes(header as (typeof csvHeaders)[number])) {
             errors.push(`Unsupported CSV header: ${header}.`);
         }
     }
 
     if (errors.length > 0) {
-        throw new Error(`CSV validation failed:\n${errors.map((error) => `- ${error}`).join('\n')}`);
+        throw new Error(
+            `CSV validation failed:\n${errors.map((error) => `- ${error}`).join('\n')}`,
+        );
     }
 
     const validPriorities = ['Low', 'Medium', 'High', 'Urgent'];
@@ -224,13 +228,15 @@ export function validateProjectDataCsv(csvContent: string): Record<string, strin
         const path = `Row ${rowNumber}`;
 
         if (values.length !== headers.length) {
-            errors.push(`${path} must contain ${headers.length} columns, but ${values.length} were found.`);
+            errors.push(
+                `${path} must contain ${headers.length} columns, but ${values.length} were found.`,
+            );
             return;
         }
 
         // Convert the row into an object so fields can be accessed by their header names.
         const record = Object.fromEntries(
-            headers.map((header, columnIndex) => [header, values[columnIndex]])
+            headers.map((header, columnIndex) => [header, values[columnIndex]]),
         ) as Record<string, string>;
 
         // Check fields that must contain values.
@@ -240,8 +246,8 @@ export function validateProjectDataCsv(csvContent: string): Record<string, strin
             'Priority',
             'Status',
             'Created At',
-            'Updated At'
-        ]
+            'Updated At',
+        ];
 
         for (const field of requiredFields) {
             if (!record[field] || record[field].trim().length === 0) {
@@ -259,12 +265,7 @@ export function validateProjectDataCsv(csvContent: string): Record<string, strin
         }
 
         // Optional date fields may be empty, but supplied values must be valid.
-        const dateFields = [
-            'Start Date',
-            'Due Date',
-            'Archived At',
-            'Deleted At'
-        ]
+        const dateFields = ['Start Date', 'Due Date', 'Archived At', 'Deleted At'];
 
         for (const field of dateFields) {
             const value = record[field];
@@ -292,22 +293,24 @@ export function validateProjectDataCsv(csvContent: string): Record<string, strin
     });
 
     if (errors.length > 0) {
-        throw new Error(`CSV validation failed:\n${errors.map((error) => `- ${error}`).join('\n')}`);
+        throw new Error(
+            `CSV validation failed:\n${errors.map((error) => `- ${error}`).join('\n')}`,
+        );
     }
 
     return validatedRows;
 }
 
 // Validate relationships and duplicate records in imported CSV task rows.
-export async function validateProjectDataCsvRelationships(rows: Record<string, string>[]): Promise<void> {
+export async function validateProjectDataCsvRelationships(
+    rows: Record<string, string>[],
+): Promise<void> {
     const errors: string[] = [];
 
     // Retrieve registered users to validate task assignee emails.
     const users: UserListItem[] = await getUsers();
 
-    const userEmails = new Set(
-        users.map((user) => user.email.trim().toLowerCase())
-    );
+    const userEmails = new Set(users.map((user) => user.email.trim().toLowerCase()));
 
     // Store task IDs and lookup information for related records.
     const taskIds = new Set<string>();
@@ -431,7 +434,9 @@ export async function validateProjectDataCsvRelationships(rows: Record<string, s
                 const parentTask = tasksById.get(parentTaskId);
 
                 if (!parentTask) {
-                    errors.push(`${path} references a parent task that does not exist: ${parentTaskId}.`);
+                    errors.push(
+                        `${path} references a parent task that does not exist: ${parentTaskId}.`,
+                    );
                 } else {
                     if (parentTask['Project ID'] !== row['Project ID']) {
                         errors.push(`${path} references a parent task from a different project.`);
@@ -446,14 +451,18 @@ export async function validateProjectDataCsvRelationships(rows: Record<string, s
 
         // Check that the assigned user exists.
         if (assigneeEmail && !userEmails.has(assigneeEmail)) {
-            errors.push(`${path} references an assignee email that does not exist: ${assigneeEmail}.`);
+            errors.push(
+                `${path} references an assignee email that does not exist: ${assigneeEmail}.`,
+            );
         }
 
         const assigneeName = row['Assignee'].trim();
 
         // Assignee name and email must either both be present or both be empty.
         if (Boolean(assigneeName) !== Boolean(assigneeEmail)) {
-            errors.push(`${path} must contain both Assignee and Assignee Email, or leave both empty.`);
+            errors.push(
+                `${path} must contain both Assignee and Assignee Email, or leave both empty.`,
+            );
         }
 
         // The task due date cannot be earlier than its start date.
@@ -545,7 +554,9 @@ export async function validateProjectDataCsvRelationships(rows: Record<string, s
             const relatedTask = tasksById.get(dependency.id);
 
             if (relatedTask && relatedTask['Task Title'] !== dependency.name) {
-                errors.push(`${path} contains an incorrect task title for dependency ${dependency.id}.`);
+                errors.push(
+                    `${path} contains an incorrect task title for dependency ${dependency.id}.`,
+                );
             }
 
             const pair = JSON.stringify([row['Task ID'], dependency.id]);
@@ -596,7 +607,7 @@ export async function validateProjectDataCsvRelationships(rows: Record<string, s
     // Reject the CSV import when any relationship or duplicate is invalid.
     if (errors.length > 0) {
         throw new Error(
-            `CSV relationship validation failed:\n${errors.map((error) => `- ${error}`).join('\n')}`
+            `CSV relationship validation failed:\n${errors.map((error) => `- ${error}`).join('\n')}`,
         );
     }
 }
@@ -656,7 +667,7 @@ export function validateProjectDataJson(jsonContent: string): ProjectDataExport 
         'tasks',
         'tags',
         'taskTags',
-        'taskDependencies'
+        'taskDependencies',
     ] as const;
 
     for (const collectionName of collectionNames) {
@@ -671,8 +682,11 @@ export function validateProjectDataJson(jsonContent: string): ProjectDataExport 
 
     // Check that a field contains a non-empty string.
     // allowEmpty permits an empty string when the field supports it.
-    function checkString(record: Record<string, unknown>, field: string, path: string, 
-        allowEmpty = false
+    function checkString(
+        record: Record<string, unknown>,
+        field: string,
+        path: string,
+        allowEmpty = false,
     ): void {
         const value = record[field];
 
@@ -682,7 +696,11 @@ export function validateProjectDataJson(jsonContent: string): ProjectDataExport 
     }
 
     // Check that a field contains either a string or null.
-    function checkNullableString(record: Record<string, unknown>, field: string, path: string): void {
+    function checkNullableString(
+        record: Record<string, unknown>,
+        field: string,
+        path: string,
+    ): void {
         const value = record[field];
 
         if (value !== null && typeof value !== 'string') {
@@ -845,7 +863,9 @@ export function validateProjectDataJson(jsonContent: string): ProjectDataExport 
 
     // Stop validation if any field contains invalid data.
     if (errors.length > 0) {
-        throw new Error(`JSON validation failed:\n${errors.map((error) => `- ${error}`).join('\n')}`);
+        throw new Error(
+            `JSON validation failed:\n${errors.map((error) => `- ${error}`).join('\n')}`,
+        );
     }
 
     // Return the data after its structure and field values have been checked.
@@ -853,7 +873,9 @@ export function validateProjectDataJson(jsonContent: string): ProjectDataExport 
 }
 
 // Validate relationships and duplicate records in an imported JSON file.
-export async function validateProjectDataRelationships(exportData: ProjectDataExport): Promise<void> {
+export async function validateProjectDataRelationships(
+    exportData: ProjectDataExport,
+): Promise<void> {
     const errors: string[] = [];
 
     const { projects, sections, tasks, tags, taskTags, taskDependencies } = exportData.data;
@@ -926,7 +948,9 @@ export async function validateProjectDataRelationships(exportData: ProjectDataEx
             const section = sectionsById.get(task.section_id);
 
             if (!section) {
-                errors.push(`${path} references a section that does not exist: ${task.section_id}.`);
+                errors.push(
+                    `${path} references a section that does not exist: ${task.section_id}.`,
+                );
             } else if (section.project_id !== task.project_id) {
                 errors.push(`${path} references a section belonging to a different project.`);
             }
@@ -939,7 +963,9 @@ export async function validateProjectDataRelationships(exportData: ProjectDataEx
                 const parentTask = tasksById.get(task.parent_task_id);
 
                 if (!parentTask) {
-                    errors.push(`${path} references a parent task that does not exist: ${task.parent_task_id}.`);
+                    errors.push(
+                        `${path} references a parent task that does not exist: ${task.parent_task_id}.`,
+                    );
                 } else {
                     // Ensure the checklist item and its parent belong to the same project.
                     if (task.project_id !== parentTask.project_id) {
@@ -1044,7 +1070,9 @@ export async function validateProjectDataRelationships(exportData: ProjectDataEx
         }
 
         if (!taskIds.has(dependency.depends_on_task_id)) {
-            errors.push(`${path} references a dependent task that does not exist: ${dependency.depends_on_task_id}.`);
+            errors.push(
+                `${path} references a dependent task that does not exist: ${dependency.depends_on_task_id}.`,
+            );
         }
 
         if (dependency.task_id === dependency.depends_on_task_id) {
@@ -1096,6 +1124,8 @@ export async function validateProjectDataRelationships(exportData: ProjectDataEx
 
     // Reject the import when any relationship or duplicate is invalid.
     if (errors.length > 0) {
-        throw new Error(`Relationship validation failed:\n${errors.map((error) => `- ${error}`).join('\n')}`);
+        throw new Error(
+            `Relationship validation failed:\n${errors.map((error) => `- ${error}`).join('\n')}`,
+        );
     }
 }

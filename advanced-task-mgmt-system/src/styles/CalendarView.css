@@ -144,11 +144,7 @@
 
     color: var(--text-primary) !important;
 
-    background: color-mix(
-        in srgb,
-        var(--text-primary) 4%,
-        var(--surface-bg)
-    );
+    background: color-mix(in srgb, var(--text-primary) 4%, var(--surface-bg));
 
     border-right: 1px solid var(--border-color) !important;
     border-bottom: 1px solid var(--border-color) !important;
@@ -173,19 +169,11 @@
 /* Previous and next month days. */
 
 .calendar-container .calendar-day-other {
-    background: color-mix(
-        in srgb,
-        var(--text-primary) 3%,
-        var(--surface-bg)
-    );
+    background: color-mix(in srgb, var(--text-primary) 3%, var(--surface-bg));
 }
 
 .calendar-container .calendar-day-other .calendar-day-number {
-    color: color-mix(
-        in srgb,
-        var(--text-primary) 55%,
-        transparent
-    ) !important;
+    color: color-mix(in srgb, var(--text-primary) 55%, transparent) !important;
 
     font-weight: 400 !important;
 }
@@ -278,17 +266,9 @@
 .calendar-container .calendar-task-event.overdue-task {
     --deadline-color: #ef4444;
 
-    --deadline-bg: color-mix(
-        in srgb,
-        #ef4444 15%,
-        var(--surface-bg)
-    );
+    --deadline-bg: color-mix(in srgb, #ef4444 15%, var(--surface-bg));
 
-    --deadline-hover-bg: color-mix(
-        in srgb,
-        #ef4444 25%,
-        var(--surface-bg)
-    );
+    --deadline-hover-bg: color-mix(in srgb, #ef4444 25%, var(--surface-bg));
 }
 
 /* Upcoming tasks: amber background. */
@@ -296,17 +276,9 @@
 .calendar-container .calendar-task-event.upcoming-task {
     --deadline-color: #f59e0b;
 
-    --deadline-bg: color-mix(
-        in srgb,
-        #f59e0b 17%,
-        var(--surface-bg)
-    );
+    --deadline-bg: color-mix(in srgb, #f59e0b 17%, var(--surface-bg));
 
-    --deadline-hover-bg: color-mix(
-        in srgb,
-        #f59e0b 27%,
-        var(--surface-bg)
-    );
+    --deadline-hover-bg: color-mix(in srgb, #f59e0b 27%, var(--surface-bg));
 }
 
 /* -------------------------------- */
@@ -324,19 +296,12 @@
     padding: 3px 8px;
 
     /* Project colour on the left border. */
-    border-left: 3px solid var(
-        --project-color,
-        var(--primary-color, #6366f1)
-    );
+    border-left: 3px solid var(--project-color, var(--primary-color, #6366f1));
 
     border-radius: 6px;
 
     /* Default background for normal tasks. */
-    background: color-mix(
-        in srgb,
-        var(--primary-color, #6366f1) 12%,
-        var(--surface-bg)
-    );
+    background: color-mix(in srgb, var(--primary-color, #6366f1) 12%, var(--surface-bg));
 
     color: var(--text-primary);
 
@@ -371,13 +336,8 @@
 
 /* Normal task hover effect. */
 
-.calendar-container
-.calendar-task-event:not(.overdue-task):not(.upcoming-task):hover {
-    background: color-mix(
-        in srgb,
-        var(--primary-color, #6366f1) 22%,
-        var(--surface-bg)
-    );
+.calendar-container .calendar-task-event:not(.overdue-task):not(.upcoming-task):hover {
+    background: color-mix(in srgb, var(--primary-color, #6366f1) 22%, var(--surface-bg));
 }
 
 /* Task text. */

@@ -3,7 +3,12 @@ import { DragDropProvider } from '@dnd-kit/react';
 import { TASK_STATUSES } from '../../types/task';
 import type { Task, TaskStatus, TaskDependency } from '../../types/task';
 import type { Tag } from '../../types/tag';
-import { useTaskState, useProjectState, useDependencyState, usePeopleState } from '../../state/StateContext';
+import {
+    useTaskState,
+    useProjectState,
+    useDependencyState,
+    usePeopleState,
+} from '../../state/StateContext';
 import { getTags, getTaskTagAssignments } from '../../api/tagApi';
 import TaskCard from './TaskCard';
 import TaskDialog from '../../components/tasks/TaskDialog';
@@ -84,7 +89,6 @@ export default function KanbanBoard() {
     const [tagsError, setTagsError] = useState<string | null>(null);
     const [assignmentsError, setAssignmentsError] = useState<string | null>(null);
 
-
     // Fetch available tags once when the Kanban board is first mounted.
     // This avoids requesting the same tag data again whenever tasks change.
     useEffect(() => {
@@ -104,9 +108,7 @@ export default function KanbanBoard() {
             } catch (error) {
                 // Store the error so the board can inform the user if tag loading fails.
                 if (isActive) {
-                    setTagsError(
-                        error instanceof Error ? error.message : 'Unable to load tags.'
-                    );
+                    setTagsError(error instanceof Error ? error.message : 'Unable to load tags.');
                 }
             } finally {
                 // Stop the loading indicator after the request finishes.
@@ -128,8 +130,12 @@ export default function KanbanBoard() {
     // Create a stable key from the current task IDs.
     // Sorting ensures that changes in task order alone do not trigger another request.
     const taskIdsKey = useMemo(
-        () => tasks.map((task) => task.id).sort().join(','),
-        [tasks]
+        () =>
+            tasks
+                .map((task) => task.id)
+                .sort()
+                .join(','),
+        [tasks],
     );
 
     // Fetch task-tag assignments only when the set of task IDs changes.
@@ -154,7 +160,9 @@ export default function KanbanBoard() {
                 // Store the error so the board can display a message if loading fails.
                 if (isActive) {
                     setAssignmentsError(
-                        error instanceof Error ? error.message : 'Unable to load task-tag assignments.'
+                        error instanceof Error
+                            ? error.message
+                            : 'Unable to load task-tag assignments.',
                     );
                 }
             }
@@ -171,28 +179,19 @@ export default function KanbanBoard() {
 
     // Create lookup Maps so records can be found quickly using their IDs.
     // useMemo prevents these Maps from being recreated unless the source data changes.
-    const taskById = useMemo(
-        () => new Map(tasks.map((task) => [task.id, task])),
-        [tasks]
-    );
+    const taskById = useMemo(() => new Map(tasks.map((task) => [task.id, task])), [tasks]);
 
     // Allow project information to be retrieved using a task's project ID.
     const projectById = useMemo(
         () => new Map(projects.map((project) => [project.id, project])),
-        [projects]
+        [projects],
     );
 
     // Allow user profiles to be retrieved using the assigned user's ID.
-    const userById = useMemo(
-        () => new Map(users.map((user) => [user.id, user])),
-        [users]
-    );
+    const userById = useMemo(() => new Map(users.map((user) => [user.id, user])), [users]);
 
     // Allow tag information to be retrieved using the tag ID from a task-tag assignment.
-    const tagById = useMemo(
-        () => new Map(tags.map((tag) => [tag.id, tag])),
-        [tags]
-    );
+    const tagById = useMemo(() => new Map(tags.map((tag) => [tag.id, tag])), [tags]);
 
     // Group assigned tags by task ID so each task card can retrieve its tags directly.
     const taskTagsByTaskId = useMemo(() => {
@@ -234,7 +233,7 @@ export default function KanbanBoard() {
             // Retrieve the existing progress for this parent task, or start with zero counts.
             const progress = progressByParent.get(task.parent_task_id) ?? {
                 total: 0,
-                completed: 0
+                completed: 0,
             };
 
             // Increase the total subtask count.
@@ -306,9 +305,9 @@ export default function KanbanBoard() {
                 (task) =>
                     task.archived_at === null &&
                     task.deleted_at === null &&
-                    task.parent_task_id === null
+                    task.parent_task_id === null,
             ),
-        [tasks]
+        [tasks],
     );
 
     // Group active tasks by status and sort each group by its saved position.
@@ -341,7 +340,7 @@ export default function KanbanBoard() {
 
         // Avoid triggering another render when the drop position has not actually changed.
         setDropSlot((previousSlot) =>
-            isSameDropSlot(previousSlot, nextSlot) ? previousSlot : nextSlot
+            isSameDropSlot(previousSlot, nextSlot) ? previousSlot : nextSlot,
         );
     }, []);
 
@@ -353,15 +352,18 @@ export default function KanbanBoard() {
 
     // Check whether a task has any prerequisite that is missing or not yet completed.
     // Tasks with unresolved dependencies cannot be moved to the Done column.
-    const hasUnresolvedDependencies = useCallback((taskId: string): boolean => {
-        return (dependenciesByTaskId.get(taskId) ?? EMPTY_DEPENDENCIES).some((dependency) => {
-            // Retrieve the prerequisite task using its ID.
-            const requiredTask = taskById.get(dependency.depends_on_task_id);
+    const hasUnresolvedDependencies = useCallback(
+        (taskId: string): boolean => {
+            return (dependenciesByTaskId.get(taskId) ?? EMPTY_DEPENDENCIES).some((dependency) => {
+                // Retrieve the prerequisite task using its ID.
+                const requiredTask = taskById.get(dependency.depends_on_task_id);
 
-            // Treat a missing prerequisite or a task that is not Done as unresolved.
-            return !requiredTask || requiredTask.status !== 'Done';
-        });
-    }, [dependenciesByTaskId, taskById]);
+                // Treat a missing prerequisite or a task that is not Done as unresolved.
+                return !requiredTask || requiredTask.status !== 'Done';
+            });
+        },
+        [dependenciesByTaskId, taskById],
+    );
 
     // How close to the edge (px) the pointer must be before the board scrolls,
     // and the fastest speed (px per frame).
@@ -432,137 +434,148 @@ export default function KanbanBoard() {
     }, [updateDropSlot, startAutoScroll]);
 
     // Track the dragged task's position and calculate where it would be placed.
-    const handleDragMove = useCallback((event: DragMoveEvent) => {
-        const { source, target, position } = event.operation;
+    const handleDragMove = useCallback(
+        (event: DragMoveEvent) => {
+            const { source, target, position } = event.operation;
 
-        // Update the horizontal scroll speed using the pointer's current X position.
-        updateAutoScroll(position.current.x);
+            // Update the horizontal scroll speed using the pointer's current X position.
+            updateAutoScroll(position.current.x);
 
-        // Make sure the dragged item and target element exist before calculating its drop position.
-        if (!source || !target ||
-            typeof source.id !== 'string' ||
-            typeof target.id !== 'string' ||
-            !TASK_STATUSES.includes(target.id as TaskStatus) ||
-            !target.element
-        ) {
-            // Clear the indicator when the dragged item is not over a valid column.
-            updateDropSlot(null);
-            return;
-        }
+            // Make sure the dragged item and target element exist before calculating its drop position.
+            if (
+                !source ||
+                !target ||
+                typeof source.id !== 'string' ||
+                typeof target.id !== 'string' ||
+                !TASK_STATUSES.includes(target.id as TaskStatus) ||
+                !target.element
+            ) {
+                // Clear the indicator when the dragged item is not over a valid column.
+                updateDropSlot(null);
+                return;
+            }
 
-        // Calculate the insertion index and position of the card-shaped placeholder.
-        const { index, placeholderHeight } = getDropSlot(
-            target.element,
-            source.id,
-            position.current.y
-        );
+            // Calculate the insertion index and position of the card-shaped placeholder.
+            const { index, placeholderHeight } = getDropSlot(
+                target.element,
+                source.id,
+                position.current.y,
+            );
 
-        // Update the indicator with the target column and calculated insertion position.
-        updateDropSlot({
-            status: target.id as TaskStatus,
-            index,
-            draggedTaskId: source.id,
-            placeholderHeight
-        });
-    }, [updateDropSlot, updateAutoScroll]);
+            // Update the indicator with the target column and calculated insertion position.
+            updateDropSlot({
+                status: target.id as TaskStatus,
+                index,
+                draggedTaskId: source.id,
+                placeholderHeight,
+            });
+        },
+        [updateDropSlot, updateAutoScroll],
+    );
 
     // Handle the final task position when the user releases the dragged task.
-    const handleDragEnd = useCallback(async (event: DragEndEvent) => {
-        // Stop auto-scrolling and remove the dragging visual state.
-        stopAutoScroll();
-        setIsDragging(false);
+    const handleDragEnd = useCallback(
+        async (event: DragEndEvent) => {
+            // Stop auto-scrolling and remove the dragging visual state.
+            stopAutoScroll();
+            setIsDragging(false);
 
-        // Read the most recent drop position before clearing its visual indicator.
-        const slot = dropSlotRef.current;
-        updateDropSlot(null);
+            // Read the most recent drop position before clearing its visual indicator.
+            const slot = dropSlotRef.current;
+            updateDropSlot(null);
 
-        // Do not update anything when the drag operation was cancelled.
-        if (event.canceled) return;
+            // Do not update anything when the drag operation was cancelled.
+            if (event.canceled) return;
 
-        const { source, target } = event.operation;
+            const { source, target } = event.operation;
 
-        // Stop if the drag event does not contain both a dragged item and a target.
-        if (!source || !target) return;
+            // Stop if the drag event does not contain both a dragged item and a target.
+            if (!source || !target) return;
 
-        // Confirm that the IDs are strings and the target matches a valid task status.
-        if (typeof source.id !== 'string' || typeof target.id !== 'string') return;
-        if (!TASK_STATUSES.includes(target.id as TaskStatus)) return;
+            // Confirm that the IDs are strings and the target matches a valid task status.
+            if (typeof source.id !== 'string' || typeof target.id !== 'string') return;
+            if (!TASK_STATUSES.includes(target.id as TaskStatus)) return;
 
-        // Find the dragged task using its ID.
-        const task = taskById.get(source.id);
+            // Find the dragged task using its ID.
+            const task = taskById.get(source.id);
 
-        // Stop if the task cannot be found in the current task list.
-        if (!task) return;
+            // Stop if the task cannot be found in the current task list.
+            if (!task) return;
 
-        const newStatus = target.id as TaskStatus;
-        const statusChanged = task.status !== newStatus;
+            const newStatus = target.id as TaskStatus;
+            const statusChanged = task.status !== newStatus;
 
-        // Prevent moving a task to Done when dependency information is still loading or unavailable.
-        if (newStatus === 'Done' && (isLoadingDependencies || dependencyError)) {
-            showToast('Unable to verify task dependencies. Please try again.', 'error');
-            return;
-        }
+            // Prevent moving a task to Done when dependency information is still loading or unavailable.
+            if (newStatus === 'Done' && (isLoadingDependencies || dependencyError)) {
+                showToast('Unable to verify task dependencies. Please try again.', 'error');
+                return;
+            }
 
-        // Get the tasks already in the destination column, excluding the dragged task.
-        const columnTasks = tasksByStatus.get(newStatus) ?? [];
-        const otherTasks = columnTasks.filter((item) => item.id !== task.id);
+            // Get the tasks already in the destination column, excluding the dragged task.
+            const columnTasks = tasksByStatus.get(newStatus) ?? [];
+            const otherTasks = columnTasks.filter((item) => item.id !== task.id);
 
-        // Use the calculated drop index when the placeholder belongs to the destination column.
-        const slotIndex = slot && slot.status === newStatus ? slot.index : undefined;
+            // Use the calculated drop index when the placeholder belongs to the destination column.
+            const slotIndex = slot && slot.status === newStatus ? slot.index : undefined;
 
-        // Ignore the operation when the task has not changed columns and no valid drop position exists.
-        if (slotIndex === undefined && !statusChanged) return;
+            // Ignore the operation when the task has not changed columns and no valid drop position exists.
+            if (slotIndex === undefined && !statusChanged) return;
 
-        const dropIndex = slotIndex ?? 0;
+            const dropIndex = slotIndex ?? 0;
 
-        // Ignore the operation when the task is already at the selected position.
-        if (!statusChanged && dropIndex === columnTasks.findIndex((item) => item.id === task.id)) {
-            return;
-        }
+            // Ignore the operation when the task is already at the selected position.
+            if (
+                !statusChanged &&
+                dropIndex === columnTasks.findIndex((item) => item.id === task.id)
+            ) {
+                return;
+            }
 
-        // Prepare the new status and position to be saved.
-        const updates = {
-            status: newStatus,
-            position: calculateDropPosition(otherTasks, dropIndex)
-        };
+            // Prepare the new status and position to be saved.
+            const updates = {
+                status: newStatus,
+                position: calculateDropPosition(otherTasks, dropIndex),
+            };
 
-        // Only move the task immediately when its prerequisites allow it.
-        const moveNow = !(newStatus === 'Done' && hasUnresolvedDependencies(task.id));
+            // Only move the task immediately when its prerequisites allow it.
+            const moveNow = !(newStatus === 'Done' && hasUnresolvedDependencies(task.id));
 
-        if (moveNow) {
-            // Update the local state first so the board responds immediately to the user's action.
-            dispatch({ type: 'UPDATE_TASK', payload: { ...task, ...updates } });
-        }
-
-        // Save the task changes and avoid an additional refresh because the local state is already updated.
-        const isSaved = await editTask(task.id, updates, {
-            refresh: false,
-            showToast: statusChanged
-        });
-
-        if (!isSaved) {
-            // Restore the original task if the database update fails.
             if (moveNow) {
-                dispatch({ type: 'UPDATE_TASK', payload: task });
+                // Update the local state first so the board responds immediately to the user's action.
+                dispatch({ type: 'UPDATE_TASK', payload: { ...task, ...updates } });
             }
 
-            // Display an error when saving a position-only change fails.
-            if (!statusChanged) {
-                showToast(`Failed to move "${task.title}".`, 'error');
+            // Save the task changes and avoid an additional refresh because the local state is already updated.
+            const isSaved = await editTask(task.id, updates, {
+                refresh: false,
+                showToast: statusChanged,
+            });
+
+            if (!isSaved) {
+                // Restore the original task if the database update fails.
+                if (moveNow) {
+                    dispatch({ type: 'UPDATE_TASK', payload: task });
+                }
+
+                // Display an error when saving a position-only change fails.
+                if (!statusChanged) {
+                    showToast(`Failed to move "${task.title}".`, 'error');
+                }
             }
-        }
-    }, [
-        stopAutoScroll,
-        updateDropSlot,
-        taskById,
-        tasksByStatus,
-        isLoadingDependencies,
-        dependencyError,
-        showToast,
-        dispatch,
-        hasUnresolvedDependencies,
-        editTask
-    ]);
+        },
+        [
+            stopAutoScroll,
+            updateDropSlot,
+            taskById,
+            tasksByStatus,
+            isLoadingDependencies,
+            dependencyError,
+            showToast,
+            dispatch,
+            hasUnresolvedDependencies,
+            editTask,
+        ],
+    );
 
     // Combine tag loading errors so the board can display one message.
     const loadError = tagsError ?? assignmentsError;
@@ -574,7 +587,7 @@ export default function KanbanBoard() {
                 onDragMove={handleDragMove}
                 onDragEnd={handleDragEnd}
             >
-                <div 
+                <div
                     ref={boardRef}
                     className={`kanban-board${isDragging ? ' kanban-board-dragging' : ''}`}
                 >
@@ -585,14 +598,16 @@ export default function KanbanBoard() {
 
                         // Find the dragged task's original position in this column.
                         const draggedTaskIndex = statusTasks.findIndex(
-                            (task) => task.id === dropSlot?.draggedTaskId
+                            (task) => task.id === dropSlot?.draggedTaskId,
                         );
 
                         // Adjust the placeholder index when the dragged task is still in this column.
                         const placeholderIndex =
                             dropSlot?.status === status
                                 ? dropSlot.index +
-                                (draggedTaskIndex !== -1 && draggedTaskIndex <= dropSlot.index ? 1 : 0)
+                                  (draggedTaskIndex !== -1 && draggedTaskIndex <= dropSlot.index
+                                      ? 1
+                                      : 0)
                                 : null;
 
                         return (
@@ -602,19 +617,21 @@ export default function KanbanBoard() {
                                 // Display the drop placeholder only in the column currently being targeted.
                                 dropPlaceholderIndex={placeholderIndex}
                                 dropPlaceholderHeight={
-                                    dropSlot?.status === status ? dropSlot.placeholderHeight : undefined
+                                    dropSlot?.status === status
+                                        ? dropSlot.placeholderHeight
+                                        : undefined
                                 }
                             >
                                 {/* Render the task cards belonging to the current status. */}
                                 {statusTasks.map((task) => {
                                     // Retrieve the assigned project, or use null when the task has no assigned project.
                                     const project = task.project_id
-                                        ? projectById.get(task.project_id) ?? null
+                                        ? (projectById.get(task.project_id) ?? null)
                                         : null;
 
                                     // Retrieve the assigned user, or use null when the task has no assignee.
                                     const assignee = task.assignee_id
-                                        ? userById.get(task.assignee_id) ?? null
+                                        ? (userById.get(task.assignee_id) ?? null)
                                         : null;
 
                                     // Retrieve the subtask progress, or use zero counts when there are no subtasks.
@@ -632,11 +649,11 @@ export default function KanbanBoard() {
                                             // Use the assigned user's avatar colour, with grey as the fallback.
                                             assigneeAvatarColor={
                                                 assignee
-                                                    ? avatarColors[assignee.id] ?? '#808080'
+                                                    ? (avatarColors[assignee.id] ?? '#808080')
                                                     : '#808080'
                                             }
                                             assigneeAvatarUrl={
-                                                assignee ? avatarUrls[assignee.id] ?? null : null
+                                                assignee ? (avatarUrls[assignee.id] ?? null) : null
                                             }
                                             completedSubtasks={progress.completed}
                                             totalSubtasks={progress.total}
@@ -644,10 +661,10 @@ export default function KanbanBoard() {
                                             waitingOn={waitingOnByTaskId.get(task.id) ?? ''}
                                             onClick={handleTaskClick}
                                         />
-                                    )
+                                    );
                                 })}
                             </KanbanColumn>
-                        )
+                        );
                     })}
                 </div>
             </DragDropProvider>
@@ -657,18 +674,13 @@ export default function KanbanBoard() {
 
             {/* Inform the user when tag information or task-tag assignments cannot be loaded. */}
             {loadError && (
-                <p className="kanban-error">
-                    Unable to load some task details: {loadError}
-                </p>
+                <p className="kanban-error">Unable to load some task details: {loadError}</p>
             )}
 
             {/* Open the task details dialog when a task has been selected. */}
             {selectedTask && (
-                <TaskDialog
-                    task={selectedTask}
-                    onClose={() => setSelectedTask(null)}
-                />
+                <TaskDialog task={selectedTask} onClose={() => setSelectedTask(null)} />
             )}
         </div>
-    )
+    );
 }

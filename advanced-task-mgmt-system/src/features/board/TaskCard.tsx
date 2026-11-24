@@ -55,7 +55,9 @@ function getDueDateState(task: Task, today: Date): DueDateState {
     if (!dueDate) return null;
 
     // Mark the task as upcoming when its due date falls between today and the next seven days.
-    return isWithinInterval(dueDate, { start: today, end: addDays(today, DUE_SOON_DAYS) }) ? 'upcoming' : null;
+    return isWithinInterval(dueDate, { start: today, end: addDays(today, DUE_SOON_DAYS) })
+        ? 'upcoming'
+        : null;
 }
 
 // Define the information required by each Kanban task card.
@@ -73,12 +75,22 @@ interface TaskCardProps {
 }
 
 // Display an individual task with its related information on the Kanban Board.
-function TaskCard({ task, project, tags, assignee, assigneeAvatarColor, assigneeAvatarUrl, completedSubtasks, 
-    totalSubtasks, waitingOn, onClick
+function TaskCard({
+    task,
+    project,
+    tags,
+    assignee,
+    assigneeAvatarColor,
+    assigneeAvatarUrl,
+    completedSubtasks,
+    totalSubtasks,
+    waitingOn,
+    onClick,
 }: TaskCardProps) {
     // Calculate the percentage of subtasks completed for the progress bar.
     // Return zero when there are no subtasks to avoid dividing by zero.
-    const progressPercentage = totalSubtasks > 0 ? Math.round((completedSubtasks / totalSubtasks) * 100) : 0;
+    const progressPercentage =
+        totalSubtasks > 0 ? Math.round((completedSubtasks / totalSubtasks) * 100) : 0;
 
     // Convert the assignee's name into initials for the avatar.
     const assigneeInitials = assignee
@@ -132,7 +144,7 @@ function TaskCard({ task, project, tags, assignee, assigneeAvatarColor, assignee
                                 style={{
                                     // Use the tag's saved colour, with grey as the fallback.
                                     backgroundColor: tag.color ?? '#808080',
-                                    color: getTagTextColor(tag.color ?? '#808080')
+                                    color: getTagTextColor(tag.color ?? '#808080'),
                                 }}
                             >
                                 {tag.name}
@@ -194,7 +206,7 @@ function TaskCard({ task, project, tags, assignee, assigneeAvatarColor, assignee
                             title={assignee.name}
                             style={{
                                 backgroundColor: assigneeAvatarColor,
-                                color: assigneeTextColor
+                                color: assigneeTextColor,
                             }}
                         >
                             {assigneeAvatarUrl ? (
@@ -228,7 +240,7 @@ function TaskCard({ task, project, tags, assignee, assigneeAvatarColor, assignee
                 ⠿
             </button>
         </div>
-    )
+    );
 }
 
 // Avoid rerendering cards when their task data and related props have not changed.

@@ -1,6 +1,11 @@
 // Available notification event types.
-export type NotificationType = 'due_soon' | 'overdue' | 'task_assigned' | 'task_reassigned'
- | 'task_status_changed' | 'task_due_date_changed';
+export type NotificationType =
+    | 'due_soon'
+    | 'overdue'
+    | 'task_assigned'
+    | 'task_reassigned'
+    | 'task_status_changed'
+    | 'task_due_date_changed';
 
 // Available notification entity types.
 export type NotificationEntity = 'task' | 'project';

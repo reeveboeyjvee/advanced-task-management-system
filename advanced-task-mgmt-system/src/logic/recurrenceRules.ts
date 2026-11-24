@@ -5,7 +5,7 @@ import type { TaskRecurrence } from '../types/task';
 export function getNextRecurrenceDate(
     currentDate: string,
     recurrence: TaskRecurrence,
-    originalDay?: number
+    originalDay?: number,
 ): string {
     const date = parseISO(currentDate.slice(0, 10));
 
@@ -22,7 +22,7 @@ export function getNextRecurrenceDate(
         nextDate = new Date(
             nextMonth.getFullYear(),
             nextMonth.getMonth(),
-            Math.min(day, getDaysInMonth(nextMonth))
+            Math.min(day, getDaysInMonth(nextMonth)),
         );
     }
 

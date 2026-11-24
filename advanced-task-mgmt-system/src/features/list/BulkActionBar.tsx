@@ -3,7 +3,7 @@ import {
     TASK_PRIORITIES,
     TASK_STATUSES,
     type TaskPriority,
-    type TaskStatus
+    type TaskStatus,
 } from '../../types/task';
 import type { UserListItem } from '../../types/user';
 
@@ -31,7 +31,7 @@ export default function BulkActionBar({
     onAssigneeChange,
     deleteTriggerRef,
     isDeleteMenuOpen,
-    onDeleteClick
+    onDeleteClick,
 }: BulkActionBarProps) {
     return (
         <div className="bulk-action-toolbar">
@@ -110,5 +110,5 @@ export default function BulkActionBar({
                 Delete selected
             </button>
         </div>
-    )
+    );
 }

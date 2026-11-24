@@ -41,9 +41,7 @@ export default function PeopleList({ users, tasks }: PeopleListProps) {
                     {users.map((user) => {
                         // Get active tasks assigned to this user.
                         const userTasks = tasks.filter(
-                            (task) =>
-                                task.assignee_id === user.id &&
-                                task.archived_at === null
+                            (task) => task.assignee_id === user.id && task.archived_at === null,
                         );
 
                         // Open tasks are tasks that are not completed.
@@ -53,15 +51,16 @@ export default function PeopleList({ users, tasks }: PeopleListProps) {
                         const overdueTasks = openTasks.filter(
                             (task) =>
                                 task.due_date !== null &&
-                                new Date(task.due_date).getTime() < currentTime
+                                new Date(task.due_date).getTime() < currentTime,
                         );
 
                         // Calculate the user's task completion percentage.
                         const completedTasks = userTasks.length - openTasks.length;
 
-                        const completionPercentage = userTasks.length > 0
-                            ? Math.round((completedTasks / userTasks.length) * 100)
-                            : 0;
+                        const completionPercentage =
+                            userTasks.length > 0
+                                ? Math.round((completedTasks / userTasks.length) * 100)
+                                : 0;
 
                         return (
                             <div className="people-card" key={user.id}>
@@ -72,12 +71,17 @@ export default function PeopleList({ users, tasks }: PeopleListProps) {
                                         style={{
                                             backgroundColor: avatarUrls[user.id]
                                                 ? 'transparent'
-                                                : avatarColors[user.id] ?? '#808080',
-                                            color: getAvatarTextColor(avatarColors[user.id] ?? '#808080')
+                                                : (avatarColors[user.id] ?? '#808080'),
+                                            color: getAvatarTextColor(
+                                                avatarColors[user.id] ?? '#808080',
+                                            ),
                                         }}
                                     >
                                         {avatarUrls[user.id] ? (
-                                            <img src={avatarUrls[user.id]} alt={`${user.name}'s profile`} />
+                                            <img
+                                                src={avatarUrls[user.id]}
+                                                alt={`${user.name}'s profile`}
+                                            />
                                         ) : (
                                             user.name
                                                 .split(' ')
@@ -109,7 +113,7 @@ export default function PeopleList({ users, tasks }: PeopleListProps) {
                                     <div
                                         className="people-progress-fill"
                                         style={{
-                                            width: `${completionPercentage}%`
+                                            width: `${completionPercentage}%`,
                                         }}
                                     />
                                 </div>
@@ -122,10 +126,10 @@ export default function PeopleList({ users, tasks }: PeopleListProps) {
                                     View Tasks
                                 </button>
                             </div>
-                        )
+                        );
                     })}
                 </div>
             )}
         </section>
-    )
+    );
 }

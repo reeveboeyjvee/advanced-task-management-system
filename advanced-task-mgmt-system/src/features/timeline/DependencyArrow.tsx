@@ -5,5 +5,5 @@ export default function DependencyArrow() {
             <span className="timeline-dependency-legend-line" aria-hidden="true" />
             <span>Finish-to-Start dependency</span>
         </div>
-    )
+    );
 }

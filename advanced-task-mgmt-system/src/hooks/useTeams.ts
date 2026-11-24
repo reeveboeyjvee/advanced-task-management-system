@@ -1,18 +1,23 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getTeams, createTeam, updateTeam, deleteTeam, type CreateTeamInput,
-    type UpdateTeamInput
+import {
+    getTeams,
+    createTeam,
+    updateTeam,
+    deleteTeam,
+    type CreateTeamInput,
+    type UpdateTeamInput,
 } from '../api/teamApi';
 import type { Team } from '../types/team';
 import { useToast } from '../state/ToastContext';
 
-export function useTeams() {    
+export function useTeams() {
     const { showToast } = useToast();
 
     const [teams, setTeams] = useState<Team[]>([]);
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
 
-    // Retrieve active teams from Supabase. 
+    // Retrieve active teams from Supabase.
     const refreshTeams = useCallback(async () => {
         setIsLoading(true);
         setError(null);
@@ -22,11 +27,7 @@ export function useTeams() {
             setTeams(teamData);
         } catch (error) {
             console.error('Unable to load teams:', error);
-            setError(
-                error instanceof Error
-                    ? error.message
-                    : 'Unable to load teams.'
-            );
+            setError(error instanceof Error ? error.message : 'Unable to load teams.');
         } finally {
             setIsLoading(false);
         }
@@ -89,5 +90,5 @@ export function useTeams() {
         }
     }
 
-    return { teams, isLoading, error, refreshTeams, addTeam, editTeam, removeTeam }
+    return { teams, isLoading, error, refreshTeams, addTeam, editTeam, removeTeam };
 }

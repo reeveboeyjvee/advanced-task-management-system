@@ -1,18 +1,36 @@
 import { isBefore } from 'date-fns';
-import { dateInputToUtcTimestamp, formatDateOnly, getNextUtcStartTimestamp,
-    parseUtcDateTime, toDateInputValue
+import {
+    dateInputToUtcTimestamp,
+    formatDateOnly,
+    getNextUtcStartTimestamp,
+    parseUtcDateTime,
+    toDateInputValue,
 } from '../../utils/dateUtils';
 import { useEffect, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import type { Task, TaskPriority, TaskStatus, TaskRecurrence, TaskDependency } from '../../types/task';
-import { getTaskScheduleConflicts, getDependentTaskScheduleConflicts, shiftTaskScheduleToStart,
-    type TaskScheduleDates
+import type {
+    Task,
+    TaskPriority,
+    TaskStatus,
+    TaskRecurrence,
+    TaskDependency,
+} from '../../types/task';
+import {
+    getTaskScheduleConflicts,
+    getDependentTaskScheduleConflicts,
+    shiftTaskScheduleToStart,
+    type TaskScheduleDates,
 } from '../../logic/dependencyRules';
 import type { Project } from '../../types/project';
 import type { CreateTaskInput } from '../../api/taskApi';
 import type { Section } from '../../types/section';
 import { useAuth } from '../../hooks/useAuth';
-import { clearFormDraft, getFormDraftKey, readFormDraft, saveFormDraft } from '../../utils/formDraft';
+import {
+    clearFormDraft,
+    getFormDraftKey,
+    readFormDraft,
+    saveFormDraft,
+} from '../../utils/formDraft';
 import { getUsers } from '../../api/userApi';
 import type { UserListItem } from '../../types/user';
 import TagSelect from './TagSelect';
@@ -76,7 +94,7 @@ function isTaskFormValues(value: unknown): value is TaskFormValues {
 
 function getTaskFormValues(task?: Task | null, initialProjectId?: string | null): TaskFormValues {
     return {
-        projectId: task ? task.project_id ?? '' : initialProjectId ?? '',
+        projectId: task ? (task.project_id ?? '') : (initialProjectId ?? ''),
         sectionId: task?.section_id ?? '',
         assigneeId: task?.assignee_id ?? '',
         title: task?.title ?? '',
@@ -85,12 +103,22 @@ function getTaskFormValues(task?: Task | null, initialProjectId?: string | null)
         status: task?.status ?? 'To Do',
         startDate: toDateInputValue(task?.start_date ?? null),
         dueDate: toDateInputValue(task?.due_date ?? null),
-        recurrence: task?.recurrence ?? ''
+        recurrence: task?.recurrence ?? '',
     };
 }
 
-export default function TaskForm({ task, initialProjectId, projects, sections, tasks, dependencies,
-    onProjectChange, onRescheduleTask, onSubmit, onCancel, children
+export default function TaskForm({
+    task,
+    initialProjectId,
+    projects,
+    sections,
+    tasks,
+    dependencies,
+    onProjectChange,
+    onRescheduleTask,
+    onSubmit,
+    onCancel,
+    children,
 }: TaskFormProps) {
     const { user } = useAuth();
     const draftKey = getFormDraftKey(user?.id ?? 'anonymous', 'task', task?.id);
@@ -128,7 +156,7 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
     // Store an error if retrieving user profiles fails.
     const [userLoadError, setUserLoadError] = useState<string | null>(null);
 
-    const selectedProjectTeamId = 
+    const selectedProjectTeamId =
         projects.find((project) => project.id === formValues.projectId)?.team_id ?? null;
 
     // Retrieve users who are eligible for assignment based on the selected project.
@@ -140,7 +168,6 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
             setUserLoadError(null);
 
             try {
-
                 let eligibleUsers: UserListItem[];
 
                 if (selectedProjectTeamId) {
@@ -160,10 +187,10 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
                     setFormValues((currentValues) => ({
                         ...currentValues,
                         assigneeId: eligibleUsers.some(
-                            (eligibleUser) => eligibleUser.id === currentValues.assigneeId
+                            (eligibleUser) => eligibleUser.id === currentValues.assigneeId,
                         )
                             ? currentValues.assigneeId
-                            : ''
+                            : '',
                     }));
                 }
             } catch (error) {
@@ -200,7 +227,7 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
                     setFormValues((currentValues) => ({
                         ...currentValues,
                         // Preserve tags from a saved draft if they already exist.
-                        tagIds: currentValues.tagIds ?? tagIds
+                        tagIds: currentValues.tagIds ?? tagIds,
                     }));
                 }
             } catch (error) {
@@ -241,7 +268,8 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
                 const parsedLatestDate = parseUtcDateTime(latestDate);
 
                 // Keep the latest timestamp found so far.
-                if (parsedCurrentDate &&
+                if (
+                    parsedCurrentDate &&
                     (!parsedLatestDate || parsedCurrentDate.getTime() > parsedLatestDate.getTime())
                 ) {
                     return currentDueDate;
@@ -249,7 +277,7 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
 
                 return latestDate;
             },
-            null
+            null,
         );
 
         // A dependent task must start on the next UTC calendar day because its
@@ -265,7 +293,7 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
         const dates = shiftTaskScheduleToStart(
             taskStartTimestamp ?? '',
             taskDueTimestamp,
-            newStartDate
+            newStartDate,
         );
 
         if (!dates) {
@@ -278,13 +306,17 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
         // Convert the shifted timestamps back into calendar dates for the date inputs.
         updateFormValues({
             startDate: toDateInputValue(dates.start_date),
-            dueDate: toDateInputValue(dates.due_date)
+            dueDate: toDateInputValue(dates.due_date),
         });
     }
 
     // Reschedule a dependent task when the current task's finish timestamp changes.
     async function rescheduleDependentTask(dependentTask: Task) {
-        if (!taskDueTimestamp || !dependentTask.start_date || reschedulingTaskIds.has(dependentTask.id)) {
+        if (
+            !taskDueTimestamp ||
+            !dependentTask.start_date ||
+            reschedulingTaskIds.has(dependentTask.id)
+        ) {
             return;
         }
 
@@ -292,15 +324,23 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
         const newStartDate = getNextUtcStartTimestamp(taskDueTimestamp);
 
         if (!newStartDate) {
-            setScheduleActionError(`Unable to calculate a safe schedule for "${dependentTask.title}".`);
+            setScheduleActionError(
+                `Unable to calculate a safe schedule for "${dependentTask.title}".`,
+            );
             return;
         }
 
         // Shift the dependent task while preserving its original elapsed duration.
-        const dates = shiftTaskScheduleToStart(dependentTask.start_date, dependentTask.due_date, newStartDate);
+        const dates = shiftTaskScheduleToStart(
+            dependentTask.start_date,
+            dependentTask.due_date,
+            newStartDate,
+        );
 
         if (!dates) {
-            setScheduleActionError(`Unable to calculate a safe schedule for "${dependentTask.title}".`);
+            setScheduleActionError(
+                `Unable to calculate a safe schedule for "${dependentTask.title}".`,
+            );
             return;
         }
 
@@ -326,7 +366,7 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
     async function handleSubmit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
 
-       // Convert the selected calendar dates into UTC timestamps before validation.
+        // Convert the selected calendar dates into UTC timestamps before validation.
         const startDate = dateInputToUtcTimestamp(formValues.startDate);
         const dueDate = dateInputToUtcTimestamp(formValues.dueDate, true);
 
@@ -372,7 +412,7 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
                 start_date: startDate,
                 due_date: dueDate,
                 recurrence: formValues.recurrence || null,
-                tagIds: formValues.tagIds ?? []
+                tagIds: formValues.tagIds ?? [],
             });
             if (saved) clearFormDraft(draftKey);
         } finally {
@@ -412,7 +452,7 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
                         updateFormValues({
                             projectId,
                             sectionId: '',
-                            assigneeId: ''
+                            assigneeId: '',
                         });
 
                         onProjectChange?.(projectId || null);
@@ -570,7 +610,11 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
                 />
             </div>
 
-            {error && <p className="task-form-error" role="alert">{error}</p>}
+            {error && (
+                <p className="task-form-error" role="alert">
+                    {error}
+                </p>
+            )}
 
             {children}
 
@@ -600,5 +644,5 @@ export default function TaskForm({ task, initialProjectId, projects, sections, t
                 </button>
             </div>
         </form>
-    )
+    );
 }

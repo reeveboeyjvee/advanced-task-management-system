@@ -25,7 +25,7 @@ export default function GlobalSearch() {
         'Dependency',
         'Comment',
         'Activity',
-        'Page'
+        'Page',
     ];
 
     // Group matching results according to their category.
@@ -54,7 +54,7 @@ export default function GlobalSearch() {
                 <mark key={index}>{part}</mark>
             ) : (
                 part
-            )
+            ),
         );
     }
 
@@ -124,5 +124,5 @@ export default function GlobalSearch() {
                 </div>
             )}
         </div>
-    )
+    );
 }

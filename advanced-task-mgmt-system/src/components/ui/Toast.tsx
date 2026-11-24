@@ -29,5 +29,5 @@ export default function Toast({ message, type, onClose, actionLabel, onAction }:
                 </button>
             </div>
         </div>
-    )
+    );
 }

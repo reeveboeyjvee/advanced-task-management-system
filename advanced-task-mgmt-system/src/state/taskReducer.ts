@@ -4,13 +4,13 @@ import type { Task } from '../types/task';
 export type TaskAction =
     // `type` tells the reducer what action to perform
     // `payload` carries the task data needed to perform that action
-    { type: 'SET_TASKS'; payload: Task[] } /* An array of tasks */
+    | { type: 'SET_TASKS'; payload: Task[] } /* An array of tasks */
     | { type: 'ADD_TASK'; payload: Task } /* A task to add */
     | { type: 'PREPEND_TASK'; payload: Task }
     | { type: 'RESTORE_TASK'; payload: Task }
     | { type: 'UPDATE_TASK'; payload: Task } /* Update the task */
     | { type: 'DELETE_TASK'; payload: string } /* The ID of the task to delete */
-    | { type: 'RESTORE_TASKS'; payload: Task[] }
+    | { type: 'RESTORE_TASKS'; payload: Task[] };
 
 // Intial task state.
 export const initialTaskState: Task[] = [];
@@ -56,7 +56,8 @@ export function taskReducer(state: Task[], action: TaskAction): Task[] {
                 hasNewItems = false;
 
                 state.forEach((task) => {
-                    if (task.parent_task_id &&
+                    if (
+                        task.parent_task_id &&
                         deletedTaskIds.has(task.parent_task_id) &&
                         !deletedTaskIds.has(task.id)
                     ) {
@@ -78,8 +79,8 @@ export function taskReducer(state: Task[], action: TaskAction): Task[] {
             });
 
             // Keep tasks ordered newest first.
-            return Array.from(updatedTasks.values()).sort(
-                (a, b) => b.created_at.localeCompare(a.created_at)
+            return Array.from(updatedTasks.values()).sort((a, b) =>
+                b.created_at.localeCompare(a.created_at),
             );
         }
         default:

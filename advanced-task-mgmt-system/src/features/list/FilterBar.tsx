@@ -169,5 +169,5 @@ export default function FilterBar(props: FilterBarProps) {
                 </button>
             </div>
         </div>
-    )
+    );
 }

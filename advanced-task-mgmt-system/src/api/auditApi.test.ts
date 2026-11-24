@@ -7,9 +7,9 @@ vi.mock('./supabase', () => ({
     supabase: {
         from: vi.fn(),
         auth: {
-            getUser: vi.fn()
-        }
-    }
+            getUser: vi.fn(),
+        },
+    },
 }));
 
 const mockAudit = {
@@ -21,10 +21,10 @@ const mockAudit = {
     changes: {
         priority: {
             old: 'Medium',
-            new: 'High'
-        }
+            new: 'High',
+        },
     },
-    changed_at: '2026-11-17T04:13:47.629Z'
+    changed_at: '2026-11-17T04:13:47.629Z',
 };
 
 describe('Audit API', () => {
@@ -35,7 +35,7 @@ describe('Audit API', () => {
     it('retrieves all audit logs', async () => {
         const order = vi.fn().mockResolvedValue({
             data: [mockAudit],
-            error: null
+            error: null,
         });
 
         const select = vi.fn().mockReturnValue({ order });
@@ -53,42 +53,43 @@ describe('Audit API', () => {
     it('retrieves audit logs for a specific entity', async () => {
         const taskRows = [
             { id: 'task-002', parent_task_id: 'task-001' },
-            { id: 'task-003', parent_task_id: 'task-002' }
+            { id: 'task-003', parent_task_id: 'task-002' },
         ];
 
-        const taskIn = vi.fn()
+        const taskIn = vi
+            .fn()
             .mockResolvedValueOnce({
                 data: [taskRows[0]],
-                error: null
+                error: null,
             })
             .mockResolvedValueOnce({
                 data: [taskRows[1]],
-                error: null
+                error: null,
             })
             .mockResolvedValueOnce({
                 data: [],
-                error: null
+                error: null,
             });
 
         const auditOrder = vi.fn().mockResolvedValue({
             data: [mockAudit],
-            error: null
+            error: null,
         });
 
         const auditIn = vi.fn().mockReturnValue({
-            order: auditOrder
+            order: auditOrder,
         });
 
         const auditEq = vi.fn().mockReturnValue({
-            in: auditIn
+            in: auditIn,
         });
 
         const auditSelect = vi.fn().mockReturnValue({
-            eq: auditEq
+            eq: auditEq,
         });
 
         const taskSelect = vi.fn().mockReturnValue({
-            in: taskIn
+            in: taskIn,
         });
 
         const from = vi.mocked(supabase.from);
@@ -108,10 +109,7 @@ describe('Audit API', () => {
         expect(taskIn).toHaveBeenNthCalledWith(3, 'parent_task_id', ['task-003']);
 
         expect(auditEq).toHaveBeenCalledWith('entity', 'task');
-        expect(auditIn).toHaveBeenCalledWith(
-            'entity_id',
-            ['task-001', 'task-002', 'task-003']
-        );
+        expect(auditIn).toHaveBeenCalledWith('entity_id', ['task-001', 'task-002', 'task-003']);
 
         expect(result).toEqual([mockAudit]);
     });
@@ -119,14 +117,14 @@ describe('Audit API', () => {
     it('adds an audit log for the logged-in user', async () => {
         vi.mocked(supabase.auth.getUser).mockResolvedValue({
             data: {
-                user: { id: 'user-001' }
+                user: { id: 'user-001' },
             },
-            error: null
+            error: null,
         } as never);
 
         const single = vi.fn().mockResolvedValue({
             data: mockAudit,
-            error: null
+            error: null,
         });
 
         const select = vi.fn().mockReturnValue({ single });
@@ -139,7 +137,7 @@ describe('Audit API', () => {
             entity: 'task',
             entityId: 'task-001',
             action: 'updated',
-            changes: mockAudit.changes
+            changes: mockAudit.changes,
         });
 
         expect(insert).toHaveBeenCalledWith({
@@ -147,7 +145,7 @@ describe('Audit API', () => {
             entity: 'task',
             entity_id: 'task-001',
             action: 'updated',
-            changes: mockAudit.changes
+            changes: mockAudit.changes,
         });
 
         expect(result).toEqual(mockAudit);

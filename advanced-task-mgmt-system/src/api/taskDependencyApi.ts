@@ -5,10 +5,10 @@ import { wouldCreateCircularDependency } from '../logic/dependencyRules';
 // Retrieve all task dependency relationships.
 export async function getTaskDependencies(): Promise<TaskDependency[]> {
     // Retrieve all columns from the task_dependencies table.
-    const { data, error } = await supabase.from('task_dependencies').select('*'); 
+    const { data, error } = await supabase.from('task_dependencies').select('*');
 
     // Stop and pass the database error to the caller.
-    if (error) throw error; 
+    if (error) throw error;
 
     // Return an empty array if no dependency records are found.
     // No dependency records means data is `null` or `undefined`.
@@ -16,8 +16,10 @@ export async function getTaskDependencies(): Promise<TaskDependency[]> {
 }
 
 // Create a dependency between two tasks.
-export async function createTaskDependency(taskId: string, dependsOnTaskId: string,
-    existingDependencies: TaskDependency[]
+export async function createTaskDependency(
+    taskId: string,
+    dependsOnTaskId: string,
+    existingDependencies: TaskDependency[],
 ): Promise<TaskDependency> {
     // Prevent a task from depending on itself.
     if (taskId === dependsOnTaskId) {
@@ -40,7 +42,8 @@ export async function createTaskDependency(taskId: string, dependsOnTaskId: stri
     }
 
     // Dependencies are only allowed between active main tasks.
-    if (currentTask.parent_task_id !== null ||
+    if (
+        currentTask.parent_task_id !== null ||
         prerequisiteTask.parent_task_id !== null ||
         currentTask.archived_at !== null ||
         prerequisiteTask.archived_at !== null ||
@@ -56,8 +59,10 @@ export async function createTaskDependency(taskId: string, dependsOnTaskId: stri
     }
 
     // Prevent duplicate dependency relationships.
-    if (existingDependencies.some(
-            (dependency) => dependency.task_id === taskId && dependency.depends_on_task_id === dependsOnTaskId
+    if (
+        existingDependencies.some(
+            (dependency) =>
+                dependency.task_id === taskId && dependency.depends_on_task_id === dependsOnTaskId,
         )
     ) {
         throw new Error('This task dependency already exists.');
@@ -72,7 +77,7 @@ export async function createTaskDependency(taskId: string, dependsOnTaskId: stri
         .from('task_dependencies')
         .insert({
             task_id: taskId,
-            depends_on_task_id: dependsOnTaskId
+            depends_on_task_id: dependsOnTaskId,
         })
         .select('*')
         .single();

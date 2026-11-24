@@ -3,7 +3,7 @@ import {
     createChecklistItem,
     getChecklistItemsByTaskIds,
     updateChecklistItem,
-    deleteChecklistItem
+    deleteChecklistItem,
 } from '../../api/checklistApi';
 import { validateChecklistTitle } from '../../logic/checklistRules';
 import type { ChecklistItem } from '../../types/checklist';
@@ -69,9 +69,7 @@ export default function ChecklistEditor({ taskId }: ChecklistEditorProps) {
             } catch (error) {
                 // Display a readable error message if retrieval fails.
                 if (isActive) {
-                    setError(
-                        error instanceof Error ? error.message : 'Failed to load checklists.',
-                    );
+                    setError(error instanceof Error ? error.message : 'Failed to load checklists.');
                 }
             } finally {
                 // Stop the loading indicator when the request finishes.
@@ -445,5 +443,5 @@ export default function ChecklistEditor({ taskId }: ChecklistEditorProps) {
                 </button>
             </form>
         </div>
-    )
+    );
 }

@@ -484,7 +484,6 @@
     pointer-events: none;
 }
 
-
 /* Respect reduced-motion preferences when updating the placeholder position. */
 @media (prefers-reduced-motion: reduce) {
     .kanban-drop-placeholder {

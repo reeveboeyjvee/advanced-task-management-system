@@ -25,13 +25,14 @@ export default function UserMenu() {
     const { profile, avatarColor, avatarUrl } = useProfileState();
 
     // Generate initials from the user's display name for the default avatar.
-    const initials = profile?.name
-        ?.trim()
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((part) => part.charAt(0).toUpperCase())
-        .join('') || '?';
+    const initials =
+        profile?.name
+            ?.trim()
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((part) => part.charAt(0).toUpperCase())
+            .join('') || '?';
 
     // Calculate a readable text colour based on the avatar background.
     function getAvatarTextColor(hex: string): string {
@@ -78,7 +79,7 @@ export default function UserMenu() {
             // Display the error returned by the logout operation.
             showToast(
                 error instanceof Error ? error.message : 'Unable to log out. Please try again.',
-                'error'
+                'error',
             );
         }
     }
@@ -98,7 +99,7 @@ export default function UserMenu() {
                     style={{
                         // Use a transparent background when a profile picture is available.
                         backgroundColor: avatarUrl ? 'transparent' : avatarColor,
-                        color: getAvatarTextColor(avatarColor)
+                        color: getAvatarTextColor(avatarColor),
                     }}
                 >
                     {avatarUrl ? (
@@ -113,8 +114,8 @@ export default function UserMenu() {
 
             {isOpen && (
                 <div className="dropdown-menu">
-                    <button 
-                        type="button" 
+                    <button
+                        type="button"
                         className="dropdown-item"
                         // Navigate to Settings when the user selects this menu item.
                         onClick={() => navigate('/settings')}
@@ -132,5 +133,5 @@ export default function UserMenu() {
                 </div>
             )}
         </div>
-    )
+    );
 }

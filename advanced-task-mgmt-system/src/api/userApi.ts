@@ -63,7 +63,7 @@ export async function requestEmailChange(newEmail: string): Promise<void> {
     // trim() removes accidental spaces before submitting the new email address.
     const { error } = await supabase.auth.updateUser(
         { email: newEmail.trim() },
-        { emailRedirectTo: redirectUrl }
+        { emailRedirectTo: redirectUrl },
     );
 
     // Pass the authentication error to the caller if the request fails.
@@ -71,11 +71,14 @@ export async function requestEmailChange(newEmail: string): Promise<void> {
 }
 
 // Verify the current password and update it to the new password.
-export async function changeUserPassword(currentPassword: string, newPassword: string): Promise<void> {
+export async function changeUserPassword(
+    currentPassword: string,
+    newPassword: string,
+): Promise<void> {
     // Retrieve the currently authenticated user from the Supabase session.
     const {
         data: { user },
-        error: userError
+        error: userError,
     } = await supabase.auth.getUser();
 
     // Stop if Supabase cannot retrieve the current user.
@@ -89,11 +92,10 @@ export async function changeUserPassword(currentPassword: string, newPassword: s
 
     // Re-authenticate the user with their current email and password.
     // This verifies the existing password before allowing a password change.
-    const { error: verificationError } =
-        await supabase.auth.signInWithPassword({
-            email: user.email,
-            password: currentPassword
-        });
+    const { error: verificationError } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password: currentPassword,
+    });
 
     // Return a clear error message when the current password is incorrect.
     if (verificationError) {
@@ -102,7 +104,7 @@ export async function changeUserPassword(currentPassword: string, newPassword: s
 
     // Update the authenticated user's password through Supabase Auth.
     const { error } = await supabase.auth.updateUser({
-        password: newPassword
+        password: newPassword,
     });
 
     // Pass the authentication error to the caller if the update fails.
@@ -128,7 +130,7 @@ export async function updateStartupView(startupView: string): Promise<void> {
     // Store the selected startup page in the authenticated user's metadata.
     // This allows the preference to persist between application sessions.
     const { error } = await supabase.auth.updateUser({
-        data: { startup_view: startupView }
+        data: { startup_view: startupView },
     });
 
     // Pass the authentication error to the caller if saving fails.
@@ -165,7 +167,7 @@ export async function uploadUserAvatar(userId: string, file: File): Promise<stri
             contentType: file.type,
 
             // Replace the existing profile picture when the same Storage path exists.
-            upsert: true
+            upsert: true,
         });
 
     // Stop if the image upload fails.
@@ -225,9 +227,7 @@ export async function getUserAvatarUrls(userIds: string[]): Promise<Record<strin
 // Delete the current user's profile picture.
 export async function deleteUserAvatar(userId: string): Promise<void> {
     // Generate the Storage path of the user's profile picture and remove the file.
-    const { error } = await supabase.storage
-        .from(AVATAR_BUCKET)
-        .remove([getAvatarPath(userId)]);
+    const { error } = await supabase.storage.from(AVATAR_BUCKET).remove([getAvatarPath(userId)]);
 
     // Pass the Storage error to the caller if the deletion fails.
     if (error) throw error;

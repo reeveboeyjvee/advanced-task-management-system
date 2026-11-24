@@ -13,5 +13,5 @@ export default function StatCard({ value, label, description }: StatCardProps) {
             <p>{label}</p>
             {description && <span>{description}</span>}
         </div>
-    )
+    );
 }

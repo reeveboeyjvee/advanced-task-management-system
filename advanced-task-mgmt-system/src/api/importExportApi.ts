@@ -5,8 +5,11 @@ import type { Task, TaskDependency } from '../types/task';
 import type { Tag } from '../types/tag';
 import { getUsers } from './userApi';
 import type { UserListItem } from '../types/user';
-import { validateProjectDataJson, validateProjectDataRelationships, validateProjectDataCsv,
-    validateProjectDataCsvRelationships
+import {
+    validateProjectDataJson,
+    validateProjectDataRelationships,
+    validateProjectDataCsv,
+    validateProjectDataCsvRelationships,
 } from '../logic/importValidation';
 import type { ProjectDataExport, TaskTagAssignment } from '../logic/importValidation';
 import { convertProjectDataToCsv } from '../utils/exportData';
@@ -25,8 +28,8 @@ export interface ImportProjectDataResult {
 
 // Import validated JSON project data into Supabase.
 export async function importProjectData(
-    jsonContent: string, 
-    fileName:string
+    jsonContent: string,
+    fileName: string,
 ): Promise<ImportProjectDataResult> {
     // Validate the JSON structure and individual record fields first.
     const exportData = validateProjectDataJson(jsonContent);
@@ -35,7 +38,9 @@ export async function importProjectData(
     await validateProjectDataRelationships(exportData);
 
     // Call the PostgreSQL function to insert all records atomically.
-    const { data, error } = await supabase.rpc('import_project_data', { p_export_data: exportData });
+    const { data, error } = await supabase.rpc('import_project_data', {
+        p_export_data: exportData,
+    });
 
     // Stop if the database rejects the import.
     if (error) throw error;
@@ -50,25 +55,25 @@ export async function importProjectData(
         changes: {
             fileName: {
                 old: null,
-                new: fileName
+                new: fileName,
             },
             projects: {
                 old: null,
-                new: result.projects
+                new: result.projects,
             },
             sections: {
                 old: null,
-                new: result.sections
+                new: result.sections,
             },
             tags: {
                 old: null,
-                new: result.tags
+                new: result.tags,
             },
             tasks: {
                 old: null,
-                new: result.tasks
-            }
-        }
+                new: result.tasks,
+            },
+        },
     });
 
     return result;
@@ -78,26 +83,27 @@ export async function importProjectData(
 export async function getProjectDataExport(): Promise<ProjectDataExport> {
     // Retrieve the main records from Supabase.
     // Promise.all() runs independent database queries concurrently.
-    const [projectsResult, sectionsResult, tasksResult, tagsResult, dependenciesResult] = await Promise.all([
-        // Retrieve all projects and sort them alphabetically by name.
-        supabase.from('projects').select('*').order('name', { ascending: true }),
+    const [projectsResult, sectionsResult, tasksResult, tagsResult, dependenciesResult] =
+        await Promise.all([
+            // Retrieve all projects and sort them alphabetically by name.
+            supabase.from('projects').select('*').order('name', { ascending: true }),
 
-        // Sort sections by project and their position within each project.
-        supabase
-            .from('sections')
-            .select('*')
-            .order('project_id', { ascending: true })
-            .order('position', { ascending: true }),
+            // Sort sections by project and their position within each project.
+            supabase
+                .from('sections')
+                .select('*')
+                .order('project_id', { ascending: true })
+                .order('position', { ascending: true }),
 
-        // Retrieve all tasks and sort them by their creation date.
-        supabase.from('tasks').select('*').order('created_at', { ascending: true }),
+            // Retrieve all tasks and sort them by their creation date.
+            supabase.from('tasks').select('*').order('created_at', { ascending: true }),
 
-        // Retrieve all tags and sort them alphabetically by name.
-        supabase.from('tags').select('*').order('name', { ascending: true }),
+            // Retrieve all tags and sort them alphabetically by name.
+            supabase.from('tags').select('*').order('name', { ascending: true }),
 
-        // Retrieve all task dependencies.
-        supabase.from('task_dependencies').select('*')
-    ]);
+            // Retrieve all task dependencies.
+            supabase.from('task_dependencies').select('*'),
+        ]);
 
     // Stop the export if any database query fails.
     if (projectsResult.error) throw projectsResult.error;
@@ -137,7 +143,7 @@ export async function getProjectDataExport(): Promise<ProjectDataExport> {
     const taskDependencies = dependencies.filter(
         (dependency) =>
             exportedTaskIds.has(dependency.task_id) &&
-            exportedTaskIds.has(dependency.depends_on_task_id)
+            exportedTaskIds.has(dependency.depends_on_task_id),
     );
 
     // Assemble the complete export structure.
@@ -151,9 +157,9 @@ export async function getProjectDataExport(): Promise<ProjectDataExport> {
             tasks,
             tags,
             taskTags,
-            taskDependencies
-        }
-    }
+            taskDependencies,
+        },
+    };
 }
 
 // Retrieve task data and convert it into a structured CSV file.
@@ -190,7 +196,7 @@ function getCsvReferenceIds(value: string): string[] {
 // Import validated CSV task data into Supabase.
 export async function importProjectDataCsv(
     csvContent: string,
-    fileName: string
+    fileName: string,
 ): Promise<ImportCsvTasksResult> {
     // Validate the CSV structure and field values.
     const rows = validateProjectDataCsv(csvContent);
@@ -201,9 +207,7 @@ export async function importProjectDataCsv(
     // Retrieve users to resolve assignee emails into database IDs.
     const users: UserListItem[] = await getUsers();
 
-    const usersByEmail = new Map(
-        users.map((user) => [user.email.trim().toLowerCase(), user.id])
-    );
+    const usersByEmail = new Map(users.map((user) => [user.email.trim().toLowerCase(), user.id]));
 
     // Convert CSV rows into task records.
     const tasks = rows.map((row) => ({
@@ -212,7 +216,7 @@ export async function importProjectDataCsv(
         section_id: row['Section ID'] || null,
         parent_task_id: row['Parent Task ID'] || null,
         assignee_id: row['Assignee Email']
-            ? usersByEmail.get(row['Assignee Email'].trim().toLowerCase()) ?? null
+            ? (usersByEmail.get(row['Assignee Email'].trim().toLowerCase()) ?? null)
             : null,
         title: row['Task Title'],
         description: row['Description'] || null,
@@ -224,31 +228,31 @@ export async function importProjectDataCsv(
         created_at: row['Created At'],
         updated_at: row['Updated At'],
         archived_at: row['Archived At'] || null,
-        deleted_at: row['Deleted At'] || null
+        deleted_at: row['Deleted At'] || null,
     }));
 
     // Convert CSV tag references into task-tag assignments.
     const taskTags = rows.flatMap((row) =>
         getCsvReferenceIds(row['Tags']).map((tagId) => ({
             task_id: row['Task ID'],
-            tag_id: tagId
-        }))
+            tag_id: tagId,
+        })),
     );
 
     // Convert CSV dependency references into task dependency records.
     const taskDependencies = rows.flatMap((row) =>
         getCsvReferenceIds(row['Depends On']).map((taskId) => ({
             task_id: row['Task ID'],
-            depends_on_task_id: taskId
-        }))
+            depends_on_task_id: taskId,
+        })),
     );
 
     // Group the records into the structure expected by the SQL function.
     const importData = {
         tasks,
         task_tags: taskTags,
-        task_dependencies: taskDependencies
-    }
+        task_dependencies: taskDependencies,
+    };
 
     // Call the PostgreSQL function to import all records atomically.
     const { data, error } = await supabase.rpc('import_csv_tasks', { p_import_data: importData });
@@ -266,21 +270,21 @@ export async function importProjectDataCsv(
         changes: {
             fileName: {
                 old: null,
-                new: fileName
+                new: fileName,
             },
             tasks: {
                 old: null,
-                new: result.tasks
+                new: result.tasks,
             },
             taskTags: {
                 old: null,
-                new: result.taskTags
+                new: result.taskTags,
             },
             taskDependencies: {
                 old: null,
-                new: result.taskDependencies
-            }
-        }
+                new: result.taskDependencies,
+            },
+        },
     });
 
     return result;

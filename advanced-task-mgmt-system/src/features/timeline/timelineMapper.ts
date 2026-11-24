@@ -18,13 +18,15 @@ export function getDatedTimelineTasks(tasks: Task[]): Task[] {
 
         // Keep the task only if both dates are valid and the due date
         // is not earlier than the start date.
-        return (startDate !== null && endDate !== null && endDate.getTime() >= startDate.getTime());
+        return startDate !== null && endDate !== null && endDate.getTime() >= startDate.getTime();
     });
 }
 
 // Convert validated application tasks into the format required by the Gantt chart.
-export function mapTasksToGanttTasks(tasks: Task[], dependencies: TaskDependency[],
-    conflictTaskIds: Set<string>
+export function mapTasksToGanttTasks(
+    tasks: Task[],
+    dependencies: TaskDependency[],
+    conflictTaskIds: Set<string>,
 ): GanttTask[] {
     // Store the visible task IDs in a Set for quick membership checks.
     const visibleTaskIds = new Set(tasks.map((task) => task.id));
@@ -50,7 +52,7 @@ export function mapTasksToGanttTasks(tasks: Task[], dependencies: TaskDependency
         // the dependent task can start.
         taskDependencies.push({
             targetId: depends_on_task_id,
-            type: 'FS'
+            type: 'FS',
         });
 
         // Save the updated dependency list using the dependent task ID as the key.
@@ -92,6 +94,6 @@ export function mapTasksToGanttTasks(tasks: Task[], dependencies: TaskDependency
 
         // Apply the appropriate Timeline bar styling based on whether
         // the task has a scheduling conflict.
-        className: getTimelineBarClassName(conflictTaskIds.has(task.id))
-    }))
+        className: getTimelineBarClassName(conflictTaskIds.has(task.id)),
+    }));
 }

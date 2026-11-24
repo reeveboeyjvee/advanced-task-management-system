@@ -27,5 +27,5 @@ export default function OverdueList({ overdueTasks }: OverdueListProps) {
                 </div>
             )}
         </section>
-    )
+    );
 }

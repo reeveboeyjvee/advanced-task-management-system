@@ -6,14 +6,16 @@ import { useToast } from '../state/ToastContext';
 import '../styles/auth.css';
 
 // Error message for each field (a missing key means the field is valid).
-type RegisterFieldErrors = Partial<Record<'fullName' | 'email' | 'password' | 'passwordConfirmation', string>>;
+type RegisterFieldErrors = Partial<
+    Record<'fullName' | 'email' | 'password' | 'passwordConfirmation', string>
+>;
 
 // Input id for each field, in the order they appear on screen.
 const fieldIds: Record<keyof RegisterFieldErrors, string> = {
     fullName: 'full-name',
     email: 'email',
     password: 'password',
-    passwordConfirmation: 'password-confirmation'
+    passwordConfirmation: 'password-confirmation',
 };
 
 export default function RegisterPage() {
@@ -30,8 +32,11 @@ export default function RegisterPage() {
     const { showToast } = useToast();
 
     // Check the registration inputs before creating an account.
-    function validateForm(fullName: string, email: string, password: string,
-        passwordConfirmation: string
+    function validateForm(
+        fullName: string,
+        email: string,
+        password: string,
+        passwordConfirmation: string,
     ): RegisterFieldErrors {
         const validationErrors: RegisterFieldErrors = {};
 
@@ -86,7 +91,7 @@ export default function RegisterPage() {
         // Stop registration if the form contains validation errors, and move
         // focus to the first invalid field.
         const firstInvalid = (Object.keys(fieldIds) as (keyof RegisterFieldErrors)[]).find(
-            (field) => validationErrors[field]
+            (field) => validationErrors[field],
         );
         if (firstInvalid) {
             document.getElementById(fieldIds[firstInvalid])?.focus();
@@ -101,12 +106,12 @@ export default function RegisterPage() {
 
             showToast(
                 'Registration successful! Please check your email to confirm your account.',
-                'success'
+                'success',
             );
         } catch (error) {
             showToast(
                 error instanceof Error ? error.message : 'Something went wrong. Please try again.',
-                'error'
+                'error',
             );
         } finally {
             // Re-enable the registration button after the request finishes.
@@ -222,18 +227,29 @@ export default function RegisterPage() {
                             autoComplete="new-password"
                             aria-invalid={!!errors.passwordConfirmation}
                             aria-describedby={
-                                errors.passwordConfirmation ? 'password-confirmation-error' : undefined
+                                errors.passwordConfirmation
+                                    ? 'password-confirmation-error'
+                                    : undefined
                             }
                         />
                         {errors.passwordConfirmation && (
-                            <span className="field-error" id="password-confirmation-error" role="alert">
+                            <span
+                                className="field-error"
+                                id="password-confirmation-error"
+                                role="alert"
+                            >
                                 {errors.passwordConfirmation}
                             </span>
                         )}
                     </div>
 
                     {/* Submit the registration form */}
-                    <button type="submit" className="auth-button" disabled={isLoading} aria-busy={isLoading}>
+                    <button
+                        type="submit"
+                        className="auth-button"
+                        disabled={isLoading}
+                        aria-busy={isLoading}
+                    >
                         {isLoading ? 'Registering...' : 'Register'}
                     </button>
                 </form>
@@ -246,5 +262,5 @@ export default function RegisterPage() {
                 </div>
             </div>
         </main>
-    )
+    );
 }

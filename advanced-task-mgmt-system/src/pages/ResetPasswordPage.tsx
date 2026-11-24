@@ -11,7 +11,7 @@ type ResetPasswordFieldErrors = Partial<Record<'password' | 'confirmPassword', s
 // Input id for each field, in the order they appear on screen.
 const fieldIds: Record<keyof ResetPasswordFieldErrors, string> = {
     password: 'password',
-    confirmPassword: 'confirm-password'
+    confirmPassword: 'confirm-password',
 };
 
 export default function ResetPasswordPage() {
@@ -66,7 +66,7 @@ export default function ResetPasswordPage() {
 
         // Stop if invalid, and move focus to the first invalid field.
         const firstInvalid = (Object.keys(fieldIds) as (keyof ResetPasswordFieldErrors)[]).find(
-            (field) => validationErrors[field]
+            (field) => validationErrors[field],
         );
         if (firstInvalid) {
             document.getElementById(fieldIds[firstInvalid])?.focus();
@@ -87,7 +87,7 @@ export default function ResetPasswordPage() {
         } catch (error) {
             showToast(
                 error instanceof Error ? error.message : 'Something went wrong. Please try again.',
-                'error'
+                'error',
             );
         } finally {
             setIsLoading(false);
@@ -166,12 +166,16 @@ export default function ResetPasswordPage() {
                     </div>
 
                     {/* Submit the new password */}
-                    <button type="submit" className="auth-button" disabled={isLoading} aria-busy={isLoading}>
+                    <button
+                        type="submit"
+                        className="auth-button"
+                        disabled={isLoading}
+                        aria-busy={isLoading}
+                    >
                         {isLoading ? 'Updating...' : 'Update Password'}
                     </button>
                 </form>
-
             </div>
         </main>
-    )
+    );
 }

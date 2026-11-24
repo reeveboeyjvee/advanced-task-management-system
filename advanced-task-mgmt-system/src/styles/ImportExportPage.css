@@ -6,7 +6,7 @@
     box-sizing: border-box;
     color: var(--text-primary);
 }
-    
+
 /* ---------- Import and Export page heading ---------- */
 .import-export-header {
     margin: 0 0 28px;

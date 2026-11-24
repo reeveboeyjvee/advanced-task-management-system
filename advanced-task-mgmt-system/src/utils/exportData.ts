@@ -14,7 +14,10 @@ function escapeCsvValue(value: string | null | undefined): string {
 
 // Convert retrieved project data into CSV content.
 // The data and user profiles are supplied by the API layer.
-export function convertProjectDataToCsv(exportData: ProjectDataExport, users: UserListItem[]): string {
+export function convertProjectDataToCsv(
+    exportData: ProjectDataExport,
+    users: UserListItem[],
+): string {
     const { projects, sections, tasks, tags, taskTags, taskDependencies } = exportData.data;
 
     // Create lookup maps to find related records efficiently.
@@ -92,8 +95,8 @@ export function convertProjectDataToCsv(exportData: ProjectDataExport, users: Us
         'Archived At',
         'Deleted At',
         'Created At',
-        'Updated At'
-    ]
+        'Updated At',
+    ];
 
     // Convert each task and its related records into a CSV row.
     const rows = tasks.map((task) => {
@@ -125,8 +128,8 @@ export function convertProjectDataToCsv(exportData: ProjectDataExport, users: Us
             task.archived_at,
             task.deleted_at,
             task.created_at,
-            task.updated_at
-        ]
+            task.updated_at,
+        ];
     });
 
     // Escape every cell and join the rows into CSV content.

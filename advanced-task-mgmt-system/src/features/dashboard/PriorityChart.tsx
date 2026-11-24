@@ -1,6 +1,15 @@
 import { memo, useMemo, useState } from 'react';
-import { BarChart, Bar, PieChart, Pie, Sector, XAxis, YAxis, Tooltip, ResponsiveContainer,
-    LabelList
+import {
+    BarChart,
+    Bar,
+    PieChart,
+    Pie,
+    Sector,
+    XAxis,
+    YAxis,
+    Tooltip,
+    ResponsiveContainer,
+    LabelList,
 } from 'recharts';
 import type { PieSectorShapeProps } from 'recharts';
 import type { TaskPriority } from '../../types/task';
@@ -14,7 +23,7 @@ const PRIORITY_COLORS: Record<TaskPriority, string> = {
     Low: '#22c55e',
     Medium: '#eab308',
     High: '#f97316',
-    Urgent: '#e11c1c'
+    Urgent: '#e11c1c',
 };
 
 // Properties Recharts passes to a custom axis tick.
@@ -31,7 +40,13 @@ const CHARACTER_WIDTH_RATIO = 0.56;
 
 // X-axis label that matches the one in StatusChart: same colour, and the font
 // shrinks (and multi-word labels split) when its slot is narrow.
-function PriorityAxisTick({ x = 0, y = 0, width, visibleTicksCount, payload }: PriorityAxisTickProps) {
+function PriorityAxisTick({
+    x = 0,
+    y = 0,
+    width,
+    visibleTicksCount,
+    payload,
+}: PriorityAxisTickProps) {
     const label = String(payload?.value ?? '');
     const slotWidth = width && visibleTicksCount ? width / visibleTicksCount : 80;
 
@@ -40,13 +55,7 @@ function PriorityAxisTick({ x = 0, y = 0, width, visibleTicksCount, payload }: P
     const lines = labelWidth > slotWidth - 2 ? label.split(' ') : [label];
 
     return (
-        <text
-            x={x}
-            y={y}
-            textAnchor="middle"
-            fill="var(--text-secondary)"
-            fontSize={fontSize}
-        >
+        <text x={x} y={y} textAnchor="middle" fill="var(--text-secondary)" fontSize={fontSize}>
             {lines.map((line, index) => (
                 <tspan key={line} x={x} dy={index === 0 ? '0.9em' : '1.15em'}>
                     {line}
@@ -67,10 +76,10 @@ function PriorityChart({ priorityCounts, totalTasks }: PriorityChartProps) {
             (Object.entries(priorityCounts) as [TaskPriority, number][]).map(
                 ([priority, count]) => ({
                     priority,
-                    count
-                })
+                    count,
+                }),
             ),
-        [priorityCounts]
+        [priorityCounts],
     );
 
     return (
@@ -104,7 +113,7 @@ function PriorityChart({ priorityCounts, totalTasks }: PriorityChartProps) {
                             top: 20,
                             right: 8,
                             left: 0,
-                            bottom: 5
+                            bottom: 5,
                         }}
                     >
                         <XAxis
@@ -136,10 +145,14 @@ function PriorityChart({ priorityCounts, totalTasks }: PriorityChartProps) {
                                         fill={PRIORITY_COLORS[priority as TaskPriority]}
                                         rx={4}
                                     />
-                                )
+                                );
                             }}
                         >
-                            <LabelList dataKey="count" position="top" fill="var(--text-secondary)" />
+                            <LabelList
+                                dataKey="count"
+                                position="top"
+                                fill="var(--text-secondary)"
+                            />
                         </Bar>
                     </BarChart>
                 </ResponsiveContainer>
@@ -161,9 +174,11 @@ function PriorityChart({ priorityCounts, totalTasks }: PriorityChartProps) {
                                     shape={(props: PieSectorShapeProps) => (
                                         <Sector
                                             {...props}
-                                            fill={PRIORITY_COLORS[
-                                                String(props.payload.priority) as TaskPriority
-                                            ]}
+                                            fill={
+                                                PRIORITY_COLORS[
+                                                    String(props.payload.priority) as TaskPriority
+                                                ]
+                                            }
                                         />
                                     )}
                                 />
@@ -188,14 +203,16 @@ function PriorityChart({ priorityCounts, totalTasks }: PriorityChartProps) {
                                     className="dashboard-donut-legend-color"
                                     style={{ backgroundColor: PRIORITY_COLORS[priority] }}
                                 />
-                                <span>{priority} ({count})</span>
+                                <span>
+                                    {priority} ({count})
+                                </span>
                             </div>
                         ))}
                     </div>
                 </div>
             )}
         </section>
-    )
+    );
 }
 
 export default memo(PriorityChart);

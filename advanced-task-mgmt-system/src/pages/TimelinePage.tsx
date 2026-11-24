@@ -7,5 +7,5 @@ export default function TimelinePage() {
             <p>Visualize task schedules, durations, dependencies and scheduling conflicts.</p>
             <TimelineView />
         </div>
-    )
+    );
 }

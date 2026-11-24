@@ -24,8 +24,11 @@ export async function getChecklistItemsByTaskIds(taskIds: string[]): Promise<Che
 }
 
 // Create a new checklist item for a task.
-export async function createChecklistItem(taskId: string, text: string, parentItemId: string | null,
-    position: number
+export async function createChecklistItem(
+    taskId: string,
+    text: string,
+    parentItemId: string | null,
+    position: number,
 ): Promise<ChecklistItem> {
     // Insert the new checklist item into the database.
     const { data, error } = await supabase
@@ -34,7 +37,7 @@ export async function createChecklistItem(taskId: string, text: string, parentIt
             task_id: taskId,
             text,
             parent_item_id: parentItemId,
-            position
+            position,
         })
         .select()
         .single();
@@ -50,13 +53,13 @@ export async function createChecklistItem(taskId: string, text: string, parentIt
         changes: {
             [`checklist_item_created:${data.id}`]: {
                 old: null,
-                new: data.text
+                new: data.text,
             },
             [`checklist_item_parent:${data.id}`]: {
                 old: null,
-                new: parentItemId
-            }
-        }
+                new: parentItemId,
+            },
+        },
     });
 
     // Return the newly created checklist item.
@@ -66,7 +69,7 @@ export async function createChecklistItem(taskId: string, text: string, parentIt
 // Update the text, completion state, position, or parent of a checklist item.
 export async function updateChecklistItem(
     itemId: string,
-    updates: Partial<Pick<ChecklistItem, 'text' | 'is_completed' | 'position' | 'parent_item_id'>>
+    updates: Partial<Pick<ChecklistItem, 'text' | 'is_completed' | 'position' | 'parent_item_id'>>,
 ): Promise<ChecklistItem> {
     // Retrieve the existing checklist item before applying changes.
     const { data: previousItem, error: fetchError } = await supabase
@@ -94,21 +97,24 @@ export async function updateChecklistItem(
     if (updates.text !== undefined && updates.text !== previousItem.text) {
         changes[`checklist_item_text:${itemId}`] = {
             old: previousItem.text,
-            new: data.text
+            new: data.text,
         };
     }
 
     if (updates.is_completed !== undefined && updates.is_completed !== previousItem.is_completed) {
         changes[`checklist_item_completed:${itemId}`] = {
             old: previousItem.is_completed,
-            new: data.is_completed
+            new: data.is_completed,
         };
     }
 
-    if (updates.parent_item_id !== undefined && updates.parent_item_id !== previousItem.parent_item_id) {
+    if (
+        updates.parent_item_id !== undefined &&
+        updates.parent_item_id !== previousItem.parent_item_id
+    ) {
         changes[`checklist_item_parent:${itemId}`] = {
             old: previousItem.parent_item_id,
-            new: data.parent_item_id
+            new: data.parent_item_id,
         };
     }
 
@@ -117,7 +123,7 @@ export async function updateChecklistItem(
             entity: 'task',
             entityId: data.task_id,
             action: 'updated',
-            changes
+            changes,
         });
     }
 
@@ -150,8 +156,8 @@ export async function deleteChecklistItem(itemId: string): Promise<void> {
         changes: {
             [`checklist_item_deleted:${itemId}`]: {
                 old: previousItem.text,
-                new: null
-            }
-        }
+                new: null,
+            },
+        },
     });
 }

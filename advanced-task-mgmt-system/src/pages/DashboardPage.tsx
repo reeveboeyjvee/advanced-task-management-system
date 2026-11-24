@@ -27,7 +27,7 @@ export default function DashboardPage() {
             (task) =>
                 task.archived_at === null &&
                 task.deleted_at === null &&
-                task.parent_task_id === null
+                task.parent_task_id === null,
         );
 
         // Apply the selected project filter when one is provided.
@@ -40,14 +40,14 @@ export default function DashboardPage() {
             'To Do': 0,
             'In Progress': 0,
             'In Review': 0,
-            Done: 0
+            Done: 0,
         };
 
         const priorityCounts: Record<TaskPriority, number> = {
             Low: 0,
             Medium: 0,
             High: 0,
-            Urgent: 0
+            Urgent: 0,
         };
 
         let completedTasks = 0;
@@ -64,18 +64,16 @@ export default function DashboardPage() {
 
         const totalTasks = displayedTasks.length;
 
-        const completionPercentage = totalTasks === 0 ? 0 : Math.round((completedTasks / totalTasks) * 100);
+        const completionPercentage =
+            totalTasks === 0 ? 0 : Math.round((completedTasks / totalTasks) * 100);
 
         // Prepare task counters for each project.
-        const projectTaskCounts = new Map<
-            string,
-            { totalTasks: number; completedTasks: number }
-        >();
+        const projectTaskCounts = new Map<string, { totalTasks: number; completedTasks: number }>();
 
         projects.forEach((project) => {
             projectTaskCounts.set(project.id, {
                 totalTasks: 0,
-                completedTasks: 0
+                completedTasks: 0,
             });
         });
 
@@ -103,12 +101,16 @@ export default function DashboardPage() {
             const projectTotalTasks = counts?.totalTasks ?? 0;
             const projectCompletedTasks = counts?.completedTasks ?? 0;
 
-            const progress = projectTotalTasks === 0
-                ? 0
-                : Math.round((projectCompletedTasks / projectTotalTasks) * 100);
+            const progress =
+                projectTotalTasks === 0
+                    ? 0
+                    : Math.round((projectCompletedTasks / projectTotalTasks) * 100);
 
-            return {...project, totalTasks: projectTotalTasks, completedTasks: projectCompletedTasks,
-                progress
+            return {
+                ...project,
+                totalTasks: projectTotalTasks,
+                completedTasks: projectCompletedTasks,
+                progress,
             };
         });
 
@@ -138,13 +140,27 @@ export default function DashboardPage() {
             }
         });
 
-        return { totalTasks, completedTasks, completionPercentage, projectProgress, statusCounts,
-            priorityCounts, overdueTasks, upcomingTasks
+        return {
+            totalTasks,
+            completedTasks,
+            completionPercentage,
+            projectProgress,
+            statusCounts,
+            priorityCounts,
+            overdueTasks,
+            upcomingTasks,
         };
     }, [tasks, projects, projectId]);
 
-    const { totalTasks, completedTasks, completionPercentage, projectProgress, statusCounts, priorityCounts,
-        overdueTasks, upcomingTasks
+    const {
+        totalTasks,
+        completedTasks,
+        completionPercentage,
+        projectProgress,
+        statusCounts,
+        priorityCounts,
+        overdueTasks,
+        upcomingTasks,
     } = dashboardData;
 
     if (isLoading) {
@@ -155,7 +171,7 @@ export default function DashboardPage() {
                     <p>Loading dashboard data...</p>
                 </div>
             </div>
-        )
+        );
     }
 
     if (error) {
@@ -165,9 +181,11 @@ export default function DashboardPage() {
                     <h1 className="dashboard-page-title">Dashboard</h1>
                     <p role="alert">{error}</p>
                 </div>
-                <button type="button" onClick={refreshData}>Try Again</button>
+                <button type="button" onClick={refreshData}>
+                    Try Again
+                </button>
             </div>
-        )
+        );
     }
 
     const projectExists = projects.some((project) => project.id === projectId);
@@ -180,7 +198,7 @@ export default function DashboardPage() {
                     <p role="status">This project is unavailable or no longer exists.</p>
                 </div>
             </div>
-        )
+        );
     }
 
     return (
@@ -220,5 +238,5 @@ export default function DashboardPage() {
             {/* Display the completion progress of each active project. */}
             <ProgressSummary projectProgress={projectProgress} />
         </div>
-    )
+    );
 }

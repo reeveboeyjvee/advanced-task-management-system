@@ -11,7 +11,7 @@ export interface TimelineScheduleConflict {
 // Find scheduling conflicts between Timeline tasks and their prerequisites.
 export function getTimelineScheduleConflicts(
     tasks: Task[],
-    dependencies: TaskDependency[]
+    dependencies: TaskDependency[],
 ): TimelineScheduleConflict[] {
     const conflicts: TimelineScheduleConflict[] = [];
 

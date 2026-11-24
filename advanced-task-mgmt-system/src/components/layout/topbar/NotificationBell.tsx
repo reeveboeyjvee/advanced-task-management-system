@@ -22,7 +22,7 @@ export default function NotificationBell() {
         markAsRead,
         markAllAsRead,
         dismissNotification,
-        clearAllNotifications
+        clearAllNotifications,
     } = useNotifications();
 
     // Position the dropdown within the visible screen.
@@ -44,13 +44,13 @@ export default function NotificationBell() {
             const dropdownWidth = Math.min(380, screenWidth - margin * 2);
             const dropdownHeight = Math.min(
                 dropdown.getBoundingClientRect().height,
-                screenHeight - margin * 2
+                screenHeight - margin * 2,
             );
 
             // Keep the dropdown within the screen horizontally.
             const left = Math.max(
                 margin,
-                Math.min(bellRect.right - dropdownWidth, screenWidth - dropdownWidth - margin)
+                Math.min(bellRect.right - dropdownWidth, screenWidth - dropdownWidth - margin),
             );
 
             // Show below the bell when space is available.
@@ -69,7 +69,7 @@ export default function NotificationBell() {
                 top,
                 left,
                 width: dropdownWidth,
-                maxHeight: screenHeight - margin * 2
+                maxHeight: screenHeight - margin * 2,
             });
         }
 
@@ -100,7 +100,10 @@ export default function NotificationBell() {
         function handleOutsideClick(event: PointerEvent) {
             const target = event.target as Node;
 
-            if (notificationRef.current?.contains(target) || dropdownRef.current?.contains(target)) {
+            if (
+                notificationRef.current?.contains(target) ||
+                dropdownRef.current?.contains(target)
+            ) {
                 return;
             }
 
@@ -124,7 +127,6 @@ export default function NotificationBell() {
     function handleDismiss(notificationId: string) {
         dismissNotification(notificationId);
     }
-    
 
     return (
         <div className="notification-bell-container" ref={notificationRef}>
@@ -170,5 +172,5 @@ export default function NotificationBell() {
                     document.body,
                 )}
         </div>
-    )
+    );
 }

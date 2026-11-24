@@ -66,8 +66,7 @@
 }
 
 /* Force all text elements inside conflict bars to remain white */
-.gantt-container.timeline-gantt
-.gantt-task-bar.timeline-task-conflict * {
+.gantt-container.timeline-gantt .gantt-task-bar.timeline-task-conflict * {
     color: #ffffff !important;
     fill: #ffffff !important;
 }
@@ -307,7 +306,9 @@
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
-    transition: background-color 0.2s, border-color 0.2s;
+    transition:
+        background-color 0.2s,
+        border-color 0.2s;
 }
 
 /* Highlight toolbar buttons when hovered. */

@@ -34,7 +34,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const [isThemeLoading, setIsThemeLoading] = useState<boolean>(true);
 
     // Track the theme preference saving status.
-    const [themeSaveStatus, setThemeSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+    const [themeSaveStatus, setThemeSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>(
+        'idle',
+    );
 
     // Load the user's saved theme from Supabase.
     useEffect(() => {
@@ -142,10 +144,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
                     setThemeState(savedThemeRef.current);
                     setThemeSaveStatus('error');
 
-                    showToast(
-                        "Theme couldn't be saved.",
-                        'error'
-                    );
+                    showToast("Theme couldn't be saved.", 'error');
                 }
             });
     }

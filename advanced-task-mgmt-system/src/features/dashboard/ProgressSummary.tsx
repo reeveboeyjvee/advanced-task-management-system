@@ -36,7 +36,7 @@ export default function ProgressSummary({ projectProgress }: ProgressSummaryProp
                                     style={{
                                         width: `${project.progress}%`,
                                         // Use the project's saved colour. If no colour exists, use blue.
-                                        backgroundColor: project.color ?? '#3B82F6'
+                                        backgroundColor: project.color ?? '#3B82F6',
                                     }}
                                 />
                             </div>
@@ -48,5 +48,5 @@ export default function ProgressSummary({ projectProgress }: ProgressSummaryProp
                 </div>
             )}
         </section>
-    )
+    );
 }

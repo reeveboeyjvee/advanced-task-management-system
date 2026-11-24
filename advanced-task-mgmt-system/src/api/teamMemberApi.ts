@@ -41,12 +41,10 @@ export async function getTeamMembers(teamId: string): Promise<UserListItem[]> {
 
 // Add an existing user to a team.
 export async function addTeamMember(teamId: string, userId: string): Promise<void> {
-    const { error } = await supabase
-        .from('team_members')
-        .insert({
-            team_id: teamId,
-            user_id: userId
-        });
+    const { error } = await supabase.from('team_members').insert({
+        team_id: teamId,
+        user_id: userId,
+    });
 
     if (error) throw error;
 
@@ -54,32 +52,33 @@ export async function addTeamMember(teamId: string, userId: string): Promise<voi
     const changes: Record<string, AuditChange> = {
         member: {
             old: null,
-            new: userId
-        }
+            new: userId,
+        },
     };
 
     await addAuditLog({
         entity: 'team',
         entityId: teamId,
         action: 'updated',
-        changes
+        changes,
     });
 }
 
 // Add multiple users to a team and record them in one audit entry.
-export async function addTeamMembers(teamId: string, members: UserListItem[], teamName: string,
-    recordAudit: boolean = true
+export async function addTeamMembers(
+    teamId: string,
+    members: UserListItem[],
+    teamName: string,
+    recordAudit: boolean = true,
 ): Promise<void> {
     if (members.length === 0) return;
 
-    const { error } = await supabase
-        .from('team_members')
-        .insert(
-            members.map((member) => ({
-                team_id: teamId,
-                user_id: member.id
-            }))
-        );
+    const { error } = await supabase.from('team_members').insert(
+        members.map((member) => ({
+            team_id: teamId,
+            user_id: member.id,
+        })),
+    );
 
     if (error) throw error;
 
@@ -95,10 +94,10 @@ export async function addTeamMembers(teamId: string, members: UserListItem[], te
                     old: null,
                     new: {
                         names: members.map((member) => member.name),
-                        team_name: teamName
-                    }
-                }
-            }
+                        team_name: teamName,
+                    },
+                },
+            },
         });
     }
 }
@@ -119,22 +118,24 @@ export async function removeTeamMember(teamId: string, userId: string): Promise<
         const changes: Record<string, AuditChange> = {
             member: {
                 old: userId,
-                new: null
-            }
+                new: null,
+            },
         };
 
         await addAuditLog({
             entity: 'team',
             entityId: teamId,
             action: 'updated',
-            changes
+            changes,
         });
     }
 }
 
 // Remove multiple users from a team and record them in one audit entry.
-export async function removeTeamMembers(teamId: string, members: UserListItem[],
-    teamName: string
+export async function removeTeamMembers(
+    teamId: string,
+    members: UserListItem[],
+    teamName: string,
 ): Promise<void> {
     if (members.length === 0) return;
 
@@ -142,7 +143,10 @@ export async function removeTeamMembers(teamId: string, members: UserListItem[],
         .from('team_members')
         .delete()
         .eq('team_id', teamId)
-        .in('user_id', members.map((member) => member.id))
+        .in(
+            'user_id',
+            members.map((member) => member.id),
+        )
         .select('user_id');
 
     if (error) throw error;
@@ -164,10 +168,10 @@ export async function removeTeamMembers(teamId: string, members: UserListItem[],
                     old: null,
                     new: {
                         names: removedNames,
-                        team_name: teamName
-                    }
-                }
-            }
+                        team_name: teamName,
+                    },
+                },
+            },
         });
     }
 }

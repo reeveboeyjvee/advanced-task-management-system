@@ -13,7 +13,6 @@ export async function getAllAuditLogs(): Promise<Audit[]> {
     return (data ?? []) as Audit[];
 }
 
-
 // Retrieve activity history for a specific entity.
 export async function getAuditLogs(entity: Audit['entity'], entityId: string): Promise<Audit[]> {
     // Retrieve activity history for the selected task and its subtasks.
@@ -105,9 +104,7 @@ async function getTaskAuditContext(taskId: string) {
         return {
             task_title: taskTitles[0],
             parent_task_title: taskTitles[1] ?? null,
-            main_task_title: taskTitles.length > 1
-                ? taskTitles[taskTitles.length - 1]
-                : null
+            main_task_title: taskTitles.length > 1 ? taskTitles[taskTitles.length - 1] : null,
         };
     } catch {
         // Do not interrupt audit logging if metadata retrieval fails.
@@ -137,7 +134,7 @@ export async function addAuditLog(input: CreateAuditInput): Promise<Audit> {
         if (taskContext) {
             auditChanges.task_context = {
                 old: null,
-                new: taskContext
+                new: taskContext,
             };
         }
     }
@@ -149,7 +146,7 @@ export async function addAuditLog(input: CreateAuditInput): Promise<Audit> {
             entity: input.entity,
             entity_id: input.entityId,
             action: input.action,
-            changes: Object.keys(auditChanges).length > 0 ? auditChanges : null
+            changes: Object.keys(auditChanges).length > 0 ? auditChanges : null,
         })
         .select()
         .single();

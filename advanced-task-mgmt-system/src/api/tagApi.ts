@@ -40,9 +40,9 @@ export async function createTag(tag: CreateTagInput): Promise<Tag> {
         changes: {
             name: {
                 old: null,
-                new: createdTag.name
-            }
-        }
+                new: createdTag.name,
+            },
+        },
     });
 
     return createdTag;
@@ -70,7 +70,7 @@ export async function updateTag(tagId: string, updates: UpdateTagInput): Promise
         if (oldValue !== newValue) {
             changes[key] = {
                 old: oldValue,
-                new: newValue
+                new: newValue,
             };
         }
     }
@@ -96,9 +96,9 @@ export async function updateTag(tagId: string, updates: UpdateTagInput): Promise
                 ...changes,
                 entity_name: {
                     old: previousTag.name,
-                    new: updatedTag.name
-                }
-            }
+                    new: updatedTag.name,
+                },
+            },
         });
     }
 
@@ -121,10 +121,7 @@ export async function getTags(): Promise<Tag[]> {
 export async function getTagsByIds(tagIds: string[]): Promise<Tag[]> {
     if (tagIds.length === 0) return [];
 
-    const { data, error } = await supabase
-        .from('tags')
-        .select('*')
-        .in('id', tagIds);
+    const { data, error } = await supabase.from('tags').select('*').in('id', tagIds);
 
     if (error) throw error;
 
@@ -145,10 +142,7 @@ export async function deleteTag(tagId: string): Promise<void> {
     const previousTag = previousData as Tag;
 
     // Delete the tag from Supabase.
-    const { error } = await supabase
-        .from('tags')
-        .delete()
-        .eq('id', tagId);
+    const { error } = await supabase.from('tags').delete().eq('id', tagId);
 
     if (error) throw error;
 
@@ -160,22 +154,19 @@ export async function deleteTag(tagId: string): Promise<void> {
         changes: {
             name: {
                 old: previousTag.name,
-                new: null
+                new: null,
             },
             color: {
                 old: previousTag.color,
-                new: null
-            }
-        }
+                new: null,
+            },
+        },
     });
 }
 
 // Retrieve the tag IDs assigned to a specific task.
 export async function getTaskTagIds(taskId: string): Promise<string[]> {
-    const { data, error } = await supabase
-        .from('task_tags')
-        .select('tag_id')
-        .eq('task_id', taskId);
+    const { data, error } = await supabase.from('task_tags').select('tag_id').eq('task_id', taskId);
 
     if (error) throw error;
 
@@ -184,7 +175,7 @@ export async function getTaskTagIds(taskId: string): Promise<string[]> {
 
 // Retrieve tag assignments for multiple tasks.
 export async function getTaskTagAssignments(
-    taskIds: string[]
+    taskIds: string[],
 ): Promise<{ task_id: string; tag_id: string }[]> {
     if (taskIds.length === 0) return [];
 

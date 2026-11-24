@@ -18,7 +18,7 @@ export default function SavedViewsMenu({
     onOpenSaveDialog,
     onRenameView,
     onEditView,
-    onDeleteView
+    onDeleteView,
 }: SavedViewsMenuProps) {
     // Controls whether the saved views dropdown is open.
     const [isOpen, setIsOpen] = useState(false);
@@ -67,9 +67,9 @@ export default function SavedViewsMenu({
                                     <button type="button" onClick={() => onEditView(view)}>
                                         Edit
                                     </button>
-                                    <button 
-                                        type="button" 
-                                        className="saved-view-delete" 
+                                    <button
+                                        type="button"
+                                        className="saved-view-delete"
                                         onClick={() => onDeleteView(view)}
                                     >
                                         Delete
@@ -81,5 +81,5 @@ export default function SavedViewsMenu({
                 </div>
             )}
         </div>
-    )
+    );
 }

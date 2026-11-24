@@ -12,7 +12,13 @@ interface TeamFormProps {
     onCancel: () => void;
 }
 
-export default function TeamForm({ team, teamMembers, currentUserId, onSubmit, onCancel }: TeamFormProps) {
+export default function TeamForm({
+    team,
+    teamMembers,
+    currentUserId,
+    onSubmit,
+    onCancel,
+}: TeamFormProps) {
     const { users } = usePeopleState();
     const isCreator = team === null || (currentUserId !== '' && team.created_by === currentUserId);
 
@@ -28,16 +34,16 @@ export default function TeamForm({ team, teamMembers, currentUserId, onSubmit, o
         setName(team?.name ?? '');
         setDescription(team?.description ?? '');
         setSelectedMemberIds(
-            teamMembers
-                .map((member) => member.id)
-                .filter((id) => id !== currentUserId)
+            teamMembers.map((member) => member.id).filter((id) => id !== currentUserId),
         );
     }, [team, teamMembers, currentUserId]);
 
     // Add or remove a user ID from the selected members.
     function handleMemberChange(userId: string) {
         setSelectedMemberIds((currentIds) =>
-            currentIds.includes(userId) ? currentIds.filter((id) => id !== userId) : [...currentIds, userId]
+            currentIds.includes(userId)
+                ? currentIds.filter((id) => id !== userId)
+                : [...currentIds, userId],
         );
     }
 
@@ -53,9 +59,9 @@ export default function TeamForm({ team, teamMembers, currentUserId, onSubmit, o
             await onSubmit(
                 {
                     name: name.trim(),
-                    description: description.trim() || null
+                    description: description.trim() || null,
                 },
-                selectedMemberIds
+                selectedMemberIds,
             );
         } finally {
             setIsSubmitting(false);
@@ -120,13 +126,15 @@ export default function TeamForm({ team, teamMembers, currentUserId, onSubmit, o
 
             {isCreator && (
                 <p className="team-form-note">
-                    Removing someone only takes them out of this team.
-                    Their account and assigned tasks are not affected.
+                    Removing someone only takes them out of this team. Their account and assigned
+                    tasks are not affected.
                 </p>
             )}
 
             <div className="team-form-actions">
-                <button type="button" onClick={onCancel}>Cancel</button>
+                <button type="button" onClick={onCancel}>
+                    Cancel
+                </button>
                 {isCreator && (
                     <button type="submit" disabled={isSubmitting || !name.trim()}>
                         {isSubmitting ? 'Saving...' : team ? 'Save Changes' : 'Create Team'}
@@ -134,5 +142,5 @@ export default function TeamForm({ team, teamMembers, currentUserId, onSubmit, o
                 )}
             </div>
         </form>
-    )
+    );
 }

@@ -7,7 +7,7 @@ export type CreateSavedViewInput = {
     name: string; // The name used to identify the saved view.
     view_type: string; // The type of view being saved.
     configuration: SavedViewConfiguration; // Stores the settings and configuration of the view.
-}
+};
 
 // Save a new view to Supabase.
 export async function createSavedView(view: CreateSavedViewInput): Promise<SavedView> {
@@ -72,7 +72,7 @@ export async function renameSavedView(viewId: string, name: string): Promise<Sav
 // Update the filters, sorting and grouping of an existing saved view.
 export async function updateSavedViewConfiguration(
     viewId: string,
-    configuration: SavedViewConfiguration
+    configuration: SavedViewConfiguration,
 ): Promise<SavedView> {
     // Update the configuration of the saved view in the Supabase database.
     const { data, error } = await supabase

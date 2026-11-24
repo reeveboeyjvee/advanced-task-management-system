@@ -12,7 +12,7 @@ interface NotificationItemProps {
 function formatNotificationMessage(message: string): string {
     return message.replace(
         /\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)?(?:\s*(?:UTC|GMT|Z|[+-]\d{2}(?::?\d{2})?))?/gi,
-        (timestamp) => formatDateOnly(timestamp.slice(0, 10))
+        (timestamp) => formatDateOnly(timestamp.slice(0, 10)),
     );
 }
 
@@ -20,13 +20,15 @@ function formatNotificationMessage(message: string): string {
 export default function NotificationItem({
     notification,
     onMarkAsRead,
-    onDismiss
+    onDismiss,
 }: NotificationItemProps) {
     // Display the notification creation date AND time.
     const formattedDate = new Date(notification.created_at).toLocaleString();
 
     // Format dates inside the notification message without displaying their times.
-    const formattedMessage = notification.message ? formatNotificationMessage(notification.message) : null;
+    const formattedMessage = notification.message
+        ? formatNotificationMessage(notification.message)
+        : null;
 
     return (
         <div
@@ -65,5 +67,5 @@ export default function NotificationItem({
                 ×
             </button>
         </div>
-    )
+    );
 }

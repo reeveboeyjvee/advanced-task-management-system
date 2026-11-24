@@ -59,7 +59,9 @@ export default function TagSelect({ selectedTagIds, onChange }: TagSelectProps) 
             {error && (
                 <div>
                     <p role="alert">{error}</p>
-                    <button type="button" onClick={refreshTags}>Try Again</button>
+                    <button type="button" onClick={refreshTags}>
+                        Try Again
+                    </button>
                 </div>
             )}
 
@@ -76,13 +78,13 @@ export default function TagSelect({ selectedTagIds, onChange }: TagSelectProps) 
                                     key={tag.id}
                                     style={{
                                         backgroundColor: tag.color ?? '#e5e7eb',
-                                        color: getContrastingTextColor(tag.color ?? '#e5e7eb')
+                                        color: getContrastingTextColor(tag.color ?? '#e5e7eb'),
                                     }}
                                 >
                                     <span
                                         className="tag-color-indicator"
                                         style={{
-                                            backgroundColor: tag.color ?? '#ccc'
+                                            backgroundColor: tag.color ?? '#ccc',
                                         }}
                                     />
                                     {tag.name}
@@ -137,5 +139,5 @@ export default function TagSelect({ selectedTagIds, onChange }: TagSelectProps) 
                 </div>
             )}
         </fieldset>
-    )
+    );
 }

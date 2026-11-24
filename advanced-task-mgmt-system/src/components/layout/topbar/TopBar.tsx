@@ -18,7 +18,11 @@ export default function TopBar({ onCreateTask }: TopBarProps) {
             {/* Provides a search function for finding tasks and other relevant items. */}
             <GlobalSearch />
             {/* Navigates to the page for importing and exporting application data. */}
-            <button type="button" className="topbar-import-export" onClick={() => navigate('/import-export')}>
+            <button
+                type="button"
+                className="topbar-import-export"
+                onClick={() => navigate('/import-export')}
+            >
                 Import / Export
             </button>
             {/* Calls the function received from the parent component to open the task form. */}
@@ -30,5 +34,5 @@ export default function TopBar({ onCreateTask }: TopBarProps) {
             {/* Displays the current user's avatar and account menu. */}
             <UserMenu />
         </div>
-    )
+    );
 }

@@ -197,9 +197,7 @@ main,
     flex: 1 1 auto;
     min-width: 0;
     min-height: 0;
-    padding:
-        var(--page-pad-y)
-        max(var(--page-pad-x), env(safe-area-inset-right, 0px))
+    padding: var(--page-pad-y) max(var(--page-pad-x), env(safe-area-inset-right, 0px))
         calc(var(--page-pad-y) + env(safe-area-inset-bottom, 0px))
         max(var(--page-pad-x), env(safe-area-inset-left, 0px));
     overflow-x: hidden;
@@ -302,7 +300,9 @@ main,
         linear-gradient(to bottom left, var(--text-secondary) 50%, transparent 50%),
         linear-gradient(to bottom right, var(--text-secondary) 50%, transparent 50%);
     background-repeat: no-repeat;
-    background-size: 5px 6px, 5px 6px;
+    background-size:
+        5px 6px,
+        5px 6px;
     background-position:
         calc(100% - (var(--arrow-r, 12px) + 10px)) 50%,
         calc(100% - (var(--arrow-r, 12px) + 5px)) 50%;
@@ -1058,7 +1058,9 @@ main,
     color: var(--text-primary);
     font-size: 13px;
     cursor: pointer;
-    transition: background-color 0.2s, border-color 0.2s;
+    transition:
+        background-color 0.2s,
+        border-color 0.2s;
 }
 
 .checklist-action-button:hover {
@@ -1822,14 +1824,30 @@ main,
 }
 
 /* Column widths (see the tokens at the top of this file). */
-.task-list-table .task-select-column   { width: var(--col-select); }
-.task-list-table .task-title-column    { width: var(--col-task); }
-.task-list-table .task-project-column  { width: var(--col-project); }
-.task-list-table .task-priority-column { width: var(--col-priority); }
-.task-list-table .task-status-column   { width: var(--col-status); }
-.task-list-table .task-assignee-column { width: var(--col-assignee); }
-.task-list-table .task-date-column     { width: var(--col-date); }
-.task-list-table .task-actions-column  { width: var(--col-actions); }
+.task-list-table .task-select-column {
+    width: var(--col-select);
+}
+.task-list-table .task-title-column {
+    width: var(--col-task);
+}
+.task-list-table .task-project-column {
+    width: var(--col-project);
+}
+.task-list-table .task-priority-column {
+    width: var(--col-priority);
+}
+.task-list-table .task-status-column {
+    width: var(--col-status);
+}
+.task-list-table .task-assignee-column {
+    width: var(--col-assignee);
+}
+.task-list-table .task-date-column {
+    width: var(--col-date);
+}
+.task-list-table .task-actions-column {
+    width: var(--col-actions);
+}
 
 .task-list-table td strong {
     overflow-wrap: anywhere;
@@ -2525,7 +2543,7 @@ main,
 
 .tag-manager-item {
     display: flex;
-    flex-wrap: wrap;    /* buttons move below the name when space is tight */
+    flex-wrap: wrap; /* buttons move below the name when space is tight */
     justify-content: space-between;
     align-items: center;
     gap: 10px 12px;
@@ -2539,13 +2557,13 @@ main,
 .tag-manager-item-info {
     display: flex;
     align-items: center;
-    flex: 1 1 130px;            /* name needs at least ~130px, otherwise buttons wrap */
+    flex: 1 1 130px; /* name needs at least ~130px, otherwise buttons wrap */
     gap: 10px;
     min-width: 0;
     color: var(--text-primary);
     font-size: 14px;
     font-weight: 600;
-    overflow-wrap: break-word;  /* only breaks a word if it can't fit on its own line */
+    overflow-wrap: break-word; /* only breaks a word if it can't fit on its own line */
 }
 
 .tag-color-indicator {

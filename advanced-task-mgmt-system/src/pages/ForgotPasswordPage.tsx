@@ -65,7 +65,7 @@ export default function ForgotPasswordPage() {
         } catch (error) {
             showToast(
                 error instanceof Error ? error.message : 'Something went wrong. Please try again.',
-                'error'
+                'error',
             );
         } finally {
             setIsLoading(false);
@@ -120,7 +120,12 @@ export default function ForgotPasswordPage() {
                     </div>
 
                     {/* Submit the password reset request */}
-                    <button type="submit" className="auth-button" disabled={isLoading} aria-busy={isLoading}>
+                    <button
+                        type="submit"
+                        className="auth-button"
+                        disabled={isLoading}
+                        aria-busy={isLoading}
+                    >
                         {isLoading ? 'Sending...' : 'Send Reset Link'}
                     </button>
                 </form>
@@ -133,5 +138,5 @@ export default function ForgotPasswordPage() {
                 </div>
             </div>
         </main>
-    )
+    );
 }

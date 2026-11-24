@@ -1,6 +1,11 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { createTag, getTags, updateTag, deleteTag, type CreateTagInput,
-    type UpdateTagInput
+import {
+    createTag,
+    getTags,
+    updateTag,
+    deleteTag,
+    type CreateTagInput,
+    type UpdateTagInput,
 } from '../api/tagApi';
 import type { Tag } from '../types/tag';
 import { useToast } from '../state/ToastContext';
@@ -24,7 +29,7 @@ function getTagStore(userId: string): TagStore {
             tags: [],
             isLoading: true,
             error: null,
-            hasLoaded: false
+            hasLoaded: false,
         };
         tagStores.set(userId, store);
     }
@@ -52,7 +57,7 @@ async function refreshTagStore(userId: string) {
     const currentStore = getTagStore(userId);
     updateTagStore(userId, {
         isLoading: currentStore.tags.length === 0,
-        error: null
+        error: null,
     });
 
     const request = (async () => {
@@ -61,13 +66,13 @@ async function refreshTagStore(userId: string) {
             updateTagStore(userId, {
                 tags: tagData,
                 error: null,
-                hasLoaded: true
+                hasLoaded: true,
             });
         } catch (error) {
             console.error('Unable to load tags:', error);
             updateTagStore(userId, {
                 error: 'Unable to load tags. Please try again.',
-                hasLoaded: true
+                hasLoaded: true,
             });
         } finally {
             updateTagStore(userId, { isLoading: false });
@@ -85,7 +90,7 @@ export function useTags() {
     const { tags, isLoading, error } = useSyncExternalStore(
         subscribe,
         () => getSnapshot(userId),
-        () => getSnapshot(userId)
+        () => getSnapshot(userId),
     );
     const { showToast } = useToast();
 
@@ -154,7 +159,7 @@ export function useTags() {
             updateTagStore(userId, {
                 tags: getTagStore(userId).tags.filter((tag) => tag.id !== tagId),
                 error: null,
-                hasLoaded: true
+                hasLoaded: true,
             });
 
             showToast(`Tag "${tag?.name ?? 'Unknown'}" deleted successfully.`, 'success');
@@ -173,6 +178,6 @@ export function useTags() {
         refreshTags,
         addTag,
         editTag,
-        removeTag
-    }
+        removeTag,
+    };
 }

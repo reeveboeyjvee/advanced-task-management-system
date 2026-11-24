@@ -18,7 +18,7 @@ export default function Pagination({
     totalTasks,
     tasksPerPage,
     onPageChange,
-    onPageSizeChange
+    onPageSizeChange,
 }: PaginationProps) {
     const [pageInput, setPageInput] = useState(String(currentPage));
 
@@ -58,7 +58,7 @@ export default function Pagination({
                     Previous
                 </button>
                 <span className="task-pagination-info">
-                    Page 
+                    Page
                     <input
                         type="number"
                         id="task-list-page"
@@ -76,7 +76,8 @@ export default function Pagination({
                             }
                         }}
                         aria-label="Page number"
-                    /> of {totalPages}
+                    />{' '}
+                    of {totalPages}
                 </span>
                 <button
                     type="button"
@@ -102,5 +103,5 @@ export default function Pagination({
                 </span>
             </div>
         </div>
-    )
+    );
 }

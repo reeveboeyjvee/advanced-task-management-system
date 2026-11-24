@@ -4,8 +4,11 @@ import { usePeopleState, useTaskState, useAppStatus } from '../state/StateContex
 import { useToast } from '../state/ToastContext';
 import { useTeams } from '../hooks/useTeams';
 import { useAuth } from '../hooks/useAuth';
-import { getTeamMembers, addTeamMembers, removeTeamMember,
-    removeTeamMembers
+import {
+    getTeamMembers,
+    addTeamMembers,
+    removeTeamMember,
+    removeTeamMembers,
 } from '../api/teamMemberApi';
 import type { Team } from '../types/team';
 import type { Task } from '../types/task';
@@ -26,7 +29,7 @@ const TEAM_COLORS = [
     '#EC4899',
     '#14B8A6',
     '#6366F1',
-    '#EAB308'
+    '#EAB308',
 ];
 
 // Generate a consistent colour based on the team's ID.
@@ -79,12 +82,10 @@ function TeamOverview({ team, members, tasks }: TeamOverviewProps) {
         (task) =>
             // Only include tasks that have an assigned user.
             task.assignee_id !== null &&
-
             // Check whether the assigned user's ID belongs to a team member.
             memberIds.has(task.assignee_id) &&
-
             // Exclude archived tasks from the team's workload.
-            task.archived_at === null
+            task.archived_at === null,
     );
 
     const completedTasks = teamTasks.filter((task) => task.status === 'Done');
@@ -95,18 +96,19 @@ function TeamOverview({ team, members, tasks }: TeamOverviewProps) {
             task.due_date !== null &&
             // eslint-disable-next-line react-hooks/purity
             new Date(task.due_date).getTime() < Date.now() &&
-            task.status !== 'Done'
+            task.status !== 'Done',
     );
 
     // Calculate the number of tasks that are not completed.
     const incompleteTasks = teamTasks.length - completedTasks.length;
 
     // Calculate the team's task completion percentage.
-    const completionPercentage = teamTasks.length > 0
-        // Divide completed tasks by total tasks, multiply by 100, and round to a whole number.
-        ? Math.round((completedTasks.length / teamTasks.length) * 100)
-        // Return 0% if the team has no tasks to avoid dividing by zero.
-        : 0;
+    const completionPercentage =
+        teamTasks.length > 0
+            ? // Divide completed tasks by total tasks, multiply by 100, and round to a whole number.
+              Math.round((completedTasks.length / teamTasks.length) * 100)
+            : // Return 0% if the team has no tasks to avoid dividing by zero.
+              0;
 
     return (
         <div className="team-overview">
@@ -173,20 +175,25 @@ function TeamOverview({ team, members, tasks }: TeamOverviewProps) {
             ) : (
                 <div className="team-overview-members">
                     {members.map((member) => {
-                        const memberTasks = teamTasks.filter((task) => task.assignee_id === member.id);
+                        const memberTasks = teamTasks.filter(
+                            (task) => task.assignee_id === member.id,
+                        );
 
-                        const memberCompleted = memberTasks.filter((task) => task.status === 'Done').length;
+                        const memberCompleted = memberTasks.filter(
+                            (task) => task.status === 'Done',
+                        ).length;
 
                         const memberOverdue = memberTasks.filter(
                             (task) =>
                                 task.due_date !== null &&
                                 new Date(task.due_date).getTime() < Date.now() &&
-                                task.status !== 'Done'
+                                task.status !== 'Done',
                         ).length;
 
-                        const memberPercentage = memberTasks.length > 0
-                            ? Math.round((memberCompleted / memberTasks.length) * 100)
-                            : 0;
+                        const memberPercentage =
+                            memberTasks.length > 0
+                                ? Math.round((memberCompleted / memberTasks.length) * 100)
+                                : 0;
 
                         return (
                             <div className="team-overview-member" key={member.id}>
@@ -196,12 +203,17 @@ function TeamOverview({ team, members, tasks }: TeamOverviewProps) {
                                         style={{
                                             backgroundColor: avatarUrls[member.id]
                                                 ? 'transparent'
-                                                : avatarColors[member.id] ?? '#808080',
-                                            color: getAvatarTextColor(avatarColors[member.id] ?? '#808080')
+                                                : (avatarColors[member.id] ?? '#808080'),
+                                            color: getAvatarTextColor(
+                                                avatarColors[member.id] ?? '#808080',
+                                            ),
                                         }}
                                     >
                                         {avatarUrls[member.id] ? (
-                                            <img src={avatarUrls[member.id]} alt={`${member.name}'s profile`} />
+                                            <img
+                                                src={avatarUrls[member.id]}
+                                                alt={`${member.name}'s profile`}
+                                            />
                                         ) : (
                                             member.name
                                                 .split(/\s+/)
@@ -222,8 +234,10 @@ function TeamOverview({ team, members, tasks }: TeamOverviewProps) {
 
                                     <button
                                         type="button"
-                                        onClick={
-                                            () => navigate(`/tasks?assigneeId=${encodeURIComponent(member.id)}`)
+                                        onClick={() =>
+                                            navigate(
+                                                `/tasks?assigneeId=${encodeURIComponent(member.id)}`,
+                                            )
                                         }
                                     >
                                         View Tasks
@@ -242,12 +256,12 @@ function TeamOverview({ team, members, tasks }: TeamOverviewProps) {
                                     />
                                 </div>
                             </div>
-                        )
+                        );
                     })}
                 </div>
             )}
         </div>
-    )
+    );
 }
 
 export default function TeamsPage() {
@@ -276,18 +290,13 @@ export default function TeamsPage() {
             const results = await Promise.all(
                 teams.map(async (team) => ({
                     teamId: team.id,
-                    members: await getTeamMembers(team.id)
-                }))
+                    members: await getTeamMembers(team.id),
+                })),
             );
 
             if (currentRequest === memberRequestId.current) {
                 setMembersByTeam(
-                    Object.fromEntries(
-                        results.map((result) => [
-                            result.teamId,
-                            result.members
-                        ])
-                    )
+                    Object.fromEntries(results.map((result) => [result.teamId, result.members])),
                 );
             }
         } catch (error) {
@@ -309,7 +318,7 @@ export default function TeamsPage() {
         if (currentRequest === memberRequestId.current) {
             setMembersByTeam((currentMembers) => ({
                 ...currentMembers,
-                [teamId]: members
+                [teamId]: members,
             }));
         }
     }
@@ -359,7 +368,7 @@ export default function TeamsPage() {
 
             // Get the current members if editing an existing team.
             // Use an empty array when creating a new team.
-            const currentMembers = editingTeam? membersByTeam[savedTeam.id] ?? [] : [];
+            const currentMembers = editingTeam ? (membersByTeam[savedTeam.id] ?? []) : [];
 
             // Get the IDs of all current team members.
             const currentMemberIds = currentMembers.map((member) => member.id);
@@ -376,13 +385,11 @@ export default function TeamsPage() {
                     (member) =>
                         memberIds.includes(member.id) &&
                         !currentMemberIds.includes(member.id) &&
-                        member.id !== savedTeam.created_by
-                )
+                        member.id !== savedTeam.created_by,
+                ),
             ];
             const membersToRemove = currentMemberIds.filter(
-                (id) =>
-                    !memberIds.includes(id) &&
-                    id !== savedTeam.created_by
+                (id) => !memberIds.includes(id) && id !== savedTeam.created_by,
             );
 
             // Run member additions and removals together, and wait for both operations to finish.
@@ -390,37 +397,39 @@ export default function TeamsPage() {
                 // Check whether there are new members to add.
                 ...(membersToAdd.length > 0
                     ? [
-                        addTeamMembers(
-                            savedTeam.id,
-                            // Get the full user records matching the selected member IDs.
-                            membersToAdd,
-                            savedTeam.name,
-                            // True if editing an existing team, false if creating a new team.
-                            Boolean(editingTeam)
-                        )
-                    ]
-                    // Add nothing if there are no new members.
-                    : []),
+                          addTeamMembers(
+                              savedTeam.id,
+                              // Get the full user records matching the selected member IDs.
+                              membersToAdd,
+                              savedTeam.name,
+                              // True if editing an existing team, false if creating a new team.
+                              Boolean(editingTeam),
+                          ),
+                      ]
+                    : // Add nothing if there are no new members.
+                      []),
 
                 // Check whether there are existing members to remove.
                 ...(membersToRemove.length > 0
                     ? [
-                        removeTeamMembers(
-                            savedTeam.id,
-                            // Get the existing member records that are no longer selected.
-                            currentMembers.filter((member) => membersToRemove.includes(member.id)),
-                            savedTeam.name
-                        )
-                    ]
-                    // Add nothing if there are no members to remove.
-                    : [])
+                          removeTeamMembers(
+                              savedTeam.id,
+                              // Get the existing member records that are no longer selected.
+                              currentMembers.filter((member) =>
+                                  membersToRemove.includes(member.id),
+                              ),
+                              savedTeam.name,
+                          ),
+                      ]
+                    : // Add nothing if there are no members to remove.
+                      []),
             ]);
 
             // Record team creation after its members have been added.
             if (!editingTeam) {
                 const memberCount = new Set([
                     ...memberIds,
-                    ...(savedTeam.created_by ? [savedTeam.created_by] : [])
+                    ...(savedTeam.created_by ? [savedTeam.created_by] : []),
                 ]).size;
                 await recordTeamCreatedAudit(savedTeam, memberCount);
             }
@@ -432,7 +441,10 @@ export default function TeamsPage() {
             setEditingTeam(null);
         } catch (error) {
             console.error('Unable to save team members:', error);
-            showToast('The team was saved, but its member changes could not be completed.', 'error');
+            showToast(
+                'The team was saved, but its member changes could not be completed.',
+                'error',
+            );
         }
     }
 
@@ -518,10 +530,12 @@ export default function TeamsPage() {
             window.removeEventListener('keydown', handleEscapeKey);
         };
 
-    // Run this effect again whenever the dialog states change.
+        // Run this effect again whenever the dialog states change.
     }, [isFormOpen, teamToDelete, selectedTeamId]);
 
-    const selectedMembers = selectedTeam ? membersByTeam[selectedTeam.id] ?? EMPTY_MEMBERS : EMPTY_MEMBERS;
+    const selectedMembers = selectedTeam
+        ? (membersByTeam[selectedTeam.id] ?? EMPTY_MEMBERS)
+        : EMPTY_MEMBERS;
 
     return (
         <div className="teams-page">
@@ -550,7 +564,9 @@ export default function TeamsPage() {
                         <TeamForm
                             team={editingTeam}
                             teamMembers={
-                                editingTeam ? membersByTeam[editingTeam.id] ?? EMPTY_MEMBERS : EMPTY_MEMBERS
+                                editingTeam
+                                    ? (membersByTeam[editingTeam.id] ?? EMPTY_MEMBERS)
+                                    : EMPTY_MEMBERS
                             }
                             currentUserId={currentUserId}
                             onSubmit={handleTeamSubmit}
@@ -564,7 +580,7 @@ export default function TeamsPage() {
             )}
 
             {/* Display all registered users and their task workload. */}
-            <PeopleList users={users} tasks={tasks} />  
+            <PeopleList users={users} tasks={tasks} />
 
             {/* Display all created teams and task workload. */}
             <TeamList
@@ -589,10 +605,10 @@ export default function TeamsPage() {
                     >
                         <h2 className="team-delete-dialog-title">Delete "{teamToDelete.name}"?</h2>
                         <p className="team-delete-dialog-message">
-                            The team will be removed from the Teams section.
-                            Its {membersByTeam[teamToDelete.id]?.length ?? 0} members
-                            keep their accounts and every task assigned to them.
-                            Their accounts and assigned tasks will not be deleted.
+                            The team will be removed from the Teams section. Its{' '}
+                            {membersByTeam[teamToDelete.id]?.length ?? 0} members keep their
+                            accounts and every task assigned to them. Their accounts and assigned
+                            tasks will not be deleted.
                         </p>
 
                         <div className="team-dialog-actions">
@@ -626,7 +642,9 @@ export default function TeamsPage() {
                     >
                         <div className="team-overview-dialog-header">
                             <h2>Team Overview</h2>
-                            <button type="button" onClick={() => setSelectedTeamId(null)}>Close</button>
+                            <button type="button" onClick={() => setSelectedTeamId(null)}>
+                                Close
+                            </button>
                         </div>
 
                         <TeamOverview team={selectedTeam} members={selectedMembers} tasks={tasks} />
@@ -643,5 +661,5 @@ export default function TeamsPage() {
                 <p>Select View on a team to see its workload overview.</p>
             )}
         </div>
-    )
+    );
 }

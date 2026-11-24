@@ -19,8 +19,9 @@ export type CreateProjectInput = Pick<
 export type UpdateProjectInput = Partial<CreateProjectInput>;
 
 // Identify which project fields have changed.
-function getProjectChanges(previous: Project, 
-    updates: UpdateProjectInput
+function getProjectChanges(
+    previous: Project,
+    updates: UpdateProjectInput,
 ): Record<string, AuditChange> | null {
     const changes: Record<string, AuditChange> = {};
 
@@ -30,7 +31,7 @@ function getProjectChanges(previous: Project,
         if (oldValue !== newValue) {
             changes[key] = {
                 old: oldValue,
-                new: newValue
+                new: newValue,
             };
         }
     }
@@ -41,7 +42,10 @@ function getProjectChanges(previous: Project,
 // Create a project and record its creation.
 export async function createProject(project: CreateProjectInput): Promise<Project> {
     // Retrieve the currently authenticated user.
-    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    const {
+        data: { user },
+        error: userError,
+    } = await supabase.auth.getUser();
 
     if (userError) throw userError;
 
@@ -54,7 +58,7 @@ export async function createProject(project: CreateProjectInput): Promise<Projec
     const projectData = {
         ...project,
         owner_id: project.team_id ? null : user.id,
-        team_id: project.team_id ?? null
+        team_id: project.team_id ?? null,
     };
 
     const { data, error } = await supabase
@@ -74,16 +78,19 @@ export async function createProject(project: CreateProjectInput): Promise<Projec
         changes: {
             name: {
                 old: null,
-                new: createdProject.name
-            }
-        }
+                new: createdProject.name,
+            },
+        },
     });
 
     return createdProject;
 }
 
 // Update a project and record its changed fields.
-export async function updateProject(projectId: string, updates: UpdateProjectInput): Promise<Project> {
+export async function updateProject(
+    projectId: string,
+    updates: UpdateProjectInput,
+): Promise<Project> {
     // Retrieve the original project before updating.
     const { data: previousData, error: previousError } = await supabase
         .from('projects')
@@ -102,7 +109,7 @@ export async function updateProject(projectId: string, updates: UpdateProjectInp
     if (changes) {
         changes.entity_name = {
             old: previousProject.name,
-            new: previousProject.name
+            new: previousProject.name,
         };
     }
 
@@ -127,9 +134,9 @@ export async function updateProject(projectId: string, updates: UpdateProjectInp
                 ...changes,
                 entity_name: {
                     old: previousProject.name,
-                    new: updatedProject.name
-                }
-            }
+                    new: updatedProject.name,
+                },
+            },
         });
     }
 
@@ -158,9 +165,9 @@ export async function archiveProject(projectId: string): Promise<Project> {
         changes: {
             name: {
                 old: archivedProject.name,
-                new: null
-            }
-        }
+                new: null,
+            },
+        },
     });
 
     return archivedProject;
@@ -188,9 +195,9 @@ export async function restoreProject(projectId: string): Promise<Project> {
         changes: {
             name: {
                 old: null,
-                new: restoredProject.name
-            }
-        }
+                new: restoredProject.name,
+            },
+        },
     });
 
     return restoredProject;

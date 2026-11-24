@@ -186,12 +186,16 @@ export default function TagManager() {
                                 className="project-form-submit"
                                 disabled={isSaving || !name.trim()}
                             >
-                                {isSaving ? 'Saving...' : editingTag ? 'Save Changes' : 'Create Tag'}
+                                {isSaving
+                                    ? 'Saving...'
+                                    : editingTag
+                                      ? 'Save Changes'
+                                      : 'Create Tag'}
                             </button>
                         </div>
                     </form>
                 )}
             </dialog>
         </div>
-    )
+    );
 }

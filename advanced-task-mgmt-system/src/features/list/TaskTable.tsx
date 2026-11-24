@@ -1,7 +1,11 @@
 import { memo } from 'react';
 import { addDays, isWithinInterval, startOfDay } from 'date-fns';
-import { TASK_PRIORITIES, TASK_STATUSES, type Task, type TaskPriority,
-    type TaskStatus
+import {
+    TASK_PRIORITIES,
+    TASK_STATUSES,
+    type Task,
+    type TaskPriority,
+    type TaskStatus,
 } from '../../types/task';
 import type { Tag } from '../../types/tag';
 import { isTaskOverdue } from '../../logic/taskFilters';
@@ -88,7 +92,7 @@ function TaskTable({
     onDuplicate,
     onArchive,
     onRestore,
-    onDeleteClick
+    onDeleteClick,
 }: TaskTableProps) {
     // Calculated once per render, not once per row.
     const today = startOfDay(new Date());
@@ -247,7 +251,8 @@ function TaskTable({
                                     >
                                         <span>{formatDateOnly(task.due_date)}</span>
                                         <span className="visually-hidden">
-                                            {' '}(due within the next 7 days)
+                                            {' '}
+                                            (due within the next 7 days)
                                         </span>
                                     </div>
                                 ) : (
@@ -272,8 +277,7 @@ function TaskTable({
                                         <button type="button" onClick={() => onArchive(task)}>
                                             Archive
                                         </button>
-                                        {(
-                                            task.project_id !== null ||
+                                        {(task.project_id !== null ||
                                             task.created_by === currentUserId ||
                                             task.assignee_id === currentUserId) && (
                                             <button
@@ -281,7 +285,9 @@ function TaskTable({
                                                 className="task-delete-trigger"
                                                 aria-expanded={pendingDeleteTaskId === task.id}
                                                 aria-controls={`delete-menu-${task.id}`}
-                                                onClick={(e) => onDeleteClick(task, e.currentTarget)}
+                                                onClick={(e) =>
+                                                    onDeleteClick(task, e.currentTarget)
+                                                }
                                             >
                                                 Delete
                                             </button>
@@ -290,11 +296,11 @@ function TaskTable({
                                 )}
                             </td>
                         </tr>
-                    )
+                    );
                 })}
             </tbody>
         </table>
-    )
+    );
 }
 
 export default memo(TaskTable);

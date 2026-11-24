@@ -59,7 +59,7 @@ export default function ProjectPage() {
     // Handle creating or updating a project.
     async function handleFormSubmit(
         projectData: CreateProjectInput,
-        sectionNames: string[]
+        sectionNames: string[],
     ): Promise<string[] | null | false> {
         // Check whether any existing sections will be permanently deleted.
         const existingSectionsBeforeSave = editingProject
@@ -86,7 +86,10 @@ export default function ProjectPage() {
         let savedProject: Project | null;
 
         if (editingProject) {
-            savedProject = await editProject(editingProject.id, projectData, { notify: false, refresh: false });
+            savedProject = await editProject(editingProject.id, projectData, {
+                notify: false,
+                refresh: false,
+            });
         } else {
             savedProject = await addProject(projectData, { notify: false, refresh: false });
         }
@@ -99,7 +102,9 @@ export default function ProjectPage() {
         // Keep the saved project selected if section creation needs to be retried.
         if (!editingProject) setEditingProject(savedProject);
 
-        const existingSections = sections.filter((section) => section.project_id === savedProject.id);
+        const existingSections = sections.filter(
+            (section) => section.project_id === savedProject.id,
+        );
 
         const unmatchedSections = [...existingSections];
         const sectionAssignments: { name: string; sectionId: string | null }[] = [];
@@ -107,7 +112,7 @@ export default function ProjectPage() {
         // Match submitted names with existing sections first.
         for (const sectionName of sectionNames) {
             const matchingIndex = unmatchedSections.findIndex(
-                (section) => section.name.toLowerCase() === sectionName.toLowerCase()
+                (section) => section.name.toLowerCase() === sectionName.toLowerCase(),
             );
 
             if (matchingIndex !== -1) {
@@ -121,7 +126,9 @@ export default function ProjectPage() {
         const failedSectionNames: string[] = [];
 
         // Match renamed sections with their previous IDs.
-        const newAssignments = sectionAssignments.filter((assignment) => assignment.sectionId === null);
+        const newAssignments = sectionAssignments.filter(
+            (assignment) => assignment.sectionId === null,
+        );
 
         const renameCount = Math.min(unmatchedSections.length, newAssignments.length);
 
@@ -140,24 +147,24 @@ export default function ProjectPage() {
                     assignment.sectionId,
                     {
                         name: assignment.name,
-                        position
+                        position,
                     },
-                    { 
-                        notify: false
-                    }
+                    {
+                        notify: false,
+                    },
                 );
             } else {
                 success = await addSection(
                     {
                         project_id: savedProject.id,
                         name: assignment.name,
-                        position
+                        position,
                     },
-                    { 
+                    {
                         notify: false,
                         recordAudit: !isCreatingProject,
-                        refresh: false
-                    }
+                        refresh: false,
+                    },
                 );
             }
 
@@ -187,12 +194,12 @@ export default function ProjectPage() {
             setPendingToast(
                 isCreatingProject
                     ? `Project "${savedProject.name}" created successfully.`
-                    : `Project "${savedProject.name}" updated successfully.`
+                    : `Project "${savedProject.name}" updated successfully.`,
             );
         } else {
             showToast(
                 `Project "${savedProject.name}" saved, but some section changes failed. Please review the form.`,
-                'warning'
+                'warning',
             );
         }
 
@@ -229,7 +236,7 @@ export default function ProjectPage() {
 
     // Keep the page and its open dialog mounted while save operations refresh shared data
     if (isLoading && !showForm) {
-        return <p>Loading projects...</p>
+        return <p>Loading projects...</p>;
     }
 
     if (error) {
@@ -238,7 +245,7 @@ export default function ProjectPage() {
                 <p role="alert">{error}</p>
                 <button onClick={refreshData}>Try Again</button>
             </div>
-        )
+        );
     }
 
     return (
@@ -285,7 +292,7 @@ export default function ProjectPage() {
                     {displayedProjects.map((project) => {
                         // Only display sections belonging to this project
                         const projectSections = sections.filter(
-                            (section) => section.project_id === project.id
+                            (section) => section.project_id === project.id,
                         );
 
                         // Calculate the completion progress for this project.
@@ -297,7 +304,7 @@ export default function ProjectPage() {
                                 key={project.id}
                                 style={{
                                     borderTop: `6.5px solid ${project.color ?? '#ccc'}`,
-                                    opacity: showArchived ? 0.5 : 1
+                                    opacity: showArchived ? 0.5 : 1,
                                 }}
                             >
                                 <header
@@ -330,7 +337,11 @@ export default function ProjectPage() {
                                             <div className="project-meta-row">
                                                 <dt>Team:</dt>
                                                 <dd>{getTeamName(project.team_id)}</dd>
-                                                <p>To view a team's members, go to the <strong>Teams</strong> page and locate the respective team card.</p>
+                                                <p>
+                                                    To view a team's members, go to the{' '}
+                                                    <strong>Teams</strong> page and locate the
+                                                    respective team card.
+                                                </p>
                                             </div>
                                         )}
                                     </dl>
@@ -393,10 +404,10 @@ export default function ProjectPage() {
                                     )}
                                 </div>
                             </article>
-                        )
+                        );
                     })}
                 </div>
             )}
         </div>
-    )
+    );
 }

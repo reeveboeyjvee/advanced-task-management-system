@@ -18,7 +18,7 @@ export interface DropSlot {
 export function getDropSlot(
     columnElement: Element,
     draggedTaskId: string,
-    pointerY: number
+    pointerY: number,
 ): { index: number; placeholderHeight: number } {
     // Retrieve the scrollable area containing the task cards.
     const contentElement = columnElement.querySelector<HTMLElement>('.kanban-column-content');
@@ -29,14 +29,14 @@ export function getDropSlot(
 
     // Every card in this column except the one being dragged.
     // (Each card wrapper is marked with data-task-id in TaskCard.)
-    const cards = Array.from(
-        contentElement.querySelectorAll<HTMLElement>('[data-task-id]')
-    ).filter((card) => card.dataset.taskId !== draggedTaskId);
+    const cards = Array.from(contentElement.querySelectorAll<HTMLElement>('[data-task-id]')).filter(
+        (card) => card.dataset.taskId !== draggedTaskId,
+    );
 
     // Retrieve the dragged card's height so the placeholder matches its dimensions.
-    const draggedCard = Array.from(
-        document.querySelectorAll<HTMLElement>('[data-task-id]')
-    ).find((card) => card.dataset.taskId === draggedTaskId);
+    const draggedCard = Array.from(document.querySelectorAll<HTMLElement>('[data-task-id]')).find(
+        (card) => card.dataset.taskId === draggedTaskId,
+    );
 
     const placeholderHeight = draggedCard?.getBoundingClientRect().height ?? 120;
 
@@ -53,7 +53,7 @@ export function getDropSlot(
         }
     }
 
-    return { index, placeholderHeight }
+    return { index, placeholderHeight };
 }
 
 // True when two slots point at exactly the same place (used to skip pointless re-renders).
@@ -65,5 +65,5 @@ export function isSameDropSlot(a: DropSlot | null, b: DropSlot | null): boolean 
         a.index === b.index &&
         a.draggedTaskId === b.draggedTaskId &&
         a.placeholderHeight === b.placeholderHeight
-    )
+    );
 }

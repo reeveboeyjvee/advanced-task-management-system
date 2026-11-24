@@ -3,7 +3,8 @@ import { addAuditLog } from './auditApi';
 import type { Section } from '../types/section';
 
 // Fields required when creating a section
-export type CreateSectionInput = Pick<Section, 'project_id' | 'name'> & Partial<Pick<Section, 'position'>>;
+export type CreateSectionInput = Pick<Section, 'project_id' | 'name'> &
+    Partial<Pick<Section, 'position'>>;
 
 // Fields that can be updated after a section is created
 export type UpdateSectionInput = Partial<Pick<Section, 'name' | 'position'>>;
@@ -33,17 +34,12 @@ export async function getSections(): Promise<Section[]> {
     return (data ?? []) as Section[];
 }
 
-
 // Create a section and record it as a project update.
 export async function createSection(
     section: CreateSectionInput,
-    options: { recordAudit?: boolean } = {}
+    options: { recordAudit?: boolean } = {},
 ): Promise<Section> {
-    const { data, error } = await supabase
-        .from('sections')
-        .insert(section)
-        .select('*')
-        .single();
+    const { data, error } = await supabase.from('sections').insert(section).select('*').single();
 
     if (error) throw error;
 
@@ -59,13 +55,13 @@ export async function createSection(
             changes: {
                 entity_name: {
                     old: projectName,
-                    new: projectName
+                    new: projectName,
                 },
                 section_added: {
                     old: null,
-                    new: createdSection.name
-                }
-            }
+                    new: createdSection.name,
+                },
+            },
         });
     }
 
@@ -73,7 +69,10 @@ export async function createSection(
 }
 
 // Update a section and record its name change as a project update.
-export async function updateSection(sectionId: string, updates: UpdateSectionInput): Promise<Section> {
+export async function updateSection(
+    sectionId: string,
+    updates: UpdateSectionInput,
+): Promise<Section> {
     const { data: previousData, error: previousError } = await supabase
         .from('sections')
         .select('*')
@@ -106,13 +105,13 @@ export async function updateSection(sectionId: string, updates: UpdateSectionInp
             changes: {
                 entity_name: {
                     old: projectName,
-                    new: projectName
+                    new: projectName,
                 },
                 section_name: {
                     old: previousSection.name,
-                    new: updatedSection.name
-                }
-            }
+                    new: updatedSection.name,
+                },
+            },
         });
     }
 
@@ -132,10 +131,7 @@ export async function deleteSection(sectionId: string): Promise<void> {
     const previousSection = previousData as Section;
     const projectName = await getProjectName(previousSection.project_id);
 
-    const { error } = await supabase
-        .from('sections')
-        .delete()
-        .eq('id', sectionId);
+    const { error } = await supabase.from('sections').delete().eq('id', sectionId);
 
     if (error) throw error;
 
@@ -146,12 +142,12 @@ export async function deleteSection(sectionId: string): Promise<void> {
         changes: {
             entity_name: {
                 old: projectName,
-                new: projectName
+                new: projectName,
             },
             section_removed: {
                 old: previousSection.name,
-                new: null
-            }
-        }
+                new: null,
+            },
+        },
     });
 }

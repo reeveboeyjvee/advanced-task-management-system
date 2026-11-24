@@ -8,18 +8,18 @@ vi.mock('./supabase', () => ({
     supabase: {
         from: vi.fn(),
         auth: {
-            getUser: vi.fn()
-        }
-    }
+            getUser: vi.fn(),
+        },
+    },
 }));
 
 vi.mock('./tagApi', () => ({
     getTaskTagIds: vi.fn(),
-    saveTaskTagIds: vi.fn()
+    saveTaskTagIds: vi.fn(),
 }));
 
 vi.mock('./auditApi', () => ({
-    addAuditLog: vi.fn()
+    addAuditLog: vi.fn(),
 }));
 
 const originalTask: Task = {
@@ -41,7 +41,7 @@ const originalTask: Task = {
     created_at: '2026-11-20T00:00:00.000Z',
     updated_at: '2026-11-20T00:00:00.000Z',
     archived_at: null,
-    deleted_at: null
+    deleted_at: null,
 };
 
 describe('Task API duplication', () => {
@@ -52,7 +52,7 @@ describe('Task API duplication', () => {
     it('copies the original task tags to the duplicated task', async () => {
         vi.mocked(supabase.auth.getUser).mockResolvedValue({
             data: { user: { id: 'user-001' } },
-            error: null
+            error: null,
         } as never);
 
         vi.mocked(getTaskTagIds).mockResolvedValue(['tag-001', 'tag-002']);
@@ -61,24 +61,24 @@ describe('Task API duplication', () => {
             ...originalTask,
             id: 'task-002',
             title: 'Prepare report (1)',
-            assignee_id: 'user-001'
+            assignee_id: 'user-001',
         };
 
         const insert = vi.fn().mockResolvedValue({
             data: null,
-            error: null
+            error: null,
         });
 
         const single = vi.fn().mockResolvedValue({
             data: duplicatedTask,
-            error: null
+            error: null,
         });
 
         const eq = vi.fn().mockReturnValue({ single });
         const select = vi.fn().mockReturnValue({ eq });
         vi.mocked(supabase.from).mockReturnValue({
             insert,
-            select
+            select,
         } as never);
 
         vi.mocked(saveTaskTagIds).mockResolvedValue();

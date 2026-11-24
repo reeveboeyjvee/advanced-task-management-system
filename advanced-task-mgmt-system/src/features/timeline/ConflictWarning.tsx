@@ -10,12 +10,15 @@ interface ConflictWarningProps {
 }
 
 // Display scheduling conflicts and overlapping workloads side by side.
-export default function ConflictWarning({ scheduleConflicts, workloadOverlaps,
-    onMoveStart
+export default function ConflictWarning({
+    scheduleConflicts,
+    workloadOverlaps,
+    onMoveStart,
 }: ConflictWarningProps) {
     // Count all overlapping task pairs across the affected assignees.
     const totalWorkloadOverlapPairs = workloadOverlaps.reduce(
-        (total, workload) => total + workload.overlappingPairs.length, 0
+        (total, workload) => total + workload.overlappingPairs.length,
+        0,
     );
 
     return (
@@ -32,15 +35,12 @@ export default function ConflictWarning({ scheduleConflicts, workloadOverlaps,
                                         <span aria-hidden="true">!</span>
                                         <p>
                                             "{conflict.task.title}" starts{' '}
-                                            {formatDateOnly(conflict.task.start_date)} before{' '}
-                                            "{conflict.dependencyTask.title}" finishes{' '}
+                                            {formatDateOnly(conflict.task.start_date)} before "
+                                            {conflict.dependencyTask.title}" finishes{' '}
                                             {formatDateOnly(conflict.dependencyTask.due_date)}.
                                         </p>
                                     </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => onMoveStart(conflict)}
-                                    >
+                                    <button type="button" onClick={() => onMoveStart(conflict)}>
                                         Move Start
                                     </button>
                                 </div>
@@ -58,10 +58,7 @@ export default function ConflictWarning({ scheduleConflicts, workloadOverlaps,
                 {workloadOverlaps.length > 0 ? (
                     <ul className="timeline-workload-list">
                         {workloadOverlaps.map((workload) => (
-                            <li
-                                key={workload.assignee.id}
-                                className="timeline-workload-assignee"
-                            >
+                            <li key={workload.assignee.id} className="timeline-workload-assignee">
                                 <strong>
                                     {workload.assignee.name}: {workload.overlappingPairs.length}{' '}
                                     {workload.overlappingPairs.length === 1
@@ -84,5 +81,5 @@ export default function ConflictWarning({ scheduleConflicts, workloadOverlaps,
                 )}
             </article>
         </section>
-    )
+    );
 }

@@ -120,7 +120,9 @@ export function groupTasks(
         return result.sort((a, b) => {
             const getPosition = (group: TaskGroup) => {
                 const positions = group.tasks
-                    .map((task) => task.section_id ? sectionPositions?.get(task.section_id) : undefined)
+                    .map((task) =>
+                        task.section_id ? sectionPositions?.get(task.section_id) : undefined,
+                    )
                     .filter((position): position is number => position !== undefined);
 
                 return positions.length > 0 ? Math.min(...positions) : Number.MAX_SAFE_INTEGER;

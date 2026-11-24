@@ -3,7 +3,7 @@ import dashboardIcon from '../../../assets/images/dashboard.png';
 import todoIcon from '../../../assets/images/todo.png';
 import kanbanIcon from '../../../assets/images/kanban.png';
 import calendarIcon from '../../../assets/images/calendar.png';
-import timelineIcon from '../../../assets/images/timeline.png'
+import timelineIcon from '../../../assets/images/timeline.png';
 import projectsIcon from '../../../assets/images/projects.png';
 import teamsIcon from '../../../assets/images/teams.png';
 import clockIcon from '../../../assets/images/clock.png';
@@ -125,14 +125,18 @@ function NavLinks({ isCollapsed }: { isCollapsed: boolean }) {
                             title="Audit History"
                             className={({ isActive }) => (isActive ? 'active' : '')}
                         >
-                            <img src={clockIcon} alt="audit-history-clock-time" className="nav-icon" />
+                            <img
+                                src={clockIcon}
+                                alt="audit-history-clock-time"
+                                className="nav-icon"
+                            />
                             {!isCollapsed && <span className="nav-label">Audit History</span>}
                         </NavLink>
                     </li>
                 </ul>
             </nav>
         </div>
-    )
+    );
 }
 
-export default NavLinks
+export default NavLinks;

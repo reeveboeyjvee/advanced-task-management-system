@@ -954,6 +954,7 @@ src/
 │   ├── teamMemberApi.ts
 │   ├── authApi.ts
 │   ├── taskApi.ts
+│   ├── taskApi.test.ts
 │   ├── taskDependencyApi.ts
 │   ├── projectApi.ts
 │   ├── sectionApi.ts
@@ -966,21 +967,32 @@ src/
 │   ├── auditApi.test.ts
 │   └── auditApi.ts
 │
+├── assets/
+│   └── images/
+│       ├── appicon.png
+│       ├── calendar.png
+│       ├── clock.png
+│       ├── dashboard.png
+│       ├── kanban.png
+│       ├── notification.png
+│       ├── projects.png
+│       ├── teams.png
+│       ├── timeline.png
+|       └── todo.png
+|
 ├── components/
 │   ├── layout/
 │   │   ├── page-area/
 |   |   |   └── PageArea.tsx
 |   |   ├── sidebar/
 |   |   |   ├── Sidebar.tsx
-│   │   |   ├── ProjectSwitcher.tsx
 │   │   |   └── NavLinks.tsx
 |   |   ├── topbar/
 │   │   |   ├── TopBar.tsx
 │   │   |   ├── GlobalSearch.tsx
 │   │   |   ├── NotificationBell.tsx
 │   │   |   └── UserMenu.tsx
-|   |   ├── AppLayout.tsx
-|   |   └── ProjectSwitcher.tsx
+|   |   └── AppLayout.tsx
 │   │
 │   ├── overlays/
 │   │   ├── CommandPalette.tsx
@@ -1012,14 +1024,7 @@ src/
 │   └── ui/
 |       ├── AuthBrand.tsx
 │       ├── ConfirmDialog.tsx
-│       ├── EmptyState.tsx
-│       ├── ErrorMessage.tsx
-│       ├── LoadingSpinner.tsx
-│       ├── FormField.tsx
-│       ├── PageHeader.tsx
-│       ├── Toast.test.tsx
-│       ├── Toast.tsx
-│       └── ErrorBoundary.tsx
+│       └── Toast.tsx
 │
 ├── features/
 │   ├── list/
@@ -1072,11 +1077,7 @@ src/
 │   │ 
 │   └── projects/
 │       ├── ProjectForm.tsx
-│       ├── SectionList.tsx
-│       ├── SectionForm.tsx
 │       ├── TagManager.tsx
-│       ├── ProjectProgress.tsx
-│       ├── ArchiveProjectButton.tsx
 │       └── AuditHistoryPanel.tsx
 │
 ├── hooks/
@@ -1087,8 +1088,7 @@ src/
 │   ├── useTags.ts
 │   ├── useNotifications.ts
 │   ├── useGlobalSearch.ts
-│   ├── useTeams.ts
-│   └── useDebounce.ts
+│   └── useTeams.ts
 │
 ├── logic/
 │   ├── taskRules.ts
@@ -1121,8 +1121,7 @@ src/
 │   ├── comment.ts
 │   ├── notification.ts
 │   ├── audit.ts
-│   ├── globalSearch.ts
-│   └── common.ts
+│   └── globalSearch.ts
 │
 ├── pages/
 |   ├── AuditHistoryPage.test.tsx
@@ -1139,11 +1138,12 @@ src/
 │   ├── ProjectPage.tsx
 │   ├── TeamsPage.tsx
 │   ├── SettingsPage.tsx
-│   └── NotFoundPage.tsx
+│   └── ImportExportPage.tsx
 │
 ├── styles/
 │   ├── App.css
 │   ├── AuditHistory.css
+│   ├── AuditHistoryPanel.css
 │   ├── auth.css
 │   ├── Board.css
 │   ├── CalendarView.css
@@ -1159,11 +1159,14 @@ src/
 │   ├── Theme.css
 │   ├── Timeline.css
 │   ├── toast.css
-│   └── TopBar.css
+│   ├── TopBar.css
+│   └── UserMenu.css
 |
 ├── utils/
 │   ├── formDraft.ts
+│   ├── exportData.ts
 │   ├── tagColor.ts
+│   ├── scheduleDateTime.ts
 │   └── dateUtils.ts
 |
 ├── test/

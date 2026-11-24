@@ -57,7 +57,9 @@
     color: var(--text-primary);
     font: inherit;
     font-size: 14px;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
 }
 
 .command-search-input::placeholder {
@@ -89,7 +91,9 @@
     border: 1px solid transparent;
     border-radius: 8px;
     cursor: pointer;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease;
 }
 
 .command-item:hover,

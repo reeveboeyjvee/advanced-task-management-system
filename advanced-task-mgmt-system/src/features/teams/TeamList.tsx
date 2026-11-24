@@ -12,8 +12,8 @@ const teamColors = [
     '#EC4899',
     '#14B8A6',
     '#6366F1',
-    '#EAB308'
-]
+    '#EAB308',
+];
 
 // Generate a consistent colour for each team based on its ID.
 function getTeamColor(teamId: string): string {
@@ -41,17 +41,19 @@ function getAvatarTextColor(hex: string): string {
 
 // Generate up to two initials to use as the avatar when no profile picture is available.
 function getInitials(name: string): string {
-    return name
-        // Split the name into individual words.
-        .split(' ')
-        // Remove empty entries caused by extra spaces.
-        .filter(Boolean)
-        // Use only the first two words to keep the avatar initials short.
-        .slice(0, 2)
-        // Take the first character of each word and convert it to uppercase.
-        .map((part) => part[0].toUpperCase())
-        // Combine the initials into a single string.
-        .join('');
+    return (
+        name
+            // Split the name into individual words.
+            .split(' ')
+            // Remove empty entries caused by extra spaces.
+            .filter(Boolean)
+            // Use only the first two words to keep the avatar initials short.
+            .slice(0, 2)
+            // Take the first character of each word and convert it to uppercase.
+            .map((part) => part[0].toUpperCase())
+            // Combine the initials into a single string.
+            .join('')
+    );
 }
 
 interface TeamListProps {
@@ -73,7 +75,7 @@ export default function TeamList({
     onCreateTeam,
     onViewTeam,
     onEditTeam,
-    onDeleteTeam
+    onDeleteTeam,
 }: TeamListProps) {
     const { avatarColors, avatarUrls } = usePeopleState();
 
@@ -82,7 +84,9 @@ export default function TeamList({
             {/* Keep the section heading and team creation action together. */}
             <div className="team-selection-header">
                 <h2>Teams</h2>
-                <button type="button" onClick={onCreateTeam}>Create Team</button>
+                <button type="button" onClick={onCreateTeam}>
+                    Create Team
+                </button>
             </div>
 
             <div className="team-list">
@@ -99,11 +103,13 @@ export default function TeamList({
                         // Retrieve the creator's picture and fallback avatar colour.
                         const creatorAvatarUrl = creator ? avatarUrls[creator.id] : undefined;
                         const creatorAvatarColor = creator
-                            ? avatarColors[creator.id] ?? '#808080'
+                            ? (avatarColors[creator.id] ?? '#808080')
                             : '#808080';
 
                         // Exclude the creator from the ordinary members list.
-                        const ordinaryMembers = members.filter((member) => member.id !== team.created_by);
+                        const ordinaryMembers = members.filter(
+                            (member) => member.id !== team.created_by,
+                        );
 
                         // Use the team ID to keep its assigned colour consistent.
                         const teamColor = getTeamColor(team.id);
@@ -116,7 +122,7 @@ export default function TeamList({
                             (task) =>
                                 task.assignee_id !== null &&
                                 memberIds.has(task.assignee_id) &&
-                                task.archived_at === null
+                                task.archived_at === null,
                         );
 
                         // Count tasks that have been incompleted.
@@ -126,7 +132,7 @@ export default function TeamList({
                         const overdueTasks = openTasks.filter(
                             (task) =>
                                 task.due_date !== null &&
-                                new Date(task.due_date).getTime() < Date.now()
+                                new Date(task.due_date).getTime() < Date.now(),
                         );
 
                         return (
@@ -164,8 +170,8 @@ export default function TeamList({
                                                             ? 'transparent'
                                                             : creatorAvatarColor,
                                                         color: getAvatarTextColor(
-                                                            creatorAvatarColor
-                                                        )
+                                                            creatorAvatarColor,
+                                                        ),
                                                     }}
                                                 >
                                                     {creatorAvatarUrl ? (
@@ -205,8 +211,8 @@ export default function TeamList({
                                                                     ? 'transparent'
                                                                     : memberAvatarColor,
                                                                 color: getAvatarTextColor(
-                                                                    memberAvatarColor
-                                                                )
+                                                                    memberAvatarColor,
+                                                                ),
                                                             }}
                                                         >
                                                             {memberAvatarUrl ? (
@@ -221,7 +227,7 @@ export default function TeamList({
 
                                                         <span>{member.name}</span>
                                                     </div>
-                                                )
+                                                );
                                             })
                                         ) : (
                                             <p>No other members yet.</p>
@@ -268,10 +274,10 @@ export default function TeamList({
                                     )}
                                 </div>
                             </div>
-                        )
+                        );
                     })
                 )}
             </div>
         </section>
-    )
+    );
 }

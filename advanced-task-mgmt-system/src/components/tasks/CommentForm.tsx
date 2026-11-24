@@ -48,5 +48,5 @@ export default function CommentForm({ taskId, onCommentAdded }: CommentFormProps
             </button>
             {error && <p role="alert">{error}</p>}
         </div>
-    )
+    );
 }

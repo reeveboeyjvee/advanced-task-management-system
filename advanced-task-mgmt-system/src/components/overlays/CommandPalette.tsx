@@ -27,7 +27,7 @@ const navigationCommands: Command[] = [
         keywords: ['home', 'overview'],
         category: 'Navigation',
         action: 'navigate',
-        path: '/'
+        path: '/',
     },
     {
         id: 'list',
@@ -36,7 +36,7 @@ const navigationCommands: Command[] = [
         keywords: ['tasks', 'list view'],
         category: 'Navigation',
         action: 'navigate',
-        path: '/tasks'
+        path: '/tasks',
     },
     {
         id: 'board',
@@ -45,7 +45,7 @@ const navigationCommands: Command[] = [
         keywords: ['kanban', 'board view'],
         category: 'Navigation',
         action: 'navigate',
-        path: '/board'
+        path: '/board',
     },
     {
         id: 'calendar',
@@ -54,7 +54,7 @@ const navigationCommands: Command[] = [
         keywords: ['dates', 'schedule'],
         category: 'Navigation',
         action: 'navigate',
-        path: '/calendar'
+        path: '/calendar',
     },
     {
         id: 'timeline',
@@ -63,7 +63,7 @@ const navigationCommands: Command[] = [
         keywords: ['gantt', 'schedule'],
         category: 'Navigation',
         action: 'navigate',
-        path: '/timeline'
+        path: '/timeline',
     },
     {
         id: 'projects',
@@ -72,7 +72,7 @@ const navigationCommands: Command[] = [
         keywords: ['project management'],
         category: 'Navigation',
         action: 'navigate',
-        path: '/projects'
+        path: '/projects',
     },
     {
         id: 'team',
@@ -81,8 +81,8 @@ const navigationCommands: Command[] = [
         keywords: ['users', 'members'],
         category: 'Navigation',
         action: 'navigate',
-        path: '/team'
-    }
+        path: '/team',
+    },
 ];
 
 // Define the available task operation commands.
@@ -93,7 +93,7 @@ const taskOperationCommands: Command[] = [
         description: 'Create a new task.',
         keywords: ['add', 'new'],
         category: 'Tasks',
-        action: 'create-task'
+        action: 'create-task',
     },
     {
         id: 'edit-task',
@@ -101,7 +101,7 @@ const taskOperationCommands: Command[] = [
         description: 'Edit an existing task.',
         keywords: ['update', 'modify'],
         category: 'Tasks',
-        action: 'edit-task'
+        action: 'edit-task',
     },
     {
         id: 'duplicate-task',
@@ -109,7 +109,7 @@ const taskOperationCommands: Command[] = [
         description: 'Create a copy of an existing task.',
         keywords: ['copy', 'clone'],
         category: 'Tasks',
-        action: 'duplicate-task'
+        action: 'duplicate-task',
     },
     {
         id: 'archive-task',
@@ -117,7 +117,7 @@ const taskOperationCommands: Command[] = [
         description: 'Archive an existing task.',
         keywords: ['hide', 'store'],
         category: 'Tasks',
-        action: 'archive-task'
+        action: 'archive-task',
     },
     {
         id: 'restore-task',
@@ -125,7 +125,7 @@ const taskOperationCommands: Command[] = [
         description: 'Restore an archived task.',
         keywords: ['unarchive', 'recover'],
         category: 'Tasks',
-        action: 'restore-task'
+        action: 'restore-task',
     },
     {
         id: 'delete-task',
@@ -133,8 +133,8 @@ const taskOperationCommands: Command[] = [
         description: 'Delete an existing task.',
         keywords: ['remove', 'trash'],
         category: 'Tasks',
-        action: 'delete-task'
-    }
+        action: 'delete-task',
+    },
 ];
 
 // Combine navigation and task commands for searching and displaying.
@@ -144,7 +144,9 @@ type TaskAction = 'edit-task' | 'duplicate-task' | 'archive-task' | 'restore-tas
 
 // Check whether a command action belongs to the supported task operations.
 function isTaskAction(action: string): action is TaskAction {
-    return ['edit-task', 'duplicate-task', 'archive-task', 'restore-task', 'delete-task'].includes(action);
+    return ['edit-task', 'duplicate-task', 'archive-task', 'restore-task', 'delete-task'].includes(
+        action,
+    );
 }
 
 export default function CommandPalette() {
@@ -157,7 +159,7 @@ export default function CommandPalette() {
         dependencies: taskDependencies,
         isLoadingDependencies,
         dependencyError,
-        refreshDependencies
+        refreshDependencies,
     } = useDependencyState();
 
     // Reuse the existing task operations and their feedback behaviour.
@@ -202,10 +204,11 @@ export default function CommandPalette() {
 
         if (!query) return commands;
 
-        return commands.filter((command) =>
-            command.label.toLowerCase().includes(query) ||
-            command.description.toLowerCase().includes(query) ||
-            command.keywords.some((keyword) => keyword.toLowerCase().includes(query))
+        return commands.filter(
+            (command) =>
+                command.label.toLowerCase().includes(query) ||
+                command.description.toLowerCase().includes(query) ||
+                command.keywords.some((keyword) => keyword.toLowerCase().includes(query)),
         );
     }, [searchQuery]);
 
@@ -215,10 +218,13 @@ export default function CommandPalette() {
 
         // Restore commands display archived tasks.
         // Other operations display active tasks.
-        return tasks.filter((task) =>
-            task.parent_task_id === null &&
-            task.deleted_at === null &&
-            (taskSelectionAction === 'restore-task' ? task.archived_at !== null : task.archived_at === null)
+        return tasks.filter(
+            (task) =>
+                task.parent_task_id === null &&
+                task.deleted_at === null &&
+                (taskSelectionAction === 'restore-task'
+                    ? task.archived_at !== null
+                    : task.archived_at === null),
         );
     }, [tasks, taskSelectionAction]);
 
@@ -228,9 +234,7 @@ export default function CommandPalette() {
 
         // A dependency points to the required task through depends_on_task_id.
         const dependentTaskIds = taskDependencies
-            .filter((dependency) =>
-                dependency.depends_on_task_id === taskPendingDelete.id
-            )
+            .filter((dependency) => dependency.depends_on_task_id === taskPendingDelete.id)
             .map((dependency) => dependency.task_id);
 
         return tasks.filter((task) => dependentTaskIds.includes(task.id));
@@ -252,7 +256,10 @@ export default function CommandPalette() {
     // no longer point to an existing item. These values safely adjust the
     // displayed selection without requiring another state update or effect.
     const currentSelectedIndex = Math.min(selectedIndex, Math.max(0, filteredCommands.length - 1));
-    const currentSelectedTaskIndex = Math.min(selectedTaskIndex, Math.max(0, selectableTasks.length - 1));
+    const currentSelectedTaskIndex = Math.min(
+        selectedTaskIndex,
+        Math.max(0, selectableTasks.length - 1),
+    );
 
     // Keep the highlighted command or task visible during keyboard navigation.
     useEffect(() => {
@@ -263,57 +270,74 @@ export default function CommandPalette() {
         if (selectedItem && typeof selectedItem.scrollIntoView === 'function') {
             selectedItem.scrollIntoView({
                 block: 'nearest',
-                behavior: 'auto'
+                behavior: 'auto',
             });
         }
-    }, [isOpen, taskSelectionAction, taskPendingDelete, currentSelectedIndex, currentSelectedTaskIndex,
-        filteredCommands, selectableTasks]);
+    }, [
+        isOpen,
+        taskSelectionAction,
+        taskPendingDelete,
+        currentSelectedIndex,
+        currentSelectedTaskIndex,
+        filteredCommands,
+        selectableTasks,
+    ]);
 
     // Execute the selected operation using the existing task functions.
-    const executeTaskAction = useCallback(async (task: Task) => {
-        // Check that the task still exists in the available selection list.
-        // This prevents an outdated selection from operating on an unavailable task.
-        const currentTask = selectableTasks.find((item) => item.id === task.id);
+    const executeTaskAction = useCallback(
+        async (task: Task) => {
+            // Check that the task still exists in the available selection list.
+            // This prevents an outdated selection from operating on an unavailable task.
+            const currentTask = selectableTasks.find((item) => item.id === task.id);
 
-        if (!currentTask || isExecuting) return;
+            if (!currentTask || isExecuting) return;
 
-        // Deletion requires a separate confirmation before removeTask is called.
-        if (taskSelectionAction === 'delete-task') {
-            setTaskPendingDelete(currentTask);
-            return;
-        }
-
-        setIsExecuting(true);
-
-        try {
-            switch (taskSelectionAction) {
-                case 'edit-task':
-                    // Open the existing task dialog with the selected task's details.
-                    setTaskToEdit(currentTask);
-                    setIsTaskDialogOpen(true);
-                    closePalette();
-                    break;
-                case 'duplicate-task': {
-                    const success = await duplicateTask(currentTask);
-                    if (success) closePalette();
-                    break;
-                }
-                case 'archive-task': {
-                    const success = await archiveTask(currentTask.id);
-                    if (success) closePalette();
-                    break;
-                }
-                case 'restore-task': {
-                    const success = await restoreArchivedTask(currentTask.id);
-                    if (success) closePalette();
-                    break;
-                }
+            // Deletion requires a separate confirmation before removeTask is called.
+            if (taskSelectionAction === 'delete-task') {
+                setTaskPendingDelete(currentTask);
+                return;
             }
-        } finally {
-            setIsExecuting(false);
-        }
-    }, [selectableTasks, isExecuting, taskSelectionAction, duplicateTask, archiveTask,
-        restoreArchivedTask, closePalette]);
+
+            setIsExecuting(true);
+
+            try {
+                switch (taskSelectionAction) {
+                    case 'edit-task':
+                        // Open the existing task dialog with the selected task's details.
+                        setTaskToEdit(currentTask);
+                        setIsTaskDialogOpen(true);
+                        closePalette();
+                        break;
+                    case 'duplicate-task': {
+                        const success = await duplicateTask(currentTask);
+                        if (success) closePalette();
+                        break;
+                    }
+                    case 'archive-task': {
+                        const success = await archiveTask(currentTask.id);
+                        if (success) closePalette();
+                        break;
+                    }
+                    case 'restore-task': {
+                        const success = await restoreArchivedTask(currentTask.id);
+                        if (success) closePalette();
+                        break;
+                    }
+                }
+            } finally {
+                setIsExecuting(false);
+            }
+        },
+        [
+            selectableTasks,
+            isExecuting,
+            taskSelectionAction,
+            duplicateTask,
+            archiveTask,
+            restoreArchivedTask,
+            closePalette,
+        ],
+    );
 
     // Delete the selected task only after the user confirms the operation.
     const confirmDeleteTask = useCallback(async () => {
@@ -322,11 +346,12 @@ export default function CommandPalette() {
         }
 
         // Verify that the task is still active and available before deleting it.
-        const currentTask = tasks.find((task) =>
-            task.id === taskPendingDelete.id &&
-            task.parent_task_id === null &&
-            task.archived_at === null &&
-            task.deleted_at === null
+        const currentTask = tasks.find(
+            (task) =>
+                task.id === taskPendingDelete.id &&
+                task.parent_task_id === null &&
+                task.archived_at === null &&
+                task.deleted_at === null,
         );
 
         if (!currentTask) {
@@ -348,8 +373,16 @@ export default function CommandPalette() {
         } finally {
             setIsExecuting(false);
         }
-    }, [taskPendingDelete, isExecuting, isLoadingDependencies, dependencyError, tasks, showToast, removeTask,
-        closePalette]);
+    }, [
+        taskPendingDelete,
+        isExecuting,
+        isLoadingDependencies,
+        dependencyError,
+        tasks,
+        showToast,
+        removeTask,
+        closePalette,
+    ]);
 
     // Handle keyboard navigation and command execution.
     useEffect(() => {
@@ -451,9 +484,21 @@ export default function CommandPalette() {
         return () => {
             window.removeEventListener('keydown', handleCommandKeyDown);
         };
-    }, [isOpen, taskPendingDelete, taskSelectionAction, selectableTasks, selectedTaskIndex, filteredCommands, 
-        selectedIndex, navigate, executeTaskAction, confirmDeleteTask, closePalette, currentSelectedTaskIndex, 
-        currentSelectedIndex]);
+    }, [
+        isOpen,
+        taskPendingDelete,
+        taskSelectionAction,
+        selectableTasks,
+        selectedTaskIndex,
+        filteredCommands,
+        selectedIndex,
+        navigate,
+        executeTaskAction,
+        confirmDeleteTask,
+        closePalette,
+        currentSelectedTaskIndex,
+        currentSelectedIndex,
+    ]);
 
     // Listen for shortcuts to open and close the command palette.
     useEffect(() => {
@@ -509,7 +554,9 @@ export default function CommandPalette() {
                                         <h2>Confirm Task Deletion</h2>
                                         <p>
                                             Are you sure you want to delete
-                                            {' "'}{taskPendingDelete.title}{'"'}?
+                                            {' "'}
+                                            {taskPendingDelete.title}
+                                            {'"'}?
                                         </p>
                                     </div>
                                 </div>
@@ -531,10 +578,7 @@ export default function CommandPalette() {
                                 ) : (
                                     <div className="command-list" ref={commandListRef}>
                                         {deleteDependents.length > 0 && (
-                                            <div
-                                                className="delete-dependency-warning"
-                                                role="alert"
-                                            >
+                                            <div className="delete-dependency-warning" role="alert">
                                                 <strong>This task is required by:</strong>
                                                 <ul>
                                                     {deleteDependents.map((dependentTask) => (
@@ -545,7 +589,8 @@ export default function CommandPalette() {
                                                 </ul>
                                                 <p>
                                                     Deleting this task may affect the tasks listed
-                                                    above. Their dependency records will be preserved.
+                                                    above. Their dependency records will be
+                                                    preserved.
                                                 </p>
                                             </div>
                                         )}
@@ -584,9 +629,12 @@ export default function CommandPalette() {
                                 <div className="command-palette-header">
                                     <div>
                                         <h2>
-                                            {taskOperationCommands.find(
-                                                (command) => command.action === taskSelectionAction
-                                            )?.label}
+                                            {
+                                                taskOperationCommands.find(
+                                                    (command) =>
+                                                        command.action === taskSelectionAction,
+                                                )?.label
+                                            }
                                         </h2>
                                         <p>Select a task to continue.</p>
                                     </div>
@@ -608,7 +656,9 @@ export default function CommandPalette() {
                                                 type="button"
                                                 key={task.id}
                                                 className={`command-item ${
-                                                    currentSelectedTaskIndex === index ? 'selected' : ''
+                                                    currentSelectedTaskIndex === index
+                                                        ? 'selected'
+                                                        : ''
                                                 }`}
                                                 aria-pressed={currentSelectedTaskIndex === index}
                                                 disabled={isExecuting}
@@ -623,17 +673,21 @@ export default function CommandPalette() {
                                                     border: 0,
                                                     font: 'inherit',
                                                     color: 'inherit',
-                                                    cursor: 'pointer'
+                                                    cursor: 'pointer',
                                                 }}
                                             >
                                                 <div className="command-item-details">
                                                     <strong>{task.title}</strong>
-                                                    <p>{task.status} · {task.priority}</p>
+                                                    <p>
+                                                        {task.status} · {task.priority}
+                                                    </p>
                                                 </div>
                                             </button>
                                         ))
                                     ) : (
-                                        <p className="command-empty-state">No available tasks found.</p>
+                                        <p className="command-empty-state">
+                                            No available tasks found.
+                                        </p>
                                     )}
                                 </div>
                             </div>
@@ -673,7 +727,7 @@ export default function CommandPalette() {
                                                     border: 0,
                                                     font: 'inherit',
                                                     color: 'inherit',
-                                                    cursor: 'pointer'
+                                                    cursor: 'pointer',
                                                 }}
                                             >
                                                 <div className="command-item-details">
@@ -710,5 +764,5 @@ export default function CommandPalette() {
                 />
             )}
         </div>
-    )
+    );
 }

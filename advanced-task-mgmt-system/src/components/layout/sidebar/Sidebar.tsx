@@ -21,9 +21,7 @@ function getInitialCollapsedState(): boolean {
 
 // Returns true while the media query matches (updates on rotate/resize).
 function useMediaQuery(query: string): boolean {
-    const [matches, setMatches] = useState<boolean>(
-        () => window.matchMedia(query).matches
-    );
+    const [matches, setMatches] = useState<boolean>(() => window.matchMedia(query).matches);
 
     useEffect(() => {
         const mediaQuery = window.matchMedia(query);
@@ -95,9 +93,7 @@ export default function Sidebar() {
     let toggleIcon: ReactNode;
     if (isMobilePortrait) {
         toggleLabel = isMobileOpen ? 'Close menu' : 'Open menu';
-        toggleIcon = (
-            <span className={isMobileOpen ? 'chevron-up' : 'chevron-down'}>»</span>
-        );
+        toggleIcon = <span className={isMobileOpen ? 'chevron-up' : 'chevron-down'}>»</span>;
     } else {
         toggleLabel = isCollapsed ? 'Expand sidebar' : 'Collapse sidebar';
         toggleIcon = isCollapsed ? '»' : '«';
@@ -133,5 +129,5 @@ export default function Sidebar() {
                 <NavLinks isCollapsed={showCollapsed} />
             </div>
         </aside>
-    )
+    );
 }

@@ -5,7 +5,12 @@ import type { Section } from '../../types/section';
 import type { CreateProjectInput } from '../../api/projectApi';
 import type { Team } from '../../types/team';
 import { useAuth } from '../../hooks/useAuth';
-import { clearFormDraft, getFormDraftKey, readFormDraft, saveFormDraft } from '../../utils/formDraft';
+import {
+    clearFormDraft,
+    getFormDraftKey,
+    readFormDraft,
+    saveFormDraft,
+} from '../../utils/formDraft';
 
 // These props define what the form needs from its parent, which are current project data,
 // the available sections, a save function and a way to close the form.
@@ -15,7 +20,10 @@ interface ProjectFormProps {
     teams: Team[];
     // `false` is represented for a user cancelling section deletion, separately from a successful save or a
     // failed save
-    onSubmit: (project: CreateProjectInput, sectionNames: string[]) => Promise<string[] | null | false>;
+    onSubmit: (
+        project: CreateProjectInput,
+        sectionNames: string[],
+    ) => Promise<string[] | null | false>;
     onCancel: () => void;
 }
 
@@ -42,7 +50,13 @@ function isProjectFormValues(value: unknown): value is ProjectFormValues {
     );
 }
 
-export default function ProjectForm({ project, sections, teams, onSubmit, onCancel }: ProjectFormProps) {
+export default function ProjectForm({
+    project,
+    sections,
+    teams,
+    onSubmit,
+    onCancel,
+}: ProjectFormProps) {
     const { user } = useAuth();
     const draftKey = getFormDraftKey(user?.id ?? 'anonymous', 'project', project?.id);
     const initialDraftKey = useRef(draftKey);
@@ -79,7 +93,6 @@ export default function ProjectForm({ project, sections, teams, onSubmit, onCanc
     const [isSaving, setIsSaving] = useState(false);
     // Remember whether this save started as a create, even if the parent updates project during saving.
     const [isCreating, setIsCreating] = useState(false);
-
 
     useEffect(() => {
         saveFormDraft(draftKey, { name, description, color, startDate, endDate, sectionText });
@@ -167,7 +180,11 @@ export default function ProjectForm({ project, sections, teams, onSubmit, onCanc
                     color,
                     start_date: startDate || null,
                     end_date: endDate || null,
-                    team_id: project ? project.team_id : projectType === 'team' ? selectedTeamId : null
+                    team_id: project
+                        ? project.team_id
+                        : projectType === 'team'
+                          ? selectedTeamId
+                          : null,
                 },
                 sectionNames,
             );
@@ -350,5 +367,5 @@ export default function ProjectForm({ project, sections, teams, onSubmit, onCanc
                 </div>
             </form>
         </dialog>
-    )
+    );
 }

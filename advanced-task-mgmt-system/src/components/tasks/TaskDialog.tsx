@@ -9,8 +9,10 @@ import TaskForm, { type TaskFormSubmitData } from './TaskForm';
 import CommentForm from './CommentForm';
 import CommentList from './CommentList';
 import AuditHistoryPanel from './AuditHistoryPanel';
-import { canAddChecklistItem, validateChecklistTitle, 
-    type ChecklistProgress
+import {
+    canAddChecklistItem,
+    validateChecklistTitle,
+    type ChecklistProgress,
 } from '../../logic/checklistRules';
 import { getTaskTagIds, getTagsByIds, saveTaskTagIds } from '../../api/tagApi';
 import type { AuditChange } from '../../types/audit';
@@ -37,7 +39,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
         dependencyError: sharedDependencyError,
         refreshDependencies,
         addDependencyToState,
-        removeDependencyFromState
+        removeDependencyFromState,
     } = useDependencyState();
     const { addTask, addTaskWithResult, editTask, removeTask } = useTasks();
     const { showToast } = useToast();
@@ -47,7 +49,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
     >({});
     const [savingSubtaskIds, setSavingSubtaskIds] = useState<Set<string>>(() => new Set());
     const [selectedProjectId, setSelectedProjectId] = useState<string | null>(
-        () => task?.project_id ?? initialProjectId ?? null
+        () => task?.project_id ?? initialProjectId ?? null,
     );
 
     // Store input text separately for each checklist item's parent.
@@ -63,14 +65,15 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
     // Build checklist lookups once whenever the shared task list changes.
     const { checklistItemsByParentId, checklistProgressByParentId } = useMemo(() => {
         const itemsByParentId = new Map<string, Task[]>();
-        const progressCounts = new Map<
-            string,
-            { totalItems: number; completedItems: number }
-        >();
+        const progressCounts = new Map<string, { totalItems: number; completedItems: number }>();
 
         // Group active checklist items by their parent and count completed items.
         for (const item of tasks) {
-            if (item.parent_task_id === null || item.archived_at !== null || item.deleted_at !== null) {
+            if (
+                item.parent_task_id === null ||
+                item.archived_at !== null ||
+                item.deleted_at !== null
+            ) {
                 continue;
             }
 
@@ -82,7 +85,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
 
             const counts = progressCounts.get(parentId) ?? {
                 totalItems: 0,
-                completedItems: 0
+                completedItems: 0,
             };
 
             counts.totalItems++;
@@ -100,26 +103,22 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
         for (const [parentId, counts] of progressCounts) {
             progressByParentId.set(parentId, {
                 ...counts,
-                percentage: Math.round(
-                    (counts.completedItems / counts.totalItems) * 100
-                )
+                percentage: Math.round((counts.completedItems / counts.totalItems) * 100),
             });
         }
 
         return {
             checklistItemsByParentId: itemsByParentId,
-            checklistProgressByParentId: progressByParentId
+            checklistProgressByParentId: progressByParentId,
         };
     }, [tasks]);
 
     // Retrieve the selected task's checklist information from the lookups.
     const subtasks = task
-        ? checklistItemsByParentId.get(task.id) ?? EMPTY_CHECKLIST_ITEMS
+        ? (checklistItemsByParentId.get(task.id) ?? EMPTY_CHECKLIST_ITEMS)
         : EMPTY_CHECKLIST_ITEMS;
 
-    const checklistProgress = task
-        ? checklistProgressByParentId.get(task.id) ?? null
-        : null;
+    const checklistProgress = task ? (checklistProgressByParentId.get(task.id) ?? null) : null;
 
     // Only top-level active tasks can contain checklist items.
     const canAddSubtask = task ? canAddChecklistItem(task, tasks) : false;
@@ -129,26 +128,26 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
     const [dependencyError, setDependencyError] = useState('');
 
     // Create a task lookup Map for efficient dependency lookups.
-    const tasksById = useMemo(
-        () => new Map(tasks.map((item) => [item.id, item])),
-        [tasks]
-    );
+    const tasksById = useMemo(() => new Map(tasks.map((item) => [item.id, item])), [tasks]);
 
     // Get dependencies belonging to the currently selected task.
     const taskDependencies = useMemo(
         () => (task ? dependencies.filter((dependency) => dependency.task_id === task.id) : []),
-        [task, dependencies]
+        [task, dependencies],
     );
 
     const tasksDependingOnCurrentTask = useMemo(
-        () => (task ? dependencies.filter((dependency) => dependency.depends_on_task_id === task.id) : []),
-        [task, dependencies]
+        () =>
+            task
+                ? dependencies.filter((dependency) => dependency.depends_on_task_id === task.id)
+                : [],
+        [task, dependencies],
     );
 
     // Store existing prerequisite task IDs for efficient membership checks.
     const existingDependencyIds = useMemo(
         () => new Set(taskDependencies.map((dependency) => dependency.depends_on_task_id)),
-        [taskDependencies]
+        [taskDependencies],
     );
 
     // Only allow dependencies between main tasks in the same project.
@@ -156,16 +155,16 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
         () =>
             task
                 ? tasks.filter(
-                    (candidate) =>
-                        candidate.parent_task_id === null &&
-                        candidate.archived_at === null &&
-                        candidate.deleted_at === null &&
-                        candidate.id !== task.id &&
-                        candidate.project_id === selectedProjectId && 
-                        !existingDependencyIds.has(candidate.id)
-                )
+                      (candidate) =>
+                          candidate.parent_task_id === null &&
+                          candidate.archived_at === null &&
+                          candidate.deleted_at === null &&
+                          candidate.id !== task.id &&
+                          candidate.project_id === selectedProjectId &&
+                          !existingDependencyIds.has(candidate.id),
+                  )
                 : [],
-        [task, tasks, existingDependencyIds, selectedProjectId]
+        [task, tasks, existingDependencyIds, selectedProjectId],
     );
 
     // Close the dialog and discard unsaved form changes when Escape is pressed.
@@ -196,13 +195,18 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
         }
 
         try {
-            const newDependency = await createTaskDependency(task.id, selectedDependencyId, dependencies);
+            const newDependency = await createTaskDependency(
+                task.id,
+                selectedDependencyId,
+                dependencies,
+            );
             addDependencyToState(newDependency);
             setSelectedDependencyId('');
             setDependencyError('');
             showToast('Task dependency added successfully.', 'success');
         } catch (error) {
-            if (error instanceof Error &&
+            if (
+                error instanceof Error &&
                 error.message === 'This dependency would create a circular relationship.'
             ) {
                 setDependencyError(error.message);
@@ -228,7 +232,10 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
         }
     }
 
-    async function handleRescheduleTask(taskId: string, dates: TaskScheduleDates): Promise<boolean> {
+    async function handleRescheduleTask(
+        taskId: string,
+        dates: TaskScheduleDates,
+    ): Promise<boolean> {
         const success = await editTask(taskId, dates, { refresh: false, showToast: false });
 
         if (success) {
@@ -291,7 +298,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                         old: null,
                         new: addedTagIds
                             .map((id) => tagNamesById.get(id))
-                            .filter((name): name is string => typeof name === 'string')
+                            .filter((name): name is string => typeof name === 'string'),
                     };
                 }
 
@@ -301,7 +308,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                         old: removedTagIds
                             .map((id) => tagNamesById.get(id))
                             .filter((name): name is string => typeof name === 'string'),
-                        new: null
+                        new: null,
                     };
                 }
             }
@@ -314,7 +321,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
             if (isEditingExistingTask || isRetryingCreation) {
                 success = await editTask(taskId, taskData, {
                     refresh: false,
-                    additionalAuditChanges
+                    additionalAuditChanges,
                 });
             }
 
@@ -361,7 +368,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
             status: 'To Do',
             parent_task_id: parentTask.id,
             project_id: parentTask.project_id,
-            section_id: parentTask.section_id
+            section_id: parentTask.section_id,
         });
 
         // Clear only the input belonging to this parent.
@@ -413,11 +420,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
             return;
         }
 
-        const success = await editTask(
-            itemId,
-            { title: trimmedTitle },
-            { refresh: false }
-        );
+        const success = await editTask(itemId, { title: trimmedTitle }, { refresh: false });
 
         if (success) {
             setEditingChecklistId(null);
@@ -430,10 +433,10 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
         const nestedItems = checklistItemsByParentId.get(itemId) ?? EMPTY_CHECKLIST_ITEMS;
         const success = await removeTask(itemId);
 
-        if (success && (
-                editingChecklistId === itemId ||
-                nestedItems.some((item) => item.id === editingChecklistId)
-            )
+        if (
+            success &&
+            (editingChecklistId === itemId ||
+                nestedItems.some((item) => item.id === editingChecklistId))
         ) {
             handleCancelEditingChecklistItem();
         }
@@ -485,7 +488,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                         onChange={(e) =>
                                             setChecklistTitles((previous) => ({
                                                 ...previous,
-                                                [task.id]: e.target.value
+                                                [task.id]: e.target.value,
                                             }))
                                         }
                                         onKeyDown={(e) => {
@@ -513,9 +516,15 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                 <ul className="subtask-list">
                                     {subtasks.map((subtask) => {
                                         // Retrieve the nested items belonging to this subtask.
-                                        const nestedItems = checklistItemsByParentId.get(subtask.id) ?? EMPTY_CHECKLIST_ITEMS;
-                                        const nestedProgress = checklistProgressByParentId.get(subtask.id) ?? null;
-                                        const canAddNestedItem = canAddChecklistItem(subtask, tasks);
+                                        const nestedItems =
+                                            checklistItemsByParentId.get(subtask.id) ??
+                                            EMPTY_CHECKLIST_ITEMS;
+                                        const nestedProgress =
+                                            checklistProgressByParentId.get(subtask.id) ?? null;
+                                        const canAddNestedItem = canAddChecklistItem(
+                                            subtask,
+                                            tasks,
+                                        );
 
                                         return (
                                             <li key={subtask.id}>
@@ -526,10 +535,13 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                         id={`checklist-complete-${subtask.id}`}
                                                         name={`checklist-complete-${subtask.id}`}
                                                         checked={
-                                                            (subtaskStatusOverrides[subtask.id] ?? subtask.status) === 'Done'
+                                                            (subtaskStatusOverrides[subtask.id] ??
+                                                                subtask.status) === 'Done'
                                                         }
                                                         disabled={savingSubtaskIds.has(subtask.id)}
-                                                        onChange={() => handleSubtaskStatusChange(subtask)}
+                                                        onChange={() =>
+                                                            handleSubtaskStatusChange(subtask)
+                                                        }
                                                         aria-label={`Mark ${subtask.title} complete`}
                                                     />
                                                     {editingChecklistId === subtask.id ? (
@@ -540,7 +552,11 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                                 id={`checklist-edit-title-${subtask.id}`}
                                                                 name={`checklist-edit-title-${subtask.id}`}
                                                                 value={editingChecklistTitle}
-                                                                onChange={(e) => setEditingChecklistTitle(e.target.value)}
+                                                                onChange={(e) =>
+                                                                    setEditingChecklistTitle(
+                                                                        e.target.value,
+                                                                    )
+                                                                }
                                                                 aria-label="Edit checklist title"
                                                                 onKeyDown={(e) => {
                                                                     if (e.key === 'Enter') {
@@ -552,15 +568,25 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                             <button
                                                                 type="button"
                                                                 className="checklist-action-button"
-                                                                onClick={() => handleSaveChecklistItem(subtask.id)}
-                                                                disabled={!validateChecklistTitle(editingChecklistTitle)}
+                                                                onClick={() =>
+                                                                    handleSaveChecklistItem(
+                                                                        subtask.id,
+                                                                    )
+                                                                }
+                                                                disabled={
+                                                                    !validateChecklistTitle(
+                                                                        editingChecklistTitle,
+                                                                    )
+                                                                }
                                                             >
                                                                 Save
                                                             </button>
                                                             <button
                                                                 type="button"
                                                                 className="checklist-action-button"
-                                                                onClick={handleCancelEditingChecklistItem}
+                                                                onClick={
+                                                                    handleCancelEditingChecklistItem
+                                                                }
                                                             >
                                                                 Cancel
                                                             </button>
@@ -571,14 +597,22 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                             <button
                                                                 type="button"
                                                                 className="checklist-action-button"
-                                                                onClick={() => handleStartEditingChecklistItem(subtask)}
+                                                                onClick={() =>
+                                                                    handleStartEditingChecklistItem(
+                                                                        subtask,
+                                                                    )
+                                                                }
                                                             >
                                                                 Edit
                                                             </button>
                                                             <button
                                                                 type="button"
                                                                 className="checklist-action-button"
-                                                                onClick={() => handleDeleteChecklistItem(subtask.id)}
+                                                                onClick={() =>
+                                                                    handleDeleteChecklistItem(
+                                                                        subtask.id,
+                                                                    )
+                                                                }
                                                             >
                                                                 Delete
                                                             </button>
@@ -610,24 +644,44 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                                         id={`checklist-complete-${nestedItem.id}`}
                                                                         name={`checklist-complete-${nestedItem.id}`}
                                                                         checked={
-                                                                            (subtaskStatusOverrides[nestedItem.id] ??
-                                                                                nestedItem.status) === 'Done'
+                                                                            (subtaskStatusOverrides[
+                                                                                nestedItem.id
+                                                                            ] ??
+                                                                                nestedItem.status) ===
+                                                                            'Done'
                                                                         }
-                                                                        disabled={savingSubtaskIds.has(nestedItem.id)}
-                                                                        onChange={() => handleSubtaskStatusChange(nestedItem)}
+                                                                        disabled={savingSubtaskIds.has(
+                                                                            nestedItem.id,
+                                                                        )}
+                                                                        onChange={() =>
+                                                                            handleSubtaskStatusChange(
+                                                                                nestedItem,
+                                                                            )
+                                                                        }
                                                                         aria-label={`Mark ${nestedItem.title} complete`}
                                                                     />
-                                                                    {editingChecklistId === nestedItem.id ? (
+                                                                    {editingChecklistId ===
+                                                                    nestedItem.id ? (
                                                                         <div>
                                                                             <input
                                                                                 type="text"
                                                                                 id={`checklist-edit-title-${nestedItem.id}`}
                                                                                 name={`checklist-edit-title-${nestedItem.id}`}
-                                                                                value={editingChecklistTitle}
-                                                                                onChange={(e) => setEditingChecklistTitle(e.target.value)}
+                                                                                value={
+                                                                                    editingChecklistTitle
+                                                                                }
+                                                                                onChange={(e) =>
+                                                                                    setEditingChecklistTitle(
+                                                                                        e.target
+                                                                                            .value,
+                                                                                    )
+                                                                                }
                                                                                 aria-label="Edit nested checklist title"
                                                                                 onKeyDown={(e) => {
-                                                                                    if (e.key === 'Enter') {
+                                                                                    if (
+                                                                                        e.key ===
+                                                                                        'Enter'
+                                                                                    ) {
                                                                                         e.preventDefault();
                                                                                     }
                                                                                 }}
@@ -636,33 +690,53 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                                             <button
                                                                                 type="button"
                                                                                 className="checklist-action-button"
-                                                                                onClick={() => handleSaveChecklistItem(nestedItem.id)}
-                                                                                disabled={!validateChecklistTitle(editingChecklistTitle)}
+                                                                                onClick={() =>
+                                                                                    handleSaveChecklistItem(
+                                                                                        nestedItem.id,
+                                                                                    )
+                                                                                }
+                                                                                disabled={
+                                                                                    !validateChecklistTitle(
+                                                                                        editingChecklistTitle,
+                                                                                    )
+                                                                                }
                                                                             >
                                                                                 Save
                                                                             </button>
                                                                             <button
                                                                                 type="button"
                                                                                 className="checklist-action-button"
-                                                                                onClick={handleCancelEditingChecklistItem}
+                                                                                onClick={
+                                                                                    handleCancelEditingChecklistItem
+                                                                                }
                                                                             >
                                                                                 Cancel
                                                                             </button>
                                                                         </div>
                                                                     ) : (
                                                                         <div>
-                                                                            <span>{nestedItem.title}</span>
+                                                                            <span>
+                                                                                {nestedItem.title}
+                                                                            </span>
                                                                             <button
                                                                                 type="button"
                                                                                 className="checklist-action-button"
-                                                                                onClick={() => handleStartEditingChecklistItem(nestedItem)}
+                                                                                onClick={() =>
+                                                                                    handleStartEditingChecklistItem(
+                                                                                        nestedItem,
+                                                                                    )
+                                                                                }
                                                                             >
                                                                                 Edit
                                                                             </button>
                                                                             <button
                                                                                 type="button"
                                                                                 className="checklist-action-button"
-                                                                                onClick={() => handleDeleteChecklistItem(nestedItem.id)}
+                                                                                onClick={() =>
+                                                                                    handleDeleteChecklistItem(
+                                                                                        nestedItem.id,
+                                                                                    )
+                                                                                }
                                                                             >
                                                                                 Delete
                                                                             </button>
@@ -680,11 +754,13 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                             type="text"
                                                             id={`checklist-new-nested-${subtask.id}`}
                                                             name={`checklist-new-nested-${subtask.id}`}
-                                                            value={checklistTitles[subtask.id] ?? ''}
+                                                            value={
+                                                                checklistTitles[subtask.id] ?? ''
+                                                            }
                                                             onChange={(e) =>
                                                                 setChecklistTitles((previous) => ({
                                                                     ...previous,
-                                                                    [subtask.id]: e.target.value
+                                                                    [subtask.id]: e.target.value,
                                                                 }))
                                                             }
                                                             onKeyDown={(e) => {
@@ -703,7 +779,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                             disabled={
                                                                 !validateChecklistTitle(
                                                                     checklistTitles[subtask.id] ??
-                                                                        ''
+                                                                        '',
                                                                 )
                                                             }
                                                         >
@@ -712,7 +788,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                     </div>
                                                 )}
                                             </li>
-                                        )
+                                        );
                                     })}
                                 </ul>
                             )}
@@ -722,11 +798,10 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                             {isLoadingDependencies && <p>Loading task dependencies...</p>}
                             {sharedDependencyError && (
                                 <div>
-                                    <p className="task-form-error" role="alert">{sharedDependencyError}</p>
-                                    <button
-                                        type="button"
-                                        onClick={() => refreshDependencies()}
-                                    >
+                                    <p className="task-form-error" role="alert">
+                                        {sharedDependencyError}
+                                    </p>
+                                    <button type="button" onClick={() => refreshDependencies()}>
                                         Retry
                                     </button>
                                 </div>
@@ -763,14 +838,18 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                 </button>
                             </div>
                             {dependencyError && (
-                                <p className="task-form-error" role="alert">{dependencyError}</p>
+                                <p className="task-form-error" role="alert">
+                                    {dependencyError}
+                                </p>
                             )}
                             {taskDependencies.length === 0 ? (
                                 <p>No dependencies added yet.</p>
                             ) : (
                                 <ul className="dependency-list">
                                     {taskDependencies.map((dependency) => {
-                                        const dependencyTask = tasksById.get(dependency.depends_on_task_id);
+                                        const dependencyTask = tasksById.get(
+                                            dependency.depends_on_task_id,
+                                        );
                                         return (
                                             <li key={dependency.id}>
                                                 <div>
@@ -791,12 +870,15 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                     onClick={() =>
                                                         handleRemoveDependency(dependency.id)
                                                     }
-                                                    disabled={isLoadingDependencies || !!sharedDependencyError}
+                                                    disabled={
+                                                        isLoadingDependencies ||
+                                                        !!sharedDependencyError
+                                                    }
                                                 >
                                                     Remove
                                                 </button>
                                             </li>
-                                        )
+                                        );
                                     })}
                                 </ul>
                             )}
@@ -824,7 +906,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                     </span>
                                                 </div>
                                             </li>
-                                        )
+                                        );
                                     })}
                                 </ul>
                             )}
@@ -845,5 +927,5 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                 )}
             </TaskForm>
         </dialog>
-    )
+    );
 }

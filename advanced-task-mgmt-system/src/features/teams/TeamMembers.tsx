@@ -43,12 +43,17 @@ export default function TeamMembers({ members, isCreator, onRemoveMember }: Team
                                     style={{
                                         backgroundColor: avatarUrls[member.id]
                                             ? 'transparent'
-                                            : avatarColors[member.id] ?? '#808080',
-                                        color: getAvatarTextColor(avatarColors[member.id] ?? '#808080')
+                                            : (avatarColors[member.id] ?? '#808080'),
+                                        color: getAvatarTextColor(
+                                            avatarColors[member.id] ?? '#808080',
+                                        ),
                                     }}
                                 >
                                     {avatarUrls[member.id] ? (
-                                        <img src={avatarUrls[member.id]} alt={`${member.name}'s profile`} />
+                                        <img
+                                            src={avatarUrls[member.id]}
+                                            alt={`${member.name}'s profile`}
+                                        />
                                     ) : (
                                         member.name
                                             .split(' ')
@@ -75,5 +80,5 @@ export default function TeamMembers({ members, isCreator, onRemoveMember }: Team
                 </div>
             )}
         </div>
-    )
+    );
 }

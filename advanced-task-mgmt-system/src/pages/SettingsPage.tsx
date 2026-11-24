@@ -3,8 +3,13 @@ import { useProfileState } from '../state/StateContext';
 import { useTheme } from '../state/ThemeContext';
 import { useToast } from '../state/ToastContext';
 import { useAuth } from '../hooks/useAuth';
-import { requestEmailChange, changeUserPassword, deleteUserAccount, updateStartupView, uploadUserAvatar,
-    deleteUserAvatar
+import {
+    requestEmailChange,
+    changeUserPassword,
+    deleteUserAccount,
+    updateStartupView,
+    uploadUserAvatar,
+    deleteUserAvatar,
 } from '../api/userApi';
 import Cropper from 'react-easy-crop';
 import type { Area } from 'react-easy-crop';
@@ -37,13 +42,15 @@ function getAvatarTextColor(hex: string): string {
 
 // Generate initials from the user's name when no profile picture is available.
 function getInitials(name: string): string {
-    return name
-        .trim()
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((part) => part.charAt(0).toUpperCase())
-        .join('') || '?';
+    return (
+        name
+            .trim()
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((part) => part.charAt(0).toUpperCase())
+            .join('') || '?'
+    );
 }
 
 // Define the available pages users can open when starting the application.
@@ -56,26 +63,18 @@ const startupViewOptions = [
     { value: 'projects', label: 'Projects' },
     { value: 'team', label: 'Team' },
     { value: 'audit-history', label: 'Audit History' },
-]
+];
 
 // Set the maximum permitted profile picture size to 2 MB.
 const MAX_AVATAR_SIZE = 2 * 1024 * 1024;
 
 // Restrict profile picture uploads to the supported image formats.
-const ALLOWED_AVATAR_TYPES = [
-    'image/jpeg',
-    'image/png',
-    'image/webp'
-];
+const ALLOWED_AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 // Check the selected file's format and size before allowing an upload.
 function isValidAvatarFile(file: File): boolean {
-    return (
-        ALLOWED_AVATAR_TYPES.includes(file.type) &&
-        file.size <= MAX_AVATAR_SIZE
-    )
+    return ALLOWED_AVATAR_TYPES.includes(file.type) && file.size <= MAX_AVATAR_SIZE;
 }
-
 
 function createImage(url: string): Promise<HTMLImageElement> {
     return new Promise((resolve, reject) => {
@@ -113,7 +112,7 @@ async function getCroppedImage(imageSrc: string, pixelCrop: Area): Promise<File>
         0,
         0,
         outputSize,
-        outputSize
+        outputSize,
     );
 
     // Convert the canvas into a JPEG file for Supabase Storage.
@@ -127,7 +126,7 @@ async function getCroppedImage(imageSrc: string, pixelCrop: Area): Promise<File>
                 }
             },
             'image/jpeg',
-            0.9
+            0.9,
         );
     });
 
@@ -144,7 +143,7 @@ export default function SettingsPage() {
         avatarColorSaveStatus,
         avatarUrl,
         updateAvatarUrl,
-        removeAvatarUrl
+        removeAvatarUrl,
     } = useProfileState();
 
     // Access the current theme and its update status.
@@ -222,8 +221,9 @@ export default function SettingsPage() {
     // Store the user's preferred startup page and its saving status.
     const [startupView, setStartupView] = useState('dashboard');
     const [isSavingStartupView, setIsSavingStartupView] = useState(false);
-    const [startupViewSaveStatus, setStartupViewSaveStatus] =
-        useState<'idle' | 'saved' | 'error'>('idle');
+    const [startupViewSaveStatus, setStartupViewSaveStatus] = useState<'idle' | 'saved' | 'error'>(
+        'idle',
+    );
 
     // Load the current user's profile information into the editable form fields.
     useEffect(() => {
@@ -244,7 +244,9 @@ export default function SettingsPage() {
             // eslint-disable-next-line react-hooks/set-state-in-effect
             setStartupView(
                 typeof savedView === 'string' &&
-                startupViewOptions.some((option) => option.value === savedView) ? savedView : 'dashboard'
+                    startupViewOptions.some((option) => option.value === savedView)
+                    ? savedView
+                    : 'dashboard',
             );
         }
     }, [user]);
@@ -291,14 +293,13 @@ export default function SettingsPage() {
         if (isSavingProfile) return;
 
         // Compare email addresses without treating uppercase and lowercase as different.
-        const emailChanged =
-            trimmedEmail.toLowerCase() !== profile?.email.toLowerCase();
+        const emailChanged = trimmedEmail.toLowerCase() !== profile?.email.toLowerCase();
 
         // Do not allow another email change while an earlier confirmation is pending.
         if (emailChanged && pendingEmail) {
             showToast(
                 'An email confirmation is already pending. Complete that request before requesting another change.',
-                'error'
+                'error',
             );
             return;
         }
@@ -320,7 +321,7 @@ export default function SettingsPage() {
                 // Request an email change through Supabase, which requires confirmation.
                 await requestEmailChange(trimmedEmail);
                 setPendingEmail(trimmedEmail);
-                showToast('Name saved. Please confirm your new email address.','success');
+                showToast('Name saved. Please confirm your new email address.', 'success');
             } catch (error) {
                 console.error('Unable to request email change:', error);
 
@@ -328,9 +329,9 @@ export default function SettingsPage() {
                 const errorMessage = error instanceof Error ? error.message.toLowerCase() : '';
 
                 if (errorMessage.includes('rate limit')) {
-                    showToast('Too many email requests. Please wait before trying again.','error');
+                    showToast('Too many email requests. Please wait before trying again.', 'error');
                 } else {
-                    showToast('Name saved, but the email change request failed.','error');
+                    showToast('Name saved, but the email change request failed.', 'error');
                 }
             }
         } else {
@@ -390,7 +391,10 @@ export default function SettingsPage() {
             showToast('Password updated successfully.', 'success');
         } catch (error) {
             console.error('Unable to change password:', error);
-            showToast(error instanceof Error ? error.message : 'Unable to update your password.','error');
+            showToast(
+                error instanceof Error ? error.message : 'Unable to update your password.',
+                'error',
+            );
         } finally {
             // Reset the loading state whether the request succeeds or fails.
             setIsChangingPassword(false);
@@ -414,7 +418,10 @@ export default function SettingsPage() {
             window.location.assign('/login');
         } catch (error) {
             console.error('Unable to delete account:', error);
-            showToast(error instanceof Error ? error.message : 'Unable to delete your account.','error');
+            showToast(
+                error instanceof Error ? error.message : 'Unable to delete your account.',
+                'error',
+            );
             setIsDeletingAccount(false);
         }
     }
@@ -567,11 +574,9 @@ export default function SettingsPage() {
     }
 
     // Save the final crop dimensions when the user finishes adjusting the image.
-    const onCropComplete = useCallback(
-        (_croppedArea: Area, croppedAreaPixels: Area) => {
-            setCroppedAreaPixels(croppedAreaPixels);
-        }, []
-    );
+    const onCropComplete = useCallback((_croppedArea: Area, croppedAreaPixels: Area) => {
+        setCroppedAreaPixels(croppedAreaPixels);
+    }, []);
 
     async function handleCropConfirmation() {
         if (!cropImageUrl || !croppedAreaPixels || isProcessingCrop) return;
@@ -652,10 +657,9 @@ export default function SettingsPage() {
                             <div
                                 className="profile-avatar"
                                 style={{
-                                    backgroundColor: avatarPreviewUrl || avatarUrl 
-                                        ? 'transparent'
-                                        : avatarColor,
-                                    color: getAvatarTextColor(avatarColor)
+                                    backgroundColor:
+                                        avatarPreviewUrl || avatarUrl ? 'transparent' : avatarColor,
+                                    color: getAvatarTextColor(avatarColor),
                                 }}
                                 role="img"
                                 aria-label="Profile avatar preview"
@@ -727,8 +731,8 @@ export default function SettingsPage() {
                                             {isRemovingAvatar
                                                 ? 'Removing...'
                                                 : avatarFile
-                                                    ? 'Cancel Selection'
-                                                    : 'Remove Picture'}
+                                                  ? 'Cancel Selection'
+                                                  : 'Remove Picture'}
                                         </button>
                                     )}
                                 </div>
@@ -770,9 +774,7 @@ export default function SettingsPage() {
 
                         {/* Avatar Colour */}
                         <div className="profile-field">
-                            <label htmlFor="avatar-color-hex">
-                                Avatar Colour
-                            </label>
+                            <label htmlFor="avatar-color-hex">Avatar Colour</label>
                             <div className="avatar-color-controls">
                                 <input
                                     id="avatar-color-picker"
@@ -806,7 +808,9 @@ export default function SettingsPage() {
                                 <span className="field-help">Saving avatar colour...</span>
                             )}
                             {avatarColorSaveStatus === 'saved' && (
-                                <span className="field-help">Avatar colour saved successfully.</span>
+                                <span className="field-help">
+                                    Avatar colour saved successfully.
+                                </span>
                             )}
                             {avatarColorSaveStatus === 'error' && (
                                 <span className="field-help" role="alert">
@@ -817,9 +821,7 @@ export default function SettingsPage() {
 
                         {/* Theme Preference */}
                         <div className="profile-field">
-                            <label htmlFor="theme-preference">
-                                Theme Preference
-                            </label>
+                            <label htmlFor="theme-preference">Theme Preference</label>
                             <select
                                 id="theme-preference"
                                 value={theme}
@@ -832,7 +834,9 @@ export default function SettingsPage() {
                                 <span className="field-help">Saving theme preference...</span>
                             )}
                             {themeSaveStatus === 'saved' && (
-                                <span className="field-help">Theme preference saved successfully.</span>
+                                <span className="field-help">
+                                    Theme preference saved successfully.
+                                </span>
                             )}
                             {themeSaveStatus === 'error' && (
                                 <span className="field-help" role="alert">
@@ -875,15 +879,11 @@ export default function SettingsPage() {
                     aria-labelledby="application-preferences-heading"
                 >
                     <div className="settings-card-header">
-                        <h2 id="application-preferences-heading">
-                            Application Preference
-                        </h2>
+                        <h2 id="application-preferences-heading">Application Preference</h2>
                     </div>
                     <div className="application-preferences-content">
                         <div className="application-preference-field">
-                            <label htmlFor="startup-page">
-                                Open this page on start
-                            </label>
+                            <label htmlFor="startup-page">Open this page on start</label>
                             <div className="application-preference-controls">
                                 <div className="startup-view-row">
                                     <select
@@ -902,13 +902,17 @@ export default function SettingsPage() {
                                         type="button"
                                         className="secondary-action-btn"
                                         onClick={() => handleStartupViewChange('dashboard')}
-                                        disabled={isSavingStartupView || startupView === 'dashboard'}
+                                        disabled={
+                                            isSavingStartupView || startupView === 'dashboard'
+                                        }
                                     >
                                         Reset to Default
                                     </button>
                                 </div>
                                 {isSavingStartupView && (
-                                    <span className="field-help">Saving startup page preference...</span>
+                                    <span className="field-help">
+                                        Saving startup page preference...
+                                    </span>
                                 )}
                                 {startupViewSaveStatus === 'saved' && (
                                     <span className="field-help">
@@ -1024,12 +1028,10 @@ export default function SettingsPage() {
                         aria-describedby="delete-account-dialog-description"
                     >
                         <div className="password-dialog-header">
-                            <h2 id="delete-account-dialog-title">
-                                Delete Account
-                            </h2>
+                            <h2 id="delete-account-dialog-title">Delete Account</h2>
                             <p id="delete-account-dialog-description">
-                                Are you sure you want to permanently delete your
-                                account? This action cannot be undone.
+                                Are you sure you want to permanently delete your account? This
+                                action cannot be undone.
                             </p>
                         </div>
                         <div className="password-dialog-actions">
@@ -1105,5 +1107,5 @@ export default function SettingsPage() {
                 </div>
             )}
         </div>
-    )
+    );
 }

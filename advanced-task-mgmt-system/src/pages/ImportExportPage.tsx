@@ -1,6 +1,9 @@
 import { useState } from 'react';
-import { getProjectDataExport, getProjectDataCsv, importProjectData,
-    importProjectDataCsv
+import {
+    getProjectDataExport,
+    getProjectDataCsv,
+    importProjectData,
+    importProjectDataCsv,
 } from '../api/importExportApi';
 import '../styles/ImportExportPage.css';
 import { useAppStatus } from '../state/StateContext';
@@ -69,13 +72,13 @@ export default function ImportExportPage() {
                     changes: {
                         format: {
                             old: null,
-                            new: 'JSON'
+                            new: 'JSON',
                         },
                         fileName: {
                             old: null,
-                            new: link.download
-                        }
-                    }
+                            new: link.download,
+                        },
+                    },
                 });
             } catch (auditError) {
                 // Do not treat a successful download as a failed export.
@@ -91,7 +94,7 @@ export default function ImportExportPage() {
             setExportMessage(
                 error instanceof Error
                     ? `JSON export failed: ${error.message}`
-                    : 'Unable to export project data.'
+                    : 'Unable to export project data.',
             );
         } finally {
             setIsExportingJson(false);
@@ -135,13 +138,13 @@ export default function ImportExportPage() {
                     changes: {
                         format: {
                             old: null,
-                            new: 'CSV'
+                            new: 'CSV',
                         },
                         fileName: {
                             old: null,
-                            new: link.download
-                        }
-                    }
+                            new: link.download,
+                        },
+                    },
                 });
             } catch (auditError) {
                 // Do not treat a successful download as a failed export.
@@ -157,7 +160,7 @@ export default function ImportExportPage() {
             setExportMessage(
                 error instanceof Error
                     ? `CSV export failed: ${error.message}`
-                    : 'Unable to export project data.'
+                    : 'Unable to export project data.',
             );
         } finally {
             setIsExportingCsv(false);
@@ -205,7 +208,7 @@ export default function ImportExportPage() {
             await refreshData();
 
             setImportMessage(
-                `Import successful. Projects: ${result.projects}, sections: ${result.sections}, tags: ${result.tags}, tasks: ${result.tasks}, task-tag assignments: ${result.taskTags}, task dependencies: ${result.taskDependencies}.`
+                `Import successful. Projects: ${result.projects}, sections: ${result.sections}, tags: ${result.tags}, tasks: ${result.tasks}, task-tag assignments: ${result.taskTags}, task dependencies: ${result.taskDependencies}.`,
             );
         } catch (error) {
             setImportMessageType('error');
@@ -216,7 +219,11 @@ export default function ImportExportPage() {
                 const errorDetails = error as Record<string, unknown>;
 
                 setImportMessage(
-                    String(errorDetails.message ?? errorDetails.details ?? JSON.stringify(errorDetails))
+                    String(
+                        errorDetails.message ??
+                            errorDetails.details ??
+                            JSON.stringify(errorDetails),
+                    ),
                 );
             } else {
                 setImportMessage(String(error));
@@ -245,7 +252,7 @@ export default function ImportExportPage() {
             await refreshData();
 
             setCsvImportMessage(
-                `CSV import successful. Tasks: ${result.tasks}, task-tag assignments: ${result.taskTags}, task dependencies: ${result.taskDependencies}.`
+                `CSV import successful. Tasks: ${result.tasks}, task-tag assignments: ${result.taskTags}, task dependencies: ${result.taskDependencies}.`,
             );
         } catch (error) {
             setCsvImportMessageType('error');
@@ -256,7 +263,11 @@ export default function ImportExportPage() {
                 const errorDetails = error as Record<string, unknown>;
 
                 setCsvImportMessage(
-                    String(errorDetails.message ?? errorDetails.details ?? JSON.stringify(errorDetails))
+                    String(
+                        errorDetails.message ??
+                            errorDetails.details ??
+                            JSON.stringify(errorDetails),
+                    ),
                 );
             } else {
                 setCsvImportMessage(String(error));
@@ -279,8 +290,8 @@ export default function ImportExportPage() {
                     <div className="import-export-card-header">
                         <h2>Import project data</h2>
                         <p>
-                            Select a JSON or CSV export file to validate and import its records into the
-                            database.
+                            Select a JSON or CSV export file to validate and import its records into
+                            the database.
                         </p>
                     </div>
                     <div className="import-export-file">
@@ -294,13 +305,11 @@ export default function ImportExportPage() {
                         />
                     </div>
                     {selectedJsonFile && (
-                        <p className="import-export-note">
-                            Selected file: {selectedJsonFile.name}
-                        </p>
+                        <p className="import-export-note">Selected file: {selectedJsonFile.name}</p>
                     )}
                     <p className="import-export-note">
-                        The selected JSON file will be validated before its records are imported into the
-                        database.
+                        The selected JSON file will be validated before its records are imported
+                        into the database.
                     </p>
                     <button
                         type="button"
@@ -328,13 +337,11 @@ export default function ImportExportPage() {
                         />
                     </div>
                     {selectedCsvFile && (
-                        <p className="import-export-note">
-                            Selected file: {selectedCsvFile.name}
-                        </p>
+                        <p className="import-export-note">Selected file: {selectedCsvFile.name}</p>
                     )}
                     <p className="import-export-note">
-                        The selected CSV file will be validated before its tasks,
-                        tag assignments and dependencies are imported into the database.
+                        The selected CSV file will be validated before its tasks, tag assignments
+                        and dependencies are imported into the database.
                     </p>
                     <button
                         type="button"
@@ -384,5 +391,5 @@ export default function ImportExportPage() {
                 </section>
             </div>
         </div>
-    )
+    );
 }
