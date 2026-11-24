@@ -49,7 +49,7 @@ export default function KanbanBoard() {
     const { dependencies, isLoadingDependencies, dependencyError } = useDependencyState();
 
     // Retrieve user profiles and assigned avatar colours for task cards.
-    const { users, avatarColors } = usePeopleState();
+    const { users, avatarColors, avatarUrls } = usePeopleState();
 
     // Get the function used to save task updates and the function used to display notifications.
     const { editTask } = useTasks();
@@ -169,23 +169,26 @@ export default function KanbanBoard() {
         };
     }, [taskIdsKey]);
 
-    // Build lookup Maps so related records can be retrieved directly using their IDs.
-    // useMemo avoids rebuilding these Maps unless the corresponding data changes.
+    // Create lookup Maps so records can be found quickly using their IDs.
+    // useMemo prevents these Maps from being recreated unless the source data changes.
     const taskById = useMemo(
         () => new Map(tasks.map((task) => [task.id, task])),
         [tasks]
     );
 
+    // Allow project information to be retrieved using a task's project ID.
     const projectById = useMemo(
         () => new Map(projects.map((project) => [project.id, project])),
         [projects]
     );
 
+    // Allow user profiles to be retrieved using the assigned user's ID.
     const userById = useMemo(
         () => new Map(users.map((user) => [user.id, user])),
         [users]
     );
 
+    // Allow tag information to be retrieved using the tag ID from a task-tag assignment.
     const tagById = useMemo(
         () => new Map(tags.map((tag) => [tag.id, tag])),
         [tags]
@@ -280,11 +283,13 @@ export default function KanbanBoard() {
             taskDependencies.forEach((dependency) => {
                 const requiredTask = taskById.get(dependency.depends_on_task_id);
 
+                // Include the prerequisite title when it is missing or has not been completed.
                 if (!requiredTask || requiredTask.status !== 'Done') {
                     waitingOn.push(requiredTask?.title ?? 'Unavailable task');
                 }
             });
 
+            // Store the prerequisite titles only when at least one task is still outstanding.
             if (waitingOn.length > 0) {
                 waitingTasks.set(taskId, waitingOn.join(', '));
             }
@@ -365,15 +370,18 @@ export default function KanbanBoard() {
 
     // Keep scrolling the board every frame while the speed is not 0.
     const startAutoScroll = useCallback(() => {
+        // Prevent multiple animation loops from running at the same time.
         if (scrollFrameRef.current !== null) return;
 
         const tick = () => {
             const board = boardRef.current;
 
+            // Move the board horizontally while the pointer is near an edge.
             if (board && scrollSpeedRef.current !== 0) {
                 board.scrollLeft += scrollSpeedRef.current;
             }
 
+            // Schedule the next animation frame to keep the scrolling smooth.
             scrollFrameRef.current = requestAnimationFrame(tick);
         };
 
@@ -381,8 +389,10 @@ export default function KanbanBoard() {
     }, []);
 
     const stopAutoScroll = useCallback(() => {
+        // Reset the scroll speed so the board stops moving.
         scrollSpeedRef.current = 0;
 
+        // Cancel the current animation frame and clear its reference.
         if (scrollFrameRef.current !== null) {
             cancelAnimationFrame(scrollFrameRef.current);
             scrollFrameRef.current = null;
@@ -394,6 +404,7 @@ export default function KanbanBoard() {
         const board = boardRef.current;
         if (!board) return;
 
+        // Get the board's visible boundaries to check the pointer's distance from each edge.
         const rect = board.getBoundingClientRect();
         let speed = 0;
 
@@ -406,6 +417,7 @@ export default function KanbanBoard() {
             speed = MAX_SCROLL_SPEED * strength;
         }
 
+        // Save the calculated speed for the animation loop to use.
         scrollSpeedRef.current = speed;
     }, []);
 
@@ -418,11 +430,12 @@ export default function KanbanBoard() {
         setIsDragging(true);
         startAutoScroll();
     }, [updateDropSlot, startAutoScroll]);
-    
+
     // Track the dragged task's position and calculate where it would be placed.
     const handleDragMove = useCallback((event: DragMoveEvent) => {
         const { source, target, position } = event.operation;
 
+        // Update the horizontal scroll speed using the pointer's current X position.
         updateAutoScroll(position.current.x);
 
         // Make sure the dragged item and target element exist before calculating its drop position.
@@ -455,66 +468,85 @@ export default function KanbanBoard() {
 
     // Handle the final task position when the user releases the dragged task.
     const handleDragEnd = useCallback(async (event: DragEndEvent) => {
+        // Stop auto-scrolling and remove the dragging visual state.
         stopAutoScroll();
         setIsDragging(false);
 
+        // Read the most recent drop position before clearing its visual indicator.
         const slot = dropSlotRef.current;
         updateDropSlot(null);
 
+        // Do not update anything when the drag operation was cancelled.
         if (event.canceled) return;
 
         const { source, target } = event.operation;
 
+        // Stop if the drag event does not contain both a dragged item and a target.
         if (!source || !target) return;
 
+        // Confirm that the IDs are strings and the target matches a valid task status.
         if (typeof source.id !== 'string' || typeof target.id !== 'string') return;
         if (!TASK_STATUSES.includes(target.id as TaskStatus)) return;
 
+        // Find the dragged task using its ID.
         const task = taskById.get(source.id);
 
+        // Stop if the task cannot be found in the current task list.
         if (!task) return;
 
         const newStatus = target.id as TaskStatus;
         const statusChanged = task.status !== newStatus;
 
+        // Prevent moving a task to Done when dependency information is still loading or unavailable.
         if (newStatus === 'Done' && (isLoadingDependencies || dependencyError)) {
             showToast('Unable to verify task dependencies. Please try again.', 'error');
             return;
         }
 
+        // Get the tasks already in the destination column, excluding the dragged task.
         const columnTasks = tasksByStatus.get(newStatus) ?? [];
         const otherTasks = columnTasks.filter((item) => item.id !== task.id);
+
+        // Use the calculated drop index when the placeholder belongs to the destination column.
         const slotIndex = slot && slot.status === newStatus ? slot.index : undefined;
 
+        // Ignore the operation when the task has not changed columns and no valid drop position exists.
         if (slotIndex === undefined && !statusChanged) return;
 
         const dropIndex = slotIndex ?? 0;
 
+        // Ignore the operation when the task is already at the selected position.
         if (!statusChanged && dropIndex === columnTasks.findIndex((item) => item.id === task.id)) {
             return;
         }
 
+        // Prepare the new status and position to be saved.
         const updates = {
             status: newStatus,
             position: calculateDropPosition(otherTasks, dropIndex)
         };
 
+        // Only move the task immediately when its prerequisites allow it.
         const moveNow = !(newStatus === 'Done' && hasUnresolvedDependencies(task.id));
 
         if (moveNow) {
+            // Update the local state first so the board responds immediately to the user's action.
             dispatch({ type: 'UPDATE_TASK', payload: { ...task, ...updates } });
         }
 
+        // Save the task changes and avoid an additional refresh because the local state is already updated.
         const isSaved = await editTask(task.id, updates, {
             refresh: false,
             showToast: statusChanged
         });
 
         if (!isSaved) {
+            // Restore the original task if the database update fails.
             if (moveNow) {
                 dispatch({ type: 'UPDATE_TASK', payload: task });
             }
 
+            // Display an error when saving a position-only change fails.
             if (!statusChanged) {
                 showToast(`Failed to move "${task.title}".`, 'error');
             }
@@ -602,6 +634,9 @@ export default function KanbanBoard() {
                                                 assignee
                                                     ? avatarColors[assignee.id] ?? '#808080'
                                                     : '#808080'
+                                            }
+                                            assigneeAvatarUrl={
+                                                assignee ? avatarUrls[assignee.id] ?? null : null
                                             }
                                             completedSubtasks={progress.completed}
                                             totalSubtasks={progress.total}

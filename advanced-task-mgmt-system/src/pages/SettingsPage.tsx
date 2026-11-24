@@ -1,27 +1,41 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { useProfileState } from '../state/StateContext';
 import { useTheme } from '../state/ThemeContext';
 import { useToast } from '../state/ToastContext';
 import { useAuth } from '../hooks/useAuth';
-import { requestEmailChange, changeUserPassword, deleteUserAccount, updateStartupView } from '../api/userApi';
+import { requestEmailChange, changeUserPassword, deleteUserAccount, updateStartupView, uploadUserAvatar,
+    deleteUserAvatar
+} from '../api/userApi';
+import Cropper from 'react-easy-crop';
+import type { Area } from 'react-easy-crop';
 import '../styles/SettingsPage.css';
 
+// Check whether the supplied value is a valid six-digit HEX colour.
 function isValidHex(value: string): boolean {
     return /^#[0-9A-Fa-f]{6}$/.test(value);
 }
 
+// Validate the email format before sending an email change request.
 function isValidEmail(value: string): boolean {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
+// Choose a text colour that is readable against the avatar background.
 function getAvatarTextColor(hex: string): string {
+    // Extract the red, green and blue values from the hexadecimal colour.
     const red = parseInt(hex.slice(1, 3), 16);
     const green = parseInt(hex.slice(3, 5), 16);
     const blue = parseInt(hex.slice(5, 7), 16);
+
+    // Calculate the background brightness using the RGB values.
+    // Each colour channel has a different weight based on human visual perception.
     const luminance = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
+
+    // Use dark text on bright backgrounds and white text on dark backgrounds.
     return luminance > 0.55 ? '#17181d' : '#ffffff';
 }
 
+// Generate initials from the user's name when no profile picture is available.
 function getInitials(name: string): string {
     return name
         .trim()
@@ -42,36 +56,176 @@ const startupViewOptions = [
     { value: 'projects', label: 'Projects' },
     { value: 'team', label: 'Team' },
     { value: 'audit-history', label: 'Audit History' },
+]
+
+// Set the maximum permitted profile picture size to 2 MB.
+const MAX_AVATAR_SIZE = 2 * 1024 * 1024;
+
+// Restrict profile picture uploads to the supported image formats.
+const ALLOWED_AVATAR_TYPES = [
+    'image/jpeg',
+    'image/png',
+    'image/webp'
 ];
 
+// Check the selected file's format and size before allowing an upload.
+function isValidAvatarFile(file: File): boolean {
+    return (
+        ALLOWED_AVATAR_TYPES.includes(file.type) &&
+        file.size <= MAX_AVATAR_SIZE
+    )
+}
+
+
+function createImage(url: string): Promise<HTMLImageElement> {
+    return new Promise((resolve, reject) => {
+        const image = new Image();
+
+        image.addEventListener('load', () => resolve(image));
+        image.addEventListener('error', reject);
+
+        image.src = url;
+    });
+}
+
+// Create a JPEG file containing only the selected crop area.
+async function getCroppedImage(imageSrc: string, pixelCrop: Area): Promise<File> {
+    const image = await createImage(imageSrc);
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+
+    if (!context) {
+        throw new Error('Unable to process the selected image.');
+    }
+
+    // Use a consistent square size for uploaded profile pictures.
+    const outputSize = 512;
+    canvas.width = outputSize;
+    canvas.height = outputSize;
+
+    // Draw the selected image area onto the square canvas.
+    context.drawImage(
+        image,
+        pixelCrop.x,
+        pixelCrop.y,
+        pixelCrop.width,
+        pixelCrop.height,
+        0,
+        0,
+        outputSize,
+        outputSize
+    );
+
+    // Convert the canvas into a JPEG file for Supabase Storage.
+    const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(
+            (result) => {
+                if (result) {
+                    resolve(result);
+                } else {
+                    reject(new Error('Unable to create the cropped image.'));
+                }
+            },
+            'image/jpeg',
+            0.9
+        );
+    });
+
+    return new File([blob], 'profile.jpg', { type: 'image/jpeg' });
+}
+
 export default function SettingsPage() {
-    const { profile, updateProfile, avatarColor, setAvatarColor, avatarColorSaveStatus } = useProfileState();
+    // Get profile information and avatar-related functions from the shared profile context.
+    const {
+        profile,
+        updateProfile,
+        avatarColor,
+        setAvatarColor,
+        avatarColorSaveStatus,
+        avatarUrl,
+        updateAvatarUrl,
+        removeAvatarUrl
+    } = useProfileState();
+
+    // Access the current theme and its update status.
     const { theme, setTheme, themeSaveStatus } = useTheme();
+
+    // Use toast messages to provide feedback after user actions.
     const { showToast } = useToast();
+
+    // Get the authenticated user so account-specific operations can use their ID.
     const { user } = useAuth();
 
+    // Store the profile form values separately so users can edit them before saving.
     const [displayName, setDisplayName] = useState('');
     const [email, setEmail] = useState('');
     const [hexInput, setHexInput] = useState(avatarColor);
 
+    // Store the selected avatar file and its temporary preview URL.
+    const [avatarFile, setAvatarFile] = useState<File | null>(null);
+    const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(null);
+    const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+    const [isRemovingAvatar, setIsRemovingAvatar] = useState(false);
+
+    // Keep a reference to the temporary preview URL so it can be released when no longer needed.
+    const avatarPreviewUrlRef = useRef<string | null>(null);
+
+    // Store the selected image while the user adjusts its crop.
+    const [cropImageUrl, setCropImageUrl] = useState<string | null>(null);
+    const [crop, setCrop] = useState({ x: 0, y: 0 });
+    const [zoom, setZoom] = useState(1);
+    const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
+    const [isCropOpen, setIsCropOpen] = useState(false);
+    const [isProcessingCrop, setIsProcessingCrop] = useState(false);
+    const [isPreparingCrop, setIsPreparingCrop] = useState(false);
+
+    const cropImageUrlRef = useRef<string | null>(null);
+
+    // Release the temporary preview URL when SettingsPage unmounts.
+    useEffect(() => {
+        return () => {
+            if (cropImageUrlRef.current) {
+                URL.revokeObjectURL(cropImageUrlRef.current);
+            }
+            if (avatarPreviewUrlRef.current) {
+                URL.revokeObjectURL(avatarPreviewUrlRef.current);
+            }
+        };
+    }, []);
+
+    // Clear the selected avatar and release its temporary preview URL.
+    function clearAvatarSelection() {
+        if (avatarPreviewUrlRef.current) {
+            URL.revokeObjectURL(avatarPreviewUrlRef.current);
+            avatarPreviewUrlRef.current = null;
+        }
+
+        setAvatarPreviewUrl(null);
+        setAvatarFile(null);
+    }
+
+    // Track the saving state and pending email confirmation for profile updates.
     const [isSavingProfile, setIsSavingProfile] = useState(false);
     const [pendingEmail, setPendingEmail] = useState<string | null>(null);
 
+    // Store the password dialog fields and its current loading state.
     const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
     const [currentPassword, setCurrentPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [isChangingPassword, setIsChangingPassword] = useState(false);
 
+    // Track whether the account deletion dialog is open and whether deletion is in progress.
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
     const [isDeletingAccount, setIsDeletingAccount] = useState(false);
 
+    // Store the user's preferred startup page and its saving status.
     const [startupView, setStartupView] = useState('dashboard');
     const [isSavingStartupView, setIsSavingStartupView] = useState(false);
     const [startupViewSaveStatus, setStartupViewSaveStatus] =
         useState<'idle' | 'saved' | 'error'>('idle');
 
-    // Load the current user's profile information.
+    // Load the current user's profile information into the editable form fields.
     useEffect(() => {
         if (profile) {
             // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -85,6 +239,8 @@ export default function SettingsPage() {
         if (user) {
             const savedView = user.user_metadata?.startup_view;
 
+            // Use the saved page only if it matches one of the available options.
+            // Otherwise, fall back to the default Dashboard page.
             // eslint-disable-next-line react-hooks/set-state-in-effect
             setStartupView(
                 typeof savedView === 'string' &&
@@ -93,12 +249,13 @@ export default function SettingsPage() {
         }
     }, [user]);
 
-    // Keep the HEX input in sync with the shared avatar colour.
+    // Keep the editable HEX field synchronized with the avatar colour stored in shared state.
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setHexInput(avatarColor);
     }, [avatarColor]);
 
+    // Update the HEX input and apply the colour only when the entered value is valid.
     function handleHexChange(value: string) {
         setHexInput(value);
 
@@ -107,30 +264,37 @@ export default function SettingsPage() {
         }
     }
 
+    // Update the shared avatar colour and the HEX input when the colour picker is used.
     function handleColorChange(value: string) {
         setAvatarColor(value);
         setHexInput(value);
     }
 
+    // Validate and save the user's display name and email address.
     async function handleSaveProfile() {
         const trimmedName = displayName.trim();
         const trimmedEmail = email.trim();
 
+        // Prevent the profile from being saved without a display name.
         if (!trimmedName) {
             showToast('Name is required.', 'error');
             return;
         }
 
+        // Check the email format before submitting the profile changes.
         if (!isValidEmail(trimmedEmail)) {
             showToast('Please enter a valid email address.', 'error');
             return;
         }
 
+        // Prevent another save request while the current one is running.
         if (isSavingProfile) return;
 
+        // Compare email addresses without treating uppercase and lowercase as different.
         const emailChanged =
             trimmedEmail.toLowerCase() !== profile?.email.toLowerCase();
 
+        // Do not allow another email change while an earlier confirmation is pending.
         if (emailChanged && pendingEmail) {
             showToast(
                 'An email confirmation is already pending. Complete that request before requesting another change.',
@@ -142,6 +306,7 @@ export default function SettingsPage() {
         setIsSavingProfile(true);
 
         try {
+            // Update the display name through the shared profile update function.
             await updateProfile(trimmedName);
         } catch (error) {
             console.error('Unable to update profile:', error);
@@ -152,12 +317,14 @@ export default function SettingsPage() {
 
         if (emailChanged) {
             try {
+                // Request an email change through Supabase, which requires confirmation.
                 await requestEmailChange(trimmedEmail);
                 setPendingEmail(trimmedEmail);
                 showToast('Name saved. Please confirm your new email address.','success');
             } catch (error) {
                 console.error('Unable to request email change:', error);
 
+                // Display a specific message when the email request is rate-limited.
                 const errorMessage = error instanceof Error ? error.message.toLowerCase() : '';
 
                 if (errorMessage.includes('rate limit')) {
@@ -173,6 +340,7 @@ export default function SettingsPage() {
         setIsSavingProfile(false);
     }
 
+    // Close the password dialog and clear its fields when no password update is running.
     function closePasswordDialog() {
         if (isChangingPassword) return;
         setIsPasswordDialogOpen(false);
@@ -181,22 +349,26 @@ export default function SettingsPage() {
         setConfirmPassword('');
     }
 
+    // Validate the password fields and submit the password change request.
     async function handleChangePassword() {
         if (!currentPassword || !newPassword || !confirmPassword) {
             showToast('Please complete all password fields.', 'error');
             return;
         }
 
+        // Enforce the minimum password length before sending the request.
         if (newPassword.length < 8) {
             showToast('New password must be at least 8 characters.', 'error');
             return;
         }
 
+        // Ensure the confirmation field matches the new password.
         if (newPassword !== confirmPassword) {
             showToast('New passwords do not match.', 'error');
             return;
         }
 
+        // Prevent users from reusing their current password.
         if (currentPassword === newPassword) {
             showToast('New password must be different from your current password.', 'error');
             return;
@@ -207,7 +379,10 @@ export default function SettingsPage() {
         setIsChangingPassword(true);
 
         try {
+            // Send the current and new passwords to the password update API function.
             await changeUserPassword(currentPassword, newPassword);
+
+            // Clear the password fields and close the dialog after a successful update.
             setCurrentPassword('');
             setNewPassword('');
             setConfirmPassword('');
@@ -217,20 +392,24 @@ export default function SettingsPage() {
             console.error('Unable to change password:', error);
             showToast(error instanceof Error ? error.message : 'Unable to update your password.','error');
         } finally {
+            // Reset the loading state whether the request succeeds or fails.
             setIsChangingPassword(false);
         }
     }
 
+    // Close the account deletion dialog unless an account deletion is in progress.
     function closeDeleteDialog() {
         if (isDeletingAccount) return;
         setIsDeleteDialogOpen(false);
     }
 
+    // Permanently delete the authenticated user's account.
     async function handleDeleteAccount() {
         if (isDeletingAccount) return;
         setIsDeletingAccount(true);
 
         try {
+            // Call the account deletion API and redirect to the login page after success.
             await deleteUserAccount();
             window.location.assign('/login');
         } catch (error) {
@@ -244,11 +423,13 @@ export default function SettingsPage() {
     async function handleStartupViewChange(value: string) {
         if (isSavingStartupView) return;
 
+        // Update the selected value immediately so the interface responds to the user's choice.
         setStartupView(value);
         setIsSavingStartupView(true);
         setStartupViewSaveStatus('idle');
 
         try {
+            // Persist the selected startup page in the authenticated user's metadata.
             await updateStartupView(value);
             setStartupViewSaveStatus('saved');
         } catch (error) {
@@ -259,6 +440,195 @@ export default function SettingsPage() {
             setIsSavingStartupView(false);
         }
     }
+
+    // Validate and store the selected profile picture for preview.
+    function handleAvatarSelection(file?: File) {
+        if (!file) return;
+
+        // Check the image format and file size before opening the cropper.
+        if (!isValidAvatarFile(file)) {
+            showToast('Please select a JPEG, PNG or WebP image smaller than 2 MB.', 'error');
+            return;
+        }
+
+        // Release the previous crop image URL before selecting another image.
+        if (cropImageUrlRef.current) {
+            URL.revokeObjectURL(cropImageUrlRef.current);
+        }
+
+        // Create a temporary URL so the cropper can display the selected image.
+        const imageUrl = URL.createObjectURL(file);
+
+        cropImageUrlRef.current = imageUrl;
+        setCropImageUrl(imageUrl);
+
+        // Reset the crop position and zoom for the newly selected image.
+        setCrop({ x: 0, y: 0 });
+        setZoom(1);
+        setCroppedAreaPixels(null);
+
+        // Open the crop adjustment dialog.
+        setIsCropOpen(true);
+    }
+
+    // Open the cropper using the current profile picture or selected preview.
+    async function handleEditAvatarCrop() {
+        const imageSource = avatarPreviewUrl || avatarUrl;
+
+        if (!imageSource || isPreparingCrop) return;
+
+        setIsPreparingCrop(true);
+
+        try {
+            // Fetch the current picture and create a temporary URL for the cropper.
+            const response = await fetch(imageSource);
+
+            if (!response.ok) {
+                throw new Error('Unable to load the current profile picture.');
+            }
+
+            const imageBlob = await response.blob();
+            const imageUrl = URL.createObjectURL(imageBlob);
+
+            // Release any previous crop image before opening another one.
+            if (cropImageUrlRef.current) {
+                URL.revokeObjectURL(cropImageUrlRef.current);
+            }
+
+            cropImageUrlRef.current = imageUrl;
+            setCropImageUrl(imageUrl);
+
+            // Start with the default crop position and zoom.
+            setCrop({ x: 0, y: 0 });
+            setZoom(1);
+            setCroppedAreaPixels(null);
+
+            setIsCropOpen(true);
+        } catch (error) {
+            console.error('Unable to open profile picture cropper:', error);
+            showToast('Unable to edit the current profile picture.', 'error');
+        } finally {
+            setIsPreparingCrop(false);
+        }
+    }
+
+    // Upload the selected profile picture to Supabase Storage.
+    async function handleAvatarUpload() {
+        // Ensure a user is authenticated, a file is selected, and no upload is already running.
+        if (!user?.id || !avatarFile || isUploadingAvatar) return;
+
+        setIsUploadingAvatar(true);
+
+        try {
+            // Upload the image and retrieve its signed URL for displaying the profile picture.
+            const signedUrl = await uploadUserAvatar(user.id, avatarFile);
+
+            // Update the shared avatar URL so other components can display the new picture.
+            updateAvatarUrl(user.id, signedUrl);
+            clearAvatarSelection();
+
+            showToast('Profile picture updated successfully.', 'success');
+        } catch (error) {
+            console.error('Unable to upload profile picture:', error);
+            showToast('Unable to upload profile picture.', 'error');
+        } finally {
+            setIsUploadingAvatar(false);
+        }
+    }
+
+    // Remove the stored profile picture.
+    async function handleAvatarRemoval() {
+        if (!user?.id || isRemovingAvatar) return;
+
+        // Clear an unuploaded preview without deleting the stored picture.
+        if (avatarFile) {
+            clearAvatarSelection();
+            return;
+        }
+
+        if (!avatarUrl) return;
+
+        setIsRemovingAvatar(true);
+
+        try {
+            // Delete the user's stored avatar from Supabase Storage.
+            await deleteUserAvatar(user.id);
+
+            // Remove the cached signed URL from shared state so the initials are displayed again.
+            removeAvatarUrl(user.id);
+
+            showToast('Profile picture removed successfully.', 'success');
+        } catch (error) {
+            console.error('Unable to remove profile picture:', error);
+            showToast('Unable to remove profile picture.', 'error');
+        } finally {
+            setIsRemovingAvatar(false);
+        }
+    }
+
+    // Save the final crop dimensions when the user finishes adjusting the image.
+    const onCropComplete = useCallback(
+        (_croppedArea: Area, croppedAreaPixels: Area) => {
+            setCroppedAreaPixels(croppedAreaPixels);
+        }, []
+    );
+
+    async function handleCropConfirmation() {
+        if (!cropImageUrl || !croppedAreaPixels || isProcessingCrop) return;
+
+        setIsProcessingCrop(true);
+
+        try {
+            // Convert the selected crop area into an upload-ready image file.
+            const croppedFile = await getCroppedImage(cropImageUrl, croppedAreaPixels);
+
+            // Release the previous avatar preview URL before replacing it.
+            if (avatarPreviewUrlRef.current) {
+                URL.revokeObjectURL(avatarPreviewUrlRef.current);
+            }
+
+            const previewUrl = URL.createObjectURL(croppedFile);
+
+            avatarPreviewUrlRef.current = previewUrl;
+            setAvatarPreviewUrl(previewUrl);
+            setAvatarFile(croppedFile);
+
+            // Close the cropper and release the original selected image URL.
+            setIsCropOpen(false);
+            URL.revokeObjectURL(cropImageUrl);
+            cropImageUrlRef.current = null;
+            setCropImageUrl(null);
+            setCrop({ x: 0, y: 0 });
+            setZoom(1);
+            setCroppedAreaPixels(null);
+
+            showToast('Picture cropped successfully. You can now upload it.', 'success');
+        } catch (error) {
+            console.error('Error cropping profile picture:', error);
+            showToast('Unable to crop the selected picture.', 'error');
+        } finally {
+            setIsProcessingCrop(false);
+        }
+    }
+
+    function handleCropCancellation() {
+        // Release the temporary image URL when the user cancels cropping.
+        if (cropImageUrlRef.current) {
+            URL.revokeObjectURL(cropImageUrlRef.current);
+        }
+
+        cropImageUrlRef.current = null;
+        setCropImageUrl(null);
+        setIsCropOpen(false);
+
+        // Reset the crop settings for the next image selection.
+        setCrop({ x: 0, y: 0 });
+        setZoom(1);
+        setCroppedAreaPixels(null);
+    }
+
+    // Check whether a saved profile picture or a newly selected preview is available.
+    const hasProfilePicture = Boolean(avatarPreviewUrl || avatarUrl);
 
     return (
         <div className="settings-page">
@@ -277,22 +647,91 @@ export default function SettingsPage() {
                     </div>
 
                     <div className="profile-form">
-                        {/* Avatar Preview */}
+                        {/* Avatar Preview and Profile Picture Controls */}
                         <div className="profile-avatar-section">
                             <div
                                 className="profile-avatar"
                                 style={{
-                                    backgroundColor: avatarColor,
+                                    backgroundColor: avatarPreviewUrl || avatarUrl 
+                                        ? 'transparent'
+                                        : avatarColor,
                                     color: getAvatarTextColor(avatarColor)
                                 }}
                                 role="img"
                                 aria-label="Profile avatar preview"
                             >
-                                {getInitials(displayName)}
+                                {avatarPreviewUrl || avatarUrl ? (
+                                    <img
+                                        src={avatarPreviewUrl || avatarUrl || undefined}
+                                        alt="Profile"
+                                    />
+                                ) : (
+                                    getInitials(displayName)
+                                )}
                             </div>
                             <div className="profile-avatar-description">
                                 <span>Profile picture</span>
-                                <p>Preview of your profile avatar.</p>
+                                <p>JPEG, PNG or WebP. Maximum size: 2 MB.</p>
+                                <div className="profile-avatar-actions">
+                                    <label
+                                        htmlFor="profile-picture-upload"
+                                        className="avatar-upload-btn"
+                                    >
+                                        Choose Picture
+                                    </label>
+                                    <input
+                                        id="profile-picture-upload"
+                                        type="file"
+                                        accept="image/jpeg,image/png,image/webp"
+                                        disabled={isUploadingAvatar || isRemovingAvatar}
+                                        onChange={(e) => {
+                                            // Pass the first selected file to the avatar validation function.
+                                            handleAvatarSelection(e.target.files?.[0]);
+
+                                            // Reset the input so the same file can be selected again if needed.
+                                            e.currentTarget.value = '';
+                                        }}
+                                        hidden
+                                    />
+                                    {(avatarUrl || avatarFile) && (
+                                        <button
+                                            type="button"
+                                            className="avatar-upload-btn"
+                                            onClick={handleEditAvatarCrop}
+                                            disabled={
+                                                isUploadingAvatar ||
+                                                isRemovingAvatar ||
+                                                isPreparingCrop
+                                            }
+                                        >
+                                            {isPreparingCrop ? 'Opening...' : 'Edit Crop'}
+                                        </button>
+                                    )}
+                                    {avatarFile && (
+                                        <button
+                                            type="button"
+                                            className="avatar-upload-btn"
+                                            onClick={handleAvatarUpload}
+                                            disabled={isUploadingAvatar}
+                                        >
+                                            {isUploadingAvatar ? 'Uploading...' : 'Upload Picture'}
+                                        </button>
+                                    )}
+                                    {(avatarUrl || avatarFile) && (
+                                        <button
+                                            type="button"
+                                            className="avatar-remove-btn"
+                                            onClick={handleAvatarRemoval}
+                                            disabled={isUploadingAvatar || isRemovingAvatar}
+                                        >
+                                            {isRemovingAvatar
+                                                ? 'Removing...'
+                                                : avatarFile
+                                                    ? 'Cancel Selection'
+                                                    : 'Remove Picture'}
+                                        </button>
+                                    )}
+                                </div>
                             </div>
                         </div>
 
@@ -340,9 +779,8 @@ export default function SettingsPage() {
                                     className="avatar-color-picker"
                                     type="color"
                                     value={avatarColor}
-                                    onChange={(e) =>
-                                        handleColorChange(e.target.value)
-                                    }
+                                    onChange={(e) => handleColorChange(e.target.value)}
+                                    disabled={hasProfilePicture}
                                     aria-label="Choose avatar colour"
                                 />
                                 <input
@@ -350,22 +788,19 @@ export default function SettingsPage() {
                                     className="avatar-hex-input"
                                     type="text"
                                     value={hexInput}
-                                    onChange={(e) =>
-                                        handleHexChange(e.target.value)
-                                    }
+                                    onChange={(e) => handleHexChange(e.target.value)}
+                                    disabled={hasProfilePicture}
                                     placeholder="#808080"
                                     maxLength={7}
                                     spellCheck={false}
-                                    aria-invalid={
-                                        hexInput.length > 0 &&
-                                        !isValidHex(hexInput)
-                                    }
+                                    aria-invalid={hexInput.length > 0 && !isValidHex(hexInput)}
                                     aria-describedby="avatar-color-help"
                                 />
                             </div>
                             <span id="avatar-color-help" className="field-help">
-                                Choose a colour or enter a HEX value, such as
-                                #808080.
+                                {hasProfilePicture
+                                    ? 'Remove your profile picture to customize your avatar colour.'
+                                    : 'Choose a colour or enter a HEX value, such as #808080.'}
                             </span>
                             {avatarColorSaveStatus === 'saving' && (
                                 <span className="field-help">Saving avatar colour...</span>
@@ -597,7 +1032,6 @@ export default function SettingsPage() {
                                 account? This action cannot be undone.
                             </p>
                         </div>
-
                         <div className="password-dialog-actions">
                             <button
                                 type="button"
@@ -607,7 +1041,6 @@ export default function SettingsPage() {
                             >
                                 Cancel
                             </button>
-
                             <button
                                 type="button"
                                 className="delete-account-confirm-btn"
@@ -618,6 +1051,57 @@ export default function SettingsPage() {
                             </button>
                         </div>
                     </section>
+                </div>
+            )}
+            {isCropOpen && cropImageUrl && (
+                <div className="avatar-crop-overlay">
+                    <div className="avatar-crop-dialog">
+                        <h2>Adjust Profile Picture</h2>
+                        <p>Drag the image to reposition it and adjust the zoom.</p>
+                        <div className="avatar-crop-container">
+                            <Cropper
+                                image={cropImageUrl}
+                                crop={crop}
+                                zoom={zoom}
+                                aspect={1}
+                                cropShape="round"
+                                showGrid={false}
+                                onCropChange={setCrop}
+                                onZoomChange={setZoom}
+                                onCropComplete={onCropComplete}
+                            />
+                        </div>
+                        <div className="avatar-crop-zoom">
+                            <label htmlFor="avatar-zoom">Zoom</label>
+                            <input
+                                id="avatar-zoom"
+                                type="range"
+                                min={1}
+                                max={3}
+                                step={0.1}
+                                value={zoom}
+                                onChange={(event) => setZoom(Number(event.target.value))}
+                            />
+                        </div>
+                        <div className="avatar-crop-actions">
+                            <button
+                                type="button"
+                                className="avatar-crop-cancel"
+                                disabled={isProcessingCrop}
+                                onClick={handleCropCancellation}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                className="avatar-crop-confirm"
+                                disabled={!croppedAreaPixels || isProcessingCrop}
+                                onClick={handleCropConfirmation}
+                            >
+                                {isProcessingCrop ? 'Processing...' : 'Use This Picture'}
+                            </button>
+                        </div>
+                    </div>
                 </div>
             )}
         </div>

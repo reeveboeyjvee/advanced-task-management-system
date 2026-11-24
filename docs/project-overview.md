@@ -41,6 +41,7 @@ labels, focus states and semantic HTML.
     - UI Components: N/A 
     - State management: React Hooks (Context + useReducer)
     - Timeline/Gantt: @jaeungkim/gantt-chart
+    - React Easy Crop: For adding profile picture
 - Form Validation: TypeScript based-validation w/ reusable validation functions
 
 ## Environment Variables

@@ -72,7 +72,7 @@ const DUE_SOON_DAYS = 7;
 
 // Adjust to match how your app marks a finished task.
 function isTaskComplete(task: Task): boolean {
-    return task.status === 'done';
+    return task.status === 'Done';
 }
 
 // Completed tasks never get a deadline warning.

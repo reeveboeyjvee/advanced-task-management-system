@@ -276,8 +276,17 @@
     color: var(--primary-button-text);
     background-color: var(--primary-button-bg);
     border-radius: 50%;
-    font-size: 11px;
-    font-weight: 600;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* Fill the circular assignee avatar while keeping the image cropped proportionally. */
+.kanban-task-assignee img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
 }
 
 .kanban-task-unassigned {

@@ -914,6 +914,15 @@ f. Timeline/Gantt
   - Supports React and TypeScript which is more suitable for the application's technology stack.
   - Additional scheduling rules are provided such as dependency validation and conflict warnings which will be handled by the application logic.
 
+g. Profile Picture Cropper
+- **Library:** React Easy Crop
+- **Reasons:**
+  - Provides an interactive cropping interface that allows users to adjust the position and zoom level of their profile picture.
+  - Allows users to crop an image into a square format before uploading it.
+  - Helps ensure profile pictures are properly positioned and consistently displayed throughout the application.
+  - Supports a better user experience by allowing users to preview and adjust their profile picture before saving it.
+  - Reduces the need to implement image cropping functionality manually, saving development time while keeping the implementation manageable.
+
 ## 2. Backend & Database 
 Supabase with Auth
 - **Supabase:** Provides a PostgreSQL database for storing application data, which includes:
