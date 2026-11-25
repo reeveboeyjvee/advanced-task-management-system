@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import { addDays, isBefore, isWithinInterval, startOfDay } from 'date-fns';
+import { addDays, isBefore, isWithinInterval } from 'date-fns';
 import { useTaskState, useProjectState, useAppStatus } from '../state/StateContext';
+import { getMalaysiaToday } from '../logic/taskFilters';
 import { parseDateOnly } from '../utils/dateUtils';
 import { useSearchParams } from 'react-router';
 import type { Task, TaskPriority, TaskStatus } from '../types/task';
@@ -115,7 +116,7 @@ export default function DashboardPage() {
         });
 
         // Calculate date boundaries once instead of once per task.
-        const today = startOfDay(new Date());
+        const today = getMalaysiaToday();
         const sevenDaysLater = addDays(today, 7);
 
         const overdueTasks: Task[] = [];

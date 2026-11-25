@@ -3,97 +3,139 @@ import { parseUtcDateTime } from '../../utils/dateUtils';
 import type { Task, TaskDependency } from '../../types/task';
 import { getTimelineBarClassName } from './TimelineBar';
 
+// Convert a database timestamp into a Malaysia calendar date for the Gantt chart.
+function getMalaysiaDateInput(value: string): string | null {
+    // Parse the timestamp first so it can be converted using Malaysia's timezone.
+    const date = parseUtcDateTime(value);
+
+    // Return null if the timestamp cannot be parsed into a valid date.
+    if (!date) {
+        return null;
+    }
+
+    // Extract the date parts using Malaysia's timezone (UTC+8).
+    // This ensures the Gantt chart displays dates according to Malaysia's calendar date.
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Kuala_Lumpur',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    }).formatToParts(date);
+
+    // Get the year, month and day separately so they can be combined
+    // into the YYYY-MM-DD format expected by the Gantt chart.
+    const year = parts.find((part) => part.type === 'year')?.value;
+    const month = parts.find((part) => part.type === 'month')?.value;
+    const day = parts.find((part) => part.type === 'day')?.value;
+
+    // Return the formatted date only when all three date parts are available.
+    return year && month && day ? `${year}-${month}-${day}` : null;
+}
+
 // Return tasks with valid start and due dates that can be displayed on the Timeline.
 export function getDatedTimelineTasks(tasks: Task[]): Task[] {
-    // Filter out tasks that do not have a complete and valid date range.
+    // Only tasks with a complete and valid date range can be displayed on the Timeline.
     return tasks.filter((task) => {
-        // Skip tasks without either a start date or a due date.
+        // Skip tasks that are missing either the start date or the due date.
+        // Both dates are required to display a task as a Gantt chart bar.
         if (!task.start_date || !task.due_date) {
             return false;
         }
 
-        // Convert the task's start and due dates into Date objects for validation.
+        // Convert both timestamps into Date objects so their validity and order can be checked.
         const startDate = parseUtcDateTime(task.start_date);
         const endDate = parseUtcDateTime(task.due_date);
 
-        // Keep the task only if both dates are valid and the due date
-        // is not earlier than the start date.
+        // Keep the task only when both dates are valid and the due date
+        // is the same as or later than the start date.
         return startDate !== null && endDate !== null && endDate.getTime() >= startDate.getTime();
     });
 }
 
-// Convert validated application tasks into the format required by the Gantt chart.
+// Convert application tasks into the data structure required by the Gantt chart.
 export function mapTasksToGanttTasks(
     tasks: Task[],
     dependencies: TaskDependency[],
     conflictTaskIds: Set<string>,
 ): GanttTask[] {
-    // Store the visible task IDs in a Set for quick membership checks.
+    // Store the IDs of tasks that will appear on the Timeline.
+    // A Set allows us to check whether a task is visible without searching the entire array.
     const visibleTaskIds = new Set(tasks.map((task) => task.id));
 
-    // Group visible prerequisite relationships by the task that depends on them.
-    // The grouped dependencies will be used when creating the Gantt chart data.
+    // Group prerequisite tasks by the task that depends on them.
+    // This allows each Gantt task to receive its own list of dependencies.
     const dependenciesByTaskId = new Map<string, NonNullable<GanttTask['dependencies']>>();
 
     for (const dependency of dependencies) {
-        // Get the dependent task ID and its prerequisite task ID.
+        // task_id is the task that depends on another task.
+        // depends_on_task_id is the prerequisite task that must be completed first.
         const { task_id, depends_on_task_id } = dependency;
 
-        // Only include dependencies where both tasks are visible on the Timeline.
+        // Only display a dependency when both the dependent task
+        // and its prerequisite are included in the Timeline.
         if (!visibleTaskIds.has(task_id) || !visibleTaskIds.has(depends_on_task_id)) {
             continue;
         }
 
-        // Get the existing prerequisites for this task, or start with an empty array.
+        // Get the prerequisite list already created for this task.
+        // If this is the first dependency, start with an empty list.
         const taskDependencies = dependenciesByTaskId.get(task_id) ?? [];
 
-        // Add the prerequisite relationship using the Gantt chart's dependency format.
-        // FS (Finish-to-Start) means the prerequisite task must finish before
+        // Add the prerequisite using the dependency format supported by the Gantt chart.
+        // FS (Finish-to-Start) means the prerequisite must finish before
         // the dependent task can start.
         taskDependencies.push({
             targetId: depends_on_task_id,
             type: 'FS',
         });
 
-        // Save the updated dependency list using the dependent task ID as the key.
+        // Store the updated prerequisite list so additional dependencies
+        // for the same task can be added during the next iteration.
         dependenciesByTaskId.set(task_id, taskDependencies);
     }
 
-    // Sort tasks by start date, using the title when two tasks have the same start date.
-    // Create a copy first so the original task array is not modified.
+    // Sort tasks by their start dates so they appear in a consistent order.
+    // When two tasks have the same start date, use their titles to determine the order.
+    // Create a copy first to avoid modifying the original tasks array.
     const sortedTasks = [...tasks].sort((a, b) => {
         const dateDifference = a.start_date!.localeCompare(b.start_date!);
         return dateDifference !== 0 ? dateDifference : a.title.localeCompare(b.title);
     });
 
-    // Convert each sorted application task into the structure expected by the Gantt chart.
+    // Convert each sorted application task into the format expected by the Gantt chart.
     return sortedTasks.map((task, index) => ({
-        // Use the original task ID to identify the task in the Gantt chart.
+        // Use the task's database ID as the Gantt chart ID
+        // so task references remain consistent between the application and the chart.
         id: task.id,
 
-        // Use the task title as the label displayed on the Gantt bar.
+        // Display the task title as the name of its Gantt chart bar.
         name: task.title,
 
-        // Provide the task's scheduled start and due dates.
-        startDate: task.start_date!,
-        endDate: task.due_date!,
+        // Convert the scheduled dates into Malaysia's calendar date format.
+        // The non-null assertions are safe here because this mapper receives
+        // tasks that have already passed the date validation step.
+        startDate: getMalaysiaDateInput(task.start_date!)!,
+        endDate: getMalaysiaDateInput(task.due_date!)!,
 
-        // Assign a parent task only if it is also visible on the Timeline.
-        // Otherwise, use null because the parent task is not available in the chart.
+        // Preserve the parent-child relationship only when the parent task
+        // is also included in the Timeline.
+        // Use null when the parent is not visible so the chart does not
+        // reference a task that is missing from its data.
         parentId:
             task.parent_task_id && visibleTaskIds.has(task.parent_task_id)
                 ? task.parent_task_id
                 : null,
 
-        // Assign a sequence number based on the task's position after sorting.
+        // Assign a sequence number based on the task's position in the sorted list.
+        // Convert it to a string because the Gantt chart expects a string value.
         sequence: String(index + 1),
 
-        // Attach the prerequisite relationships for this task, or an empty array
-        // if the task does not have any visible dependencies.
+        // Attach the prerequisite relationships collected for this task.
+        // Use an empty array when the task has no visible dependencies.
         dependencies: dependenciesByTaskId.get(task.id) ?? [],
 
-        // Apply the appropriate Timeline bar styling based on whether
-        // the task has a scheduling conflict.
+        // Apply the appropriate CSS class to highlight tasks with scheduling conflicts.
+        // Tasks without conflicts receive the normal Timeline bar styling.
         className: getTimelineBarClassName(conflictTaskIds.has(task.id)),
     }));
 }

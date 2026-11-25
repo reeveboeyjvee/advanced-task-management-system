@@ -1,4 +1,3 @@
-
 /* Anchor for the absolutely positioned dropdown */
 .user-menu {
     position: relative;
@@ -35,6 +34,14 @@
 .user-menu .profile-button:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+}
+
+/* While the menu is open, hide the focus ring on the profile button
+   (this also removes Chrome's default focus indicator). */
+.user-menu.is-open .profile-button,
+.user-menu.is-open .profile-button:focus,
+.user-menu.is-open .profile-button:focus-visible {
+    outline: none;
 }
 
 /* Display the user's initials or profile picture inside a centred circle. */
@@ -104,6 +111,21 @@
 }
 
 /* Only the menu items get the highlight (hover or keyboard focus) */
+/* Hover highlight (the focus ring follows the mouse, see onMouseEnter) */
+.user-menu .dropdown-item:hover {
+    background-color: var(--hover-bg);
+    color: var(--sidebar-active-text);
+}
+
+/* The ONLY focus outline shown while the menu is open: Settings and Log Out.
+   Uses :focus (not :focus-visible) so it also shows when the menu was opened with the mouse. */
+.user-menu .dropdown-item:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+    background-color: var(--hover-bg);
+    color: var(--sidebar-active-text);
+}
+
 .user-menu .dropdown-item:hover,
 .user-menu .dropdown-item:focus-visible {
     background-color: var(--hover-bg);

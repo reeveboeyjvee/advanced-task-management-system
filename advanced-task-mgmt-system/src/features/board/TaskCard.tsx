@@ -1,7 +1,7 @@
 import { memo } from 'react';
-import { addDays, isWithinInterval, startOfDay } from 'date-fns';
+import { addDays, isWithinInterval } from 'date-fns';
 import { formatDateOnly, parseDateOnly } from '../../utils/dateUtils';
-import { isTaskOverdue } from '../../logic/taskFilters';
+import { isTaskOverdue, getMalaysiaToday } from '../../logic/taskFilters';
 import type { Task } from '../../types/task';
 import type { Project } from '../../types/project';
 import type { Tag } from '../../types/tag';
@@ -107,7 +107,7 @@ function TaskCard({
 
     // Format the due date for display and determine whether it needs highlighting.
     const formattedDueDate = formatDateOnly(task.due_date);
-    const dueDateState = getDueDateState(task, startOfDay(new Date()));
+    const dueDateState = getDueDateState(task, getMalaysiaToday());
 
     // Register the task card as a draggable element.
     // The returned refs connect the card and its drag handle to the drag-and-drop library.

@@ -20,7 +20,7 @@ interface SaveViewDialogProps {
 }
 
 // Displays a form for creating a saved view.
-function SaveViewDialog({
+export default function SaveViewDialog({
     isOpen,
     onClose,
     onSave,
@@ -29,12 +29,14 @@ function SaveViewDialog({
     users,
     tags,
 }: SaveViewDialogProps) {
+    // useRef provides access to the native HTML dialog element.
     const dialogRef = useRef<HTMLDialogElement>(null);
 
     // ----- View name state -----
     const [viewName, setViewName] = useState('');
 
     // ----- Filter form state -----
+    // Store the current filter values entered or selected by the user.
     const [searchText, setSearchText] = useState('');
     const [selectedProjectId, setSelectedProjectId] = useState('all');
     const [selectedStatus, setSelectedStatus] = useState('all');
@@ -47,6 +49,7 @@ function SaveViewDialog({
     const [dateTo, setDateTo] = useState('');
 
     // ----- Sorting, grouping and layout form state -----
+    // These states control how tasks will be organised in the saved view.
     const [sortField, setSortField] = useState<TaskSortField>('title');
     const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
     const [groupBy, setGroupBy] = useState<TaskGroupBy>('section');
@@ -57,6 +60,8 @@ function SaveViewDialog({
         const dialog = dialogRef.current;
         if (!dialog) return;
 
+        // Use the native dialog methods to show or hide the modal.
+        // Check dialog.open first to avoid calling the methods unnecessarily.
         if (isOpen && !dialog.open) {
             dialog.showModal();
         } else if (!isOpen && dialog.open) {
@@ -66,13 +71,14 @@ function SaveViewDialog({
 
     // Load the current ListPage settings when the dialog opens.
     useEffect(() => {
+        // Do not reset the form when the dialog is closed.
         if (!isOpen) return;
 
         // Reset the form fields when opening the dialog.
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setViewName('');
 
-        // Load the current filter values.
+        // Load the current filter values from the active ListPage configuration.
         setSearchText(initialConfiguration.filters.searchText);
         setSelectedProjectId(initialConfiguration.filters.selectedProjectId);
         setSelectedStatus(initialConfiguration.filters.selectedStatus);
@@ -93,13 +99,72 @@ function SaveViewDialog({
         setLayout(initialConfiguration.layout.viewType);
     }, [isOpen, initialConfiguration]);
 
+    // Keep keyboard focus within the open saved view dialog.
+    function handleDialogKeyDown(e: React.KeyboardEvent<HTMLDialogElement>) {
+        // Only handle Tab navigation.
+        if (e.key !== 'Tab') return;
+
+        const dialog = dialogRef.current;
+        if (!dialog) return;
+
+        // Find all visible and enabled elements that can receive keyboard focus.
+        // Hidden or disabled elements should not be included in the focus order.
+        const focusableElements = Array.from(
+            dialog.querySelectorAll<HTMLElement>(
+                'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+            ),
+        ).filter(
+            (element) =>
+                element.getAttribute('aria-hidden') !== 'true' &&
+                element.getClientRects().length > 0,
+        );
+
+        // Keep focus on the dialog if there are no focusable elements.
+        if (focusableElements.length === 0) {
+            e.preventDefault();
+            dialog.focus();
+            return;
+        }
+
+        // Get the first and last focusable elements to control
+        // where keyboard focus moves when reaching either end.
+        const firstElement = focusableElements[0];
+        const lastElement = focusableElements[focusableElements.length - 1];
+        const activeElement = document.activeElement;
+
+        // Move focus to the last control when Shift + Tab is pressed
+        // on the first control or when focus is outside the dialog.
+        if (
+            e.shiftKey &&
+            (activeElement === firstElement || !dialog.contains(activeElement))
+        ) {
+            e.preventDefault();
+            lastElement.focus();
+        }
+
+        // Return focus to the first control when Tab is pressed
+        // on the last control or when focus is outside the dialog.
+        else if (
+            !e.shiftKey &&
+            (activeElement === lastElement || !dialog.contains(activeElement))
+        ) {
+            e.preventDefault();
+            firstElement.focus();
+        }
+    }
+
     // Submit the new saved view and its complete configuration.
     function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+        // Prevent the browser from refreshing the page on form submission.
         e.preventDefault();
 
+        // Remove unnecessary spaces from the beginning and end of the view name.
         const trimmedName = viewName.trim();
+
+        // Do not allow an empty or whitespace-only view name.
         if (!trimmedName) return;
 
+        // Collect all current form values into the saved-view configuration.
         const configuration: SavedViewConfiguration = {
             filters: {
                 searchText,
@@ -125,6 +190,7 @@ function SaveViewDialog({
             },
         };
 
+        // Pass the cleaned name and complete configuration to the parent component.
         onSave(trimmedName, configuration);
     }
 
@@ -133,7 +199,11 @@ function SaveViewDialog({
             ref={dialogRef}
             className="save-view-dialog"
             aria-labelledby="saved-view-dialog-title"
+            onKeyDown={handleDialogKeyDown}
+            tabIndex={-1}
             onCancel={(e) => {
+                // Prevent the native dialog from closing before
+                // the parent component handles the close action.
                 e.preventDefault();
                 onClose();
             }}
@@ -188,6 +258,8 @@ function SaveViewDialog({
                         <option value="all">All Projects</option>
                         <option value="no-project">No Project</option>
                         {projects.map((project) => (
+                            // Use the project ID as the key so React can
+                            // identify each option when the list changes.
                             <option key={project.id} value={project.id}>
                                 {project.name}
                             </option>
@@ -266,6 +338,8 @@ function SaveViewDialog({
                     <select
                         id="save-view-date-field"
                         value={selectedDateField}
+                        // Type assertion tells TypeScript that the selected
+                        // value matches one of the supported date fields.
                         onChange={(e) => setSelectedDateField(e.target.value as TaskDateField)}
                     >
                         <option value="due_date">Due Date</option>
@@ -289,6 +363,8 @@ function SaveViewDialog({
                     </select>
                 </div>
 
+                {/* Show the custom date inputs only when the custom
+                    date preset is selected. */}
                 {selectedDatePreset === 'custom' && (
                     <div>
                         <div className="save-view-form-group">
@@ -375,10 +451,14 @@ function SaveViewDialog({
                 </div>
 
                 <div className="save-view-form-actions">
-                    <button type="button" className="save-view-cancel" onClick={onClose}>
+                    <button
+                        type="button"
+                        className="save-view-cancel"
+                        onClick={onClose}
+                    >
                         Cancel
                     </button>
-                    <button type="submit" className="save-view-submit" disabled={!viewName.trim()}>
+                    <button type="submit" className="save-view-submit">
                         Save
                     </button>
                 </div>
@@ -386,5 +466,3 @@ function SaveViewDialog({
         </dialog>
     );
 }
-
-export default SaveViewDialog;

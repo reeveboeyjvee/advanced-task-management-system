@@ -133,7 +133,7 @@ export default function TaskForm({
     const [scheduleActionError, setScheduleActionError] = useState<string | null>(null);
 
     // Convert the selected calendar dates into their corresponding UTC timestamps.
-    // Start dates use midnight, while due dates use 23:59 UTC.
+    // Start dates use midnight, while due dates use 23:59 Malaysia Time.
     const taskStartTimestamp = dateInputToUtcTimestamp(formValues.startDate);
     const taskDueTimestamp = dateInputToUtcTimestamp(formValues.dueDate, true);
 
@@ -280,7 +280,7 @@ export default function TaskForm({
             null,
         );
 
-        // A dependent task must start on the next UTC calendar day because its
+        // A dependent task must start on the next Malaysia calendar day because its
         // date input represents midnight, while its prerequisite finishes at 23:59.
         const newStartDate = getNextUtcStartTimestamp(latestRequiredDueDate);
 
@@ -435,6 +435,7 @@ export default function TaskForm({
                     value={formValues.title}
                     onChange={(e) => updateFormValues({ title: e.target.value })}
                     required
+                    autoFocus   
                 />
                 <label htmlFor="task-description">Description</label>
                 <textarea

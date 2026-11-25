@@ -18,6 +18,8 @@
     justify-content: space-between;
     gap: 12px;
     border: none;
+    border-radius: 9px;
+    outline: none;
     background: var(--card-bg, #ffffff);
     color: var(--text-primary, #222222);
     font-size: 14px;
@@ -35,6 +37,28 @@
     display: flex;
     align-items: center;
     gap: 10px;
+}
+
+/* ONE rectangular keyboard focus ring around the Activity History header.
+   It is drawn INSIDE the button with an inset shadow, so it can never be
+   clipped, doubled or pushed down by the panel's border or overflow. */
+.audit-panel-toggle,
+.audit-panel-toggle:focus,
+.audit-panel-toggle:focus-visible,
+.audit-panel-toggle:active {
+    /* Switch off any outside outline coming from other stylesheets. An outside
+       outline is what showed up as a second line under the header. */
+    outline: none !important;
+    outline-offset: 0 !important;
+}
+
+.audit-panel-toggle::before,
+.audit-panel-toggle::after {
+    content: none !important;
+}
+
+.audit-panel-toggle:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 .audit-panel-icon {
@@ -63,7 +87,7 @@
 /* Expanded panel */
 .audit-panel-content {
     padding: 16px;
-    border-top: 1px solid var(--border-color, #e2e5ea);
+    border-top: none;
 }
 
 .audit-panel-heading {
@@ -238,10 +262,6 @@
 
 [data-theme='dark'] .audit-panel-toggle:hover {
     background: var(--hover-bg, #292929);
-}
-
-[data-theme='dark'] .audit-panel-content {
-    border-color: var(--border-color, #3a3a3a);
 }
 
 [data-theme='dark'] .audit-panel-entry {

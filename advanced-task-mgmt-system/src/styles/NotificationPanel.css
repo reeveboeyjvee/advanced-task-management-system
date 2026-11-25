@@ -250,10 +250,13 @@
 
 /* ========================================
    KEYBOARD ACCESSIBILITY
+   :focus (not :focus-visible) so the ring also shows when the panel
+   was opened with the mouse. The negative offset keeps the ring from
+   being clipped by the scrolling list.
 ======================================== */
-.notification-panel button:focus-visible {
+.notification-panel button:focus {
     outline: 2px solid var(--sidebar-active-text);
-    outline-offset: 2px;
+    outline-offset: -2px;
 }
 
 /* ========================================

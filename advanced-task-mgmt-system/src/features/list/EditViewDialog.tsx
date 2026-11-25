@@ -20,7 +20,7 @@ interface EditViewDialogProps {
 }
 
 // Displays a form for editing an existing saved view.
-function EditViewDialog({
+export default function EditViewDialog({
     isOpen,
     view,
     onClose,
@@ -29,9 +29,13 @@ function EditViewDialog({
     users,
     tags,
 }: EditViewDialogProps) {
+    // useRef gives access to the actual HTML dialog element so its
+    // native showModal() and close() methods can be called.
     const dialogRef = useRef<HTMLDialogElement>(null);
 
     // ----- Filter form state -----
+    // Each useState stores the current value selected or entered in the form.
+    // These values are used to build the updated saved-view configuration.
     const [searchText, setSearchText] = useState('');
     const [selectedProjectId, setSelectedProjectId] = useState('all');
     const [selectedStatus, setSelectedStatus] = useState('all');
@@ -54,6 +58,8 @@ function EditViewDialog({
         const dialog = dialogRef.current;
         if (!dialog) return;
 
+        // showModal() opens the dialog as a modal, while close() hides it.
+        // Checking dialog.open prevents calling these methods unnecessarily.
         if (isOpen && !dialog.open) {
             dialog.showModal();
         } else if (!isOpen && dialog.open) {
@@ -63,8 +69,11 @@ function EditViewDialog({
 
     // Load the selected saved view's settings into the form when it opens.
     useEffect(() => {
+        // Do not restore settings when the dialog is closed or no view is selected.
         if (!isOpen || !view) return;
 
+        // Separate the saved configuration into its filter, sorting,
+        // grouping and layout settings to make them easier to restore.
         const { filters, sorting, grouping, layout: savedLayout } = view.configuration;
 
         // Restore the saved filter values.
@@ -89,10 +98,65 @@ function EditViewDialog({
         setLayout(savedLayout.viewType);
     }, [isOpen, view]);
 
+    // Keep keyboard focus within the open edit dialog.
+    function handleDialogKeyDown(e: React.KeyboardEvent<HTMLDialogElement>) {
+        // Only handle the Tab key because other keyboard interactions
+        // should continue to work normally.
+        if (e.key !== 'Tab') return;
+
+        const dialog = dialogRef.current;
+        if (!dialog) return;
+
+        // Find all visible and enabled elements that can receive keyboard focus.
+        // Hidden or disabled elements should not be included in the focus order.
+        const focusableElements = Array.from(
+            dialog.querySelectorAll<HTMLElement>(
+                'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+            ),
+        ).filter(
+            (element) =>
+                element.getAttribute('aria-hidden') !== 'true' &&
+                element.getClientRects().length > 0,
+        );
+
+        // If there are no focusable elements, keep focus on the dialog itself.
+        if (focusableElements.length === 0) {
+            e.preventDefault();
+            dialog.focus();
+            return;
+        }
+
+        // Get the first and last elements so keyboard focus can wrap around.
+        const firstElement = focusableElements[0];
+        const lastElement = focusableElements[focusableElements.length - 1];
+        const activeElement = document.activeElement;
+        
+        // Shift + Tab moves backwards. If focus is already on the first
+        // element, move it to the last element instead of leaving the dialog.
+        if (
+            e.shiftKey &&
+            (activeElement === firstElement || !dialog.contains(activeElement))
+        ) {
+            e.preventDefault();
+            lastElement.focus();
+        } else if (
+            // Tab moves forwards. If focus is already on the last element,
+            // move it back to the first element instead of leaving the dialog.
+            !e.shiftKey &&
+            (activeElement === lastElement || !dialog.contains(activeElement))
+        ) {
+            e.preventDefault();
+            firstElement.focus();
+        }
+    }
+
     // Submit the edited settings without changing the saved view's name.
     function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+        // Prevent the browser from refreshing the page when the form is submitted.
         e.preventDefault();
 
+        // Collect the current form state into the configuration structure
+        // expected by the saved-view update function.
         const updatedConfiguration: SavedViewConfiguration = {
             filters: {
                 searchText,
@@ -118,6 +182,8 @@ function EditViewDialog({
             },
         };
 
+        // Pass the updated configuration to the parent component.
+        // The saved view's name is not included, so it remains unchanged.
         onUpdate(updatedConfiguration);
     }
 
@@ -126,12 +192,18 @@ function EditViewDialog({
             ref={dialogRef}
             className="save-view-dialog"
             aria-labelledby="edit-view-dialog-title"
+            onKeyDown={handleDialogKeyDown}
+            tabIndex={-1}
             onCancel={(e) => {
+                // Prevent the native dialog from closing before the parent
+                // component handles the close action.
                 e.preventDefault();
                 onClose();
             }}
             onClick={(e) => {
                 // Close the dialog when the user clicks outside its content.
+                // Comparing target and currentTarget ensures clicks inside
+                // the dialog content do not trigger this behaviour.
                 if (e.target === e.currentTarget) {
                     onClose();
                 }
@@ -152,8 +224,10 @@ function EditViewDialog({
                         id="edit-view-search"
                         type="text"
                         value={searchText}
+                        // Controlled input: React state stores the current input value.
                         onChange={(e) => setSearchText(e.target.value)}
                         placeholder="Search by task title or description"
+                        autoFocus
                     />
                 </div>
 
@@ -167,6 +241,8 @@ function EditViewDialog({
                         <option value="all">All Projects</option>
                         <option value="no-project">No Project</option>
                         {projects.map((project) => (
+                            // Use the project ID as the key so React can
+                            // identify each option when the list changes.
                             <option key={project.id} value={project.id}>
                                 {project.name}
                             </option>
@@ -245,6 +321,8 @@ function EditViewDialog({
                     <select
                         id="edit-view-date-field"
                         value={selectedDateField}
+                        // Type assertion tells TypeScript that the selected
+                        // value matches one of the supported date fields.
                         onChange={(e) => setSelectedDateField(e.target.value as TaskDateField)}
                     >
                         <option value="due_date">Due Date</option>
@@ -268,6 +346,8 @@ function EditViewDialog({
                     </select>
                 </div>
 
+                {/* Only show the custom date inputs when the custom date
+                    preset is selected. */}
                 {selectedDatePreset === 'custom' && (
                     <div>
                         <div className="save-view-form-group">
@@ -364,5 +444,3 @@ function EditViewDialog({
         </dialog>
     );
 }
-
-export default EditViewDialog;

@@ -12,6 +12,11 @@ export default function UserMenu() {
     // Keep a reference to the menu container to detect clicks outside it.
     const menuRef = useRef<HTMLDivElement>(null);
 
+    // Used to move focus into the menu when it opens, and back to the button when it closes.
+    const profileButtonRef = useRef<HTMLButtonElement>(null);
+    const firstItemRef = useRef<HTMLButtonElement>(null);
+    const lastItemRef = useRef<HTMLButtonElement>(null);
+
     // Access navigation so users can move to other application pages.
     const navigate = useNavigate();
 
@@ -63,6 +68,39 @@ export default function UserMenu() {
         };
     }, []);
 
+    // When the menu opens: focus "Settings", and let ESC close the menu.
+    useEffect(() => {
+        if (!isOpen) return;
+
+        // Move keyboard focus to the first menu item (Settings).
+        firstItemRef.current?.focus();
+
+        function handleKeyDown(event: KeyboardEvent) {
+            // Close the user menu dialog.
+            if (event.key === 'Escape') {
+                setIsOpen(false);
+                profileButtonRef.current?.focus();
+                return;
+            }
+
+            // Keep Tab inside the menu: Settings <-> Log Out only.
+            if (event.key === 'Tab') {
+                event.preventDefault();
+                const active = document.activeElement;
+                if (event.shiftKey) {
+                    // Shift+Tab: go backwards (Settings wraps to Log Out).
+                    (active === lastItemRef.current ? firstItemRef : lastItemRef).current?.focus();
+                } else {
+                    // Tab: go forwards (Log Out wraps to Settings).
+                    (active === firstItemRef.current ? lastItemRef : firstItemRef).current?.focus();
+                }
+            }
+        }
+
+        document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, [isOpen]);
+
     // Log out the current user and return to the login page.
     async function handleLogout() {
         try {
@@ -85,14 +123,16 @@ export default function UserMenu() {
     }
 
     return (
-        <div className="user-menu" ref={menuRef}>
+        <div className={`user-menu${isOpen ? ' is-open' : ''}`} ref={menuRef}>
             <button
                 type="button"
                 className="profile-button"
+                ref={profileButtonRef}
                 // Toggle the dropdown using the previous state.
                 onClick={() => setIsOpen((currentState) => !currentState)}
                 aria-label="User menu"
                 aria-expanded={isOpen}
+                aria-haspopup="true"
             >
                 <span
                     className="profile-avatar"
@@ -117,14 +157,22 @@ export default function UserMenu() {
                     <button
                         type="button"
                         className="dropdown-item"
+                        ref={firstItemRef}
+                        // Hovering moves the focus ring to this item, so only one item is highlighted.
+                        onMouseEnter={(event) => event.currentTarget.focus()}
                         // Navigate to Settings when the user selects this menu item.
-                        onClick={() => navigate('/settings')}
+                        onClick={() => {
+                            setIsOpen(false);
+                            navigate('/settings');
+                        }}
                     >
                         Settings
                     </button>
                     <button
                         type="button"
                         className="dropdown-item"
+                        ref={lastItemRef}
+                        onMouseEnter={(event) => event.currentTarget.focus()}
                         // Run the logout handler when the user selects Log Out.
                         onClick={handleLogout}
                     >

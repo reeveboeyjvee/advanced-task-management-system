@@ -32,27 +32,36 @@ function getInitials(name: string) {
     );
 }
 
-// Format a date and time into a readable format.
+
+// Format a date and time using Malaysia's timezone (UTC+8).
 function formatDate(value: string) {
-    // Convert the date string into a JavaScript Date object.
-    return new Date(value).toLocaleString('en-GB', {
-        // Display the date and time using Malaysia's timezone.
+    // Convert the input string into a JavaScript Date object.
+    const date = new Date(value);
+
+    // Check whether the input string represents a valid date.
+    // getTime() returns NaN when the date is invalid.
+    if (Number.isNaN(date.getTime())) {
+        return 'Invalid date';
+    }
+
+    // Convert the date into a readable string using Malaysia's timezone.
+    return date.toLocaleString('en-GB', {
         timeZone: 'Asia/Kuala_Lumpur',
 
-        // Display the day using two digits.
+        // Display the day using two digits (e.g. 05).
         day: '2-digit',
 
-        // Display the month using its short name, such as Nov.
+        // Display the month using its short name (e.g. Nov).
         month: 'short',
 
-        // Display the full year.
+        // Display the year using four digits (e.g. 2026).
         year: 'numeric',
 
-        // Display the hour and minute using two digits.
+        // Display the hour and minute.
         hour: '2-digit',
         minute: '2-digit',
 
-        // Use the 24-hour time format instead of AM/PM.
+        // Use the 24-hour clock instead of AM/PM.
         hour12: false,
     });
 }

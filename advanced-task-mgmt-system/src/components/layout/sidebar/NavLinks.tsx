@@ -39,7 +39,7 @@ function NavLinks({ isCollapsed }: { isCollapsed: boolean }) {
                         {/* Opens the user's task list */}
                         <NavLink
                             to={currentQuery ? `/tasks?${currentQuery}` : '/tasks'}
-                            title="My Tasks"
+                            title="Tasks List"
                             className={({ isActive }) => (isActive ? 'active' : '')}
                         >
                             <img src={todoIcon} alt="todo" className="nav-icon" />

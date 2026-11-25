@@ -271,6 +271,13 @@
     outline-offset: 2px;
 }
 
+/* While the notification panel is open, the bell shows no focus ring. */
+.notification-bell-container.is-open .notification-bell,
+.notification-bell-container.is-open .notification-bell:focus,
+.notification-bell-container.is-open .notification-bell:focus-visible {
+    outline: none;
+}
+
 /* Tablet layout */
 @media (max-width: 768px) {
     .topbar {

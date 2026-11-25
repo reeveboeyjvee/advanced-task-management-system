@@ -11,13 +11,20 @@ export function parseDateOnly(date: string | null): Date | null {
 
         if (!parsedDate) return null;
 
-        // Extract the UTC calendar date rather than the browser's local calendar date.
-        // This prevents a UTC timestamp from appearing as the previous or next day.
-        return new Date(
-            parsedDate.getUTCFullYear(),
-            parsedDate.getUTCMonth(),
-            parsedDate.getUTCDate(),
-        );
+        // Extract the Malaysia calendar date rather than the browser's local calendar date.
+        // This prevents a timestamp from appearing as the previous or next day.
+        const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Kuala_Lumpur',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+        }).formatToParts(parsedDate);
+
+        const year = Number(parts.find((part) => part.type === 'year')?.value);
+        const month = Number(parts.find((part) => part.type === 'month')?.value);
+        const day = Number(parts.find((part) => part.type === 'day')?.value);
+
+        return new Date(year, month - 1, day);
     }
 
     // Date-only values must follow the YYYY-MM-DD format.
@@ -57,7 +64,7 @@ export function parseUtcDateTime(date: string | null): Date | null {
 }
 
 // Convert a saved UTC timestamp into the YYYY-MM-DD value required by a date input.
-// The UTC date is used so the browser's local timezone cannot shift the selected day.
+// The Malaysia calendar date is used so the browser's local timezone cannot shift the selected day.
 export function toDateInputValue(date: string | null): string {
     if (!date) return '';
 
@@ -70,12 +77,23 @@ export function toDateInputValue(date: string | null): string {
 
     if (!parsedDate) return '';
 
-    // toISOString() always returns the date portion in UTC.
-    return parsedDate.toISOString().slice(0, 10);
+    // Extract the Malaysia calendar date instead of using the UTC date portion.
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Kuala_Lumpur',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    }).formatToParts(parsedDate);
+
+    const year = parts.find((part) => part.type === 'year')?.value;
+    const month = parts.find((part) => part.type === 'month')?.value;
+    const day = parts.find((part) => part.type === 'day')?.value;
+
+    return year && month && day ? `${year}-${month}-${day}` : '';
 }
 
 // Convert a date input value into a UTC timestamp.
-// Start dates use midnight, while due dates use 23:59 UTC.
+// Start dates use midnight, while due dates use 23:59 Malaysia time.
 export function dateInputToUtcTimestamp(date: string | null, isDueDate = false): string | null {
     // Keep optional empty dates as null.
     if (!date) return null;
@@ -83,30 +101,43 @@ export function dateInputToUtcTimestamp(date: string | null, isDueDate = false):
     // Reject invalid date input values before creating a timestamp.
     if (!parseDateOnly(date)) return null;
 
-    // Use fixed UTC times so scheduling does not depend on the user's local timezone.
-    const utcTime = isDueDate ? 'T23:59:00.000Z' : 'T00:00:00.000Z';
+    // Convert Malaysia time to UTC.
+    // Malaysia uses UTC+08:00 and does not observe daylight saving time.
+    const malaysiaTime = isDueDate ? 'T23:59:00.000+08:00' : 'T00:00:00.000+08:00';
 
-    return `${date}${utcTime}`;
+    return new Date(`${date}${malaysiaTime}`).toISOString();
 }
 
-// Return the next UTC midnight after a supplied timestamp.
+// Return the next Malaysia midnight after a supplied timestamp.
 // This is used when a dependent task must start after a prerequisite's due date.
 export function getNextUtcStartTimestamp(date: string | null): string | null {
     const parsedDate = parseUtcDateTime(date);
 
     if (!parsedDate) return null;
 
-    // Read the timestamp's UTC calendar components.
-    // Date.UTC avoids local timezone and daylight-saving calculations.
-    const nextDay = new Date(
-        Date.UTC(
-            parsedDate.getUTCFullYear(),
-            parsedDate.getUTCMonth(),
-            parsedDate.getUTCDate() + 1,
-        ),
-    );
+    // Read the timestamp's Malaysia calendar components.
+    // Date.UTC avoids browser-local timezone and daylight-saving calculations.
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Kuala_Lumpur',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    }).formatToParts(parsedDate);
 
-    return nextDay.toISOString();
+    const year = Number(parts.find((part) => part.type === 'year')?.value);
+    const month = Number(parts.find((part) => part.type === 'month')?.value);
+    const day = Number(parts.find((part) => part.type === 'day')?.value);
+
+    const nextDay = new Date(Date.UTC(year, month - 1, day + 1));
+
+    // Convert the next Malaysia calendar day at midnight into its UTC timestamp.
+    const nextMalaysiaDate = [
+        nextDay.getUTCFullYear(),
+        String(nextDay.getUTCMonth() + 1).padStart(2, '0'),
+        String(nextDay.getUTCDate()).padStart(2, '0'),
+    ].join('-');
+
+    return new Date(`${nextMalaysiaDate}T00:00:00.000+08:00`).toISOString();
 }
 
 // Format a date-only value or UTC timestamp consistently as DD/MM/YYYY.
@@ -122,13 +153,13 @@ export function formatDateOnly(date: string | null): string {
         return format(parsedDate, 'dd/MM/yyyy');
     }
 
-    // Parse timestamps and format their calendar date in UTC.
+    // Parse timestamps and format their calendar date in Malaysia time.
     const parsedDate = parseUtcDateTime(date);
 
     if (!parsedDate) return 'Not set';
 
     return new Intl.DateTimeFormat('en-GB', {
-        timeZone: 'UTC',
+        timeZone: 'Asia/Kuala_Lumpur',
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',

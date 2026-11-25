@@ -1,3 +1,4 @@
+import { formatDateOnly } from '../../utils/dateUtils';
 import { useEffect, useState } from 'react';
 import { getAuditLogs } from '../../api/auditApi';
 import { usePeopleState, useProjectState } from '../../state/StateContext';
@@ -64,7 +65,7 @@ function getFieldLabel(field: string, entity: Audit['entity']) {
     );
 }
 
-// Format date values into D/M/YYYY.
+// Format date values into DD/MM/YYYY using Malaysia's timezone.
 function formatAuditDate(value: unknown): string {
     // Show None when the field does not contain a date.
     if (value === null || value === undefined || value === '') {
@@ -76,7 +77,7 @@ function formatAuditDate(value: unknown): string {
         // Check that the Date object contains a valid date.
         if (Number.isNaN(value.getTime())) return 'Invalid date';
 
-        return `${value.getDate()}/${value.getMonth() + 1}/${value.getFullYear()}`;
+        return formatDateOnly(value.toISOString());
     }
 
     // Convert non-string values to text without attempting date formatting.
@@ -84,18 +85,7 @@ function formatAuditDate(value: unknown): string {
         return String(value);
     }
 
-    // Extract the date from ISO strings without applying timezone conversion.
-    const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
-
-    // Keep the original value if it does not match the expected date format.
-    if (!match) {
-        return value;
-    }
-
-    const [, year, month, day] = match;
-
-    // Convert the date parts into D/M/YYYY format.
-    return `${Number(day)}/${Number(month)}/${year}`;
+    return formatDateOnly(value);
 }
 
 // Show recurrence values with a capital first letter.

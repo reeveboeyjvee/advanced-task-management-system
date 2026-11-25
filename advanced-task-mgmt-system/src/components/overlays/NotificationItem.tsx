@@ -1,5 +1,4 @@
 import type { Notification } from '../../types/notification';
-import { formatDateOnly } from '../../utils/dateUtils';
 
 // Define the information and functions this component receives from its parent.
 interface NotificationItemProps {
@@ -8,11 +7,29 @@ interface NotificationItemProps {
     onDismiss: (notificationId: string) => void;
 }
 
-// Convert dates and timestamps inside notification messages into DD/MM/YYYY.
+// Convert UTC timestamps inside notification messages into DD/MM/YYYY.
 function formatNotificationMessage(message: string): string {
     return message.replace(
-        /\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)?(?:\s*(?:UTC|GMT|Z|[+-]\d{2}(?::?\d{2})?))?/gi,
-        (timestamp) => formatDateOnly(timestamp.slice(0, 10)),
+        /\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:\s*(?:UTC|GMT|Z|[+-]\d{2}(?::?\d{2})?))?/gi,
+        (timestamp) => {
+            const normalizedTimestamp = timestamp
+                .replace(' ', 'T')
+                .replace(/\s*(UTC|GMT)$/i, 'Z')
+                .replace(/([+-]\d{2})$/, '$1:00');
+
+            const date = new Date(normalizedTimestamp);
+
+            if (Number.isNaN(date.getTime())) {
+                return timestamp;
+            }
+
+            return new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'Asia/Kuala_Lumpur',
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+            }).format(date);
+        },
     );
 }
 
@@ -23,7 +40,9 @@ export default function NotificationItem({
     onDismiss,
 }: NotificationItemProps) {
     // Display the notification creation date AND time.
-    const formattedDate = new Date(notification.created_at).toLocaleString();
+    const formattedDate = new Date(notification.created_at).toLocaleString(undefined, {
+        timeZone: 'Asia/Kuala_Lumpur',
+    });
 
     // Format dates inside the notification message without displaying their times.
     const formattedMessage = notification.message

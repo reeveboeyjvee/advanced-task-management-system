@@ -537,6 +537,149 @@ export default function TeamsPage() {
         ? (membersByTeam[selectedTeam.id] ?? EMPTY_MEMBERS)
         : EMPTY_MEMBERS;
 
+    // Track the Create/Edit Team dialog element.
+    const teamDialogRef = useRef<HTMLDivElement>(null);
+
+    // Keep keyboard focus within the Create/Edit Team dialog.
+    useEffect(() => {
+        if (!isFormOpen) return;
+
+        const dialog = teamDialogRef.current;
+
+        if (!dialog) return;
+
+        // Remember the element that was focused before opening the dialog.
+        const previousActiveElement = document.activeElement as HTMLElement;
+
+        // Get all elements that can receive keyboard focus inside the dialog.
+        const getFocusableElements = () =>
+            Array.from(
+                dialog.querySelectorAll<HTMLElement>(
+                    'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])',
+                ),
+            ).filter((element) => element.getAttribute('aria-hidden') !== 'true');
+
+        // Focus the first available form element when the dialog opens.
+        getFocusableElements()[0]?.focus();
+
+        // Prevent keyboard focus from moving outside the dialog.
+        function handleFocusTrap(e: KeyboardEvent) {
+            if (e.key !== 'Tab') return;
+
+            const focusableElements = getFocusableElements();
+
+            if (focusableElements.length === 0) {
+                e.preventDefault();
+                return;
+            }
+
+            const firstElement = focusableElements[0];
+            const lastElement = focusableElements[focusableElements.length - 1];
+
+            // Move focus to the last element when Shift + Tab is pressed on the first element.
+            if (e.shiftKey && document.activeElement === firstElement) {
+                e.preventDefault();
+                lastElement.focus();
+            }
+            // Move focus to the first element when Tab is pressed on the last element.
+            else if (!e.shiftKey && document.activeElement === lastElement) {
+                e.preventDefault();
+                firstElement.focus();
+            }
+        }
+
+        // Prevent mouse or programmatic focus from escaping the dialog.
+        function handleFocusOutside(e: FocusEvent) {
+            if (!dialog) return;
+            if (!dialog.contains(e.target as Node)) {
+                getFocusableElements()[0]?.focus();
+            }
+        }
+
+        document.addEventListener('keydown', handleFocusTrap);
+        document.addEventListener('focusin', handleFocusOutside);
+
+        // Clean up listeners and restore the previous focus when the dialog closes.
+        return () => {
+            document.removeEventListener('keydown', handleFocusTrap);
+            document.removeEventListener('focusin', handleFocusOutside);
+
+            if (previousActiveElement.isConnected) {
+                previousActiveElement.focus();
+            }
+        };
+    }, [isFormOpen]);
+
+    // Track the Delete Team confirmation dialog element.
+    const deleteDialogRef = useRef<HTMLDivElement>(null);
+
+    // Keep keyboard focus within the Delete Team confirmation dialog.
+    useEffect(() => {
+        if (!teamToDelete) return;
+
+        const dialog = deleteDialogRef.current;
+
+        if (!dialog) return;
+
+        // Remember the element that was focused before opening the dialog.
+        const previousActiveElement = document.activeElement as HTMLElement;
+
+        // Get all elements that can receive keyboard focus inside the dialog.
+        const getFocusableElements = () =>
+            Array.from(
+                dialog.querySelectorAll<HTMLElement>(
+                    'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])',
+                ),
+            );
+
+        // Focus the Cancel button when the dialog opens.
+        getFocusableElements()[0]?.focus();
+
+        // Prevent keyboard focus from moving outside the dialog.
+        function handleFocusTrap(e: KeyboardEvent) {
+            if (e.key !== 'Tab') return;
+
+            const focusableElements = getFocusableElements();
+
+            if (focusableElements.length === 0) {
+                e.preventDefault();
+                return;
+            }
+
+            const firstElement = focusableElements[0];
+            const lastElement = focusableElements[focusableElements.length - 1];
+
+            if (e.shiftKey && document.activeElement === firstElement) {
+                e.preventDefault();
+                lastElement.focus();
+            } else if (!e.shiftKey && document.activeElement === lastElement) {
+                e.preventDefault();
+                firstElement.focus();
+            }
+        }
+
+        // Prevent focus from moving outside the dialog.
+        function handleFocusOutside(e: FocusEvent) {
+            if (!dialog) return;
+            if (!dialog.contains(e.target as Node)) {
+                getFocusableElements()[0]?.focus();
+            }
+        }
+
+        document.addEventListener('keydown', handleFocusTrap);
+        document.addEventListener('focusin', handleFocusOutside);
+
+        // Clean up listeners and restore the previous focus when the dialog closes.
+        return () => {
+            document.removeEventListener('keydown', handleFocusTrap);
+            document.removeEventListener('focusin', handleFocusOutside);
+
+            if (previousActiveElement.isConnected) {
+                previousActiveElement.focus();
+            }
+        };
+    }, [teamToDelete]);
+
     return (
         <div className="teams-page">
             <div className="teams-page-header">
@@ -556,6 +699,7 @@ export default function TeamsPage() {
                 // Display the form inside a modal dialog.
                 <div className="team-dialog-backdrop">
                     <div
+                        ref={teamDialogRef}
                         className="team-dialog"
                         role="dialog"
                         aria-modal="true"
@@ -598,6 +742,7 @@ export default function TeamsPage() {
                 // Display the delete confirmation inside a modal dialog.
                 <div className="team-dialog-backdrop">
                     <div
+                        ref={deleteDialogRef}
                         className="team-dialog team-delete-dialog"
                         role="dialog"
                         aria-modal="true"

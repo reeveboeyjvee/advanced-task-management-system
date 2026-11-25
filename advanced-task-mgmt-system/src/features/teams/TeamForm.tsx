@@ -136,7 +136,7 @@ export default function TeamForm({
                     Cancel
                 </button>
                 {isCreator && (
-                    <button type="submit" disabled={isSubmitting || !name.trim()}>
+                    <button type="submit" disabled={isSubmitting}>
                         {isSubmitting ? 'Saving...' : team ? 'Save Changes' : 'Create Team'}
                     </button>
                 )}

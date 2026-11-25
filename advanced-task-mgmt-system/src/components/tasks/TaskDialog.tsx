@@ -20,6 +20,7 @@ import { createTaskDependency, deleteTaskDependency } from '../../api/taskDepend
 import type { TaskScheduleDates } from '../../logic/dependencyRules';
 
 // Reuse an empty array when a task has no checklist items.
+// This avoids creating a new empty array every time the component renders.
 const EMPTY_CHECKLIST_ITEMS: Task[] = [];
 
 interface TaskDialogProps {
@@ -43,31 +44,49 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
     } = useDependencyState();
     const { addTask, addTaskWithResult, editTask, removeTask } = useTasks();
     const { showToast } = useToast();
+
+    // Track comment updates so the comment list can refresh after a new comment is added.
     const [commentsRefreshKey, setCommentsRefreshKey] = useState(0);
+
+    // Store temporary checklist status changes while they are being saved.
+    // This allows the checkbox to reflect the selected status immediately.
     const [subtaskStatusOverrides, setSubtaskStatusOverrides] = useState<
         Record<string, Task['status']>
     >({});
+
+    // Track which checklist items are currently being updated.
+    // This prevents the same item from being updated multiple times at once.
     const [savingSubtaskIds, setSavingSubtaskIds] = useState<Set<string>>(() => new Set());
+
+    // Store the currently selected project.
+    // Use the existing task's project when editing, or the initial project when creating.
     const [selectedProjectId, setSelectedProjectId] = useState<string | null>(
         () => task?.project_id ?? initialProjectId ?? null,
     );
 
-    // Store input text separately for each checklist item's parent.
+    // Keep separate input values for checklist items belonging to different parent tasks.
+    // Using the parent task ID as the key prevents one input from overwriting another.
     const [checklistTitles, setChecklistTitles] = useState<Record<string, string>>({});
+
+    // Remember the ID of a newly created task.
+    // This allows the remaining task details and tag assignments to be saved again
+    // without accidentally creating another task if a later operation fails.
     const createdTaskId = useRef<string | null>(null);
 
-    // Track the checklist item currently being edited.
+    // Track which checklist item is currently being edited.
     const [editingChecklistId, setEditingChecklistId] = useState<string | null>(null);
 
-    // Store the edited checklist item title.
+    // Store the updated title while the user is editing a checklist item.
     const [editingChecklistTitle, setEditingChecklistTitle] = useState('');
 
-    // Build checklist lookups once whenever the shared task list changes.
+    // Build checklist lookups whenever the shared task list changes.
+    // Grouping the items here avoids repeatedly filtering the entire task list in the JSX.
     const { checklistItemsByParentId, checklistProgressByParentId } = useMemo(() => {
         const itemsByParentId = new Map<string, Task[]>();
         const progressCounts = new Map<string, { totalItems: number; completedItems: number }>();
 
-        // Group active checklist items by their parent and count completed items.
+        // Only include active checklist items.
+        // Archived and deleted tasks should not appear in the active checklist or its progress.
         for (const item of tasks) {
             if (
                 item.parent_task_id === null ||
@@ -77,12 +96,14 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                 continue;
             }
 
+            // Group each checklist item under its parent task ID.
             const parentId = item.parent_task_id;
             const parentItems = itemsByParentId.get(parentId) ?? [];
 
             parentItems.push(item);
             itemsByParentId.set(parentId, parentItems);
 
+            // Keep track of the total and completed checklist items for each parent.
             const counts = progressCounts.get(parentId) ?? {
                 totalItems: 0,
                 completedItems: 0,
@@ -97,7 +118,8 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
             progressCounts.set(parentId, counts);
         }
 
-        // Calculate each parent's completion percentage from the grouped counts.
+        // Convert the collected counts into checklist progress information.
+        // The percentage is used by the progress indicator in the dialog.
         const progressByParentId = new Map<string, ChecklistProgress>();
 
         for (const [parentId, counts] of progressCounts) {
@@ -113,29 +135,36 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
         };
     }, [tasks]);
 
-    // Retrieve the selected task's checklist information from the lookups.
+    // Retrieve the selected task's checklist items and progress from the lookup Maps.
+    // If there is no selected task or no checklist items, use the shared empty array.
     const subtasks = task
         ? (checklistItemsByParentId.get(task.id) ?? EMPTY_CHECKLIST_ITEMS)
         : EMPTY_CHECKLIST_ITEMS;
 
     const checklistProgress = task ? (checklistProgressByParentId.get(task.id) ?? null) : null;
 
+    // Check whether the selected task is allowed to contain additional checklist items.
     // Only top-level active tasks can contain checklist items.
     const canAddSubtask = task ? canAddChecklistItem(task, tasks) : false;
 
-    // Store dependency relationships for the selected task.
+    // Track the prerequisite task selected by the user when adding a dependency.
     const [selectedDependencyId, setSelectedDependencyId] = useState('');
+
+    // Store validation errors when a dependency cannot be added.
     const [dependencyError, setDependencyError] = useState('');
 
-    // Create a task lookup Map for efficient dependency lookups.
+    // Create a lookup Map so dependency task details can be retrieved using their IDs.
+    // This avoids repeatedly searching through the task array.
     const tasksById = useMemo(() => new Map(tasks.map((item) => [item.id, item])), [tasks]);
 
-    // Get dependencies belonging to the currently selected task.
+    // Get the prerequisite tasks that the currently selected task depends on.
     const taskDependencies = useMemo(
         () => (task ? dependencies.filter((dependency) => dependency.task_id === task.id) : []),
         [task, dependencies],
     );
 
+    // Find tasks that depend on the currently selected task.
+    // These are displayed separately under the "Required By" section.
     const tasksDependingOnCurrentTask = useMemo(
         () =>
             task
@@ -144,13 +173,15 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
         [task, dependencies],
     );
 
-    // Store existing prerequisite task IDs for efficient membership checks.
+    // Store the IDs of existing prerequisite tasks.
+    // This prevents the user from adding the same dependency more than once.
     const existingDependencyIds = useMemo(
         () => new Set(taskDependencies.map((dependency) => dependency.depends_on_task_id)),
         [taskDependencies],
     );
 
-    // Only allow dependencies between main tasks in the same project.
+    // Build the list of tasks that can be selected as prerequisites.
+    // Dependencies are limited to active main tasks in the same project.
     const availableDependencyTasks = useMemo(
         () =>
             task
@@ -167,17 +198,67 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
         [task, tasks, existingDependencyIds, selectedProjectId],
     );
 
-    // Close the dialog and discard unsaved form changes when Escape is pressed.
+    // Close the dialog and discard the unsaved form draft when Escape is pressed.
     function handleDialogCancel(e: React.SyntheticEvent<HTMLDialogElement>) {
         e.preventDefault();
 
+        // Use the current user's ID and task ID to identify the correct saved draft.
         const draftKey = getFormDraftKey(user?.id ?? 'anonymous', 'task', task?.id);
         clearFormDraft(draftKey);
 
         onClose();
     }
 
-    // Open the dialog when this component appears and close it when it is removed.
+    // Keep keyboard focus within the open task dialog.
+    function handleDialogKeyDown(e: React.KeyboardEvent<HTMLDialogElement>) {
+        if (e.key !== 'Tab') return;
+
+        const dialog = dialogRef.current;
+        if (!dialog) return;
+
+        const focusableElements = Array.from(
+            dialog.querySelectorAll<HTMLElement>(
+                'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+            ),
+        ).filter(
+            (element) =>
+                element.getAttribute('aria-hidden') !== 'true' &&
+                element.getClientRects().length > 0,
+        );
+
+        if (focusableElements.length === 0) {
+            e.preventDefault();
+            dialog.focus();
+            return;
+        }
+
+        const firstElement = focusableElements[0];
+        const lastElement = focusableElements[focusableElements.length - 1];
+        const activeElement = document.activeElement;
+
+        // Move focus to the last control when Shift + Tab is pressed
+        // on the first control or when focus is outside the dialog.
+        if (
+            e.shiftKey &&
+            (activeElement === firstElement || !dialog.contains(activeElement))
+        ) {
+            e.preventDefault();
+            lastElement.focus();
+        }
+
+        // Return focus to the first control when Tab is pressed
+        // on the last control or when focus is outside the dialog.
+        else if (
+            !e.shiftKey &&
+            (activeElement === lastElement || !dialog.contains(activeElement))
+        ) {
+            e.preventDefault();
+            firstElement.focus();
+        }
+    }
+
+    // Open the native dialog when the component is mounted.
+    // Close it during cleanup to prevent the dialog from remaining open after unmounting.
     useEffect(() => {
         const dialog = dialogRef.current;
         if (!dialog) return;
@@ -188,23 +269,28 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
         };
     }, []);
 
-    // Add a dependency to the selected task.
+    // Add a prerequisite relationship to the selected task.
     async function handleAddDependency() {
+        // Stop if the required information is missing or dependency data is unavailable.
         if (!task || !selectedDependencyId || isLoadingDependencies || sharedDependencyError) {
             return;
         }
 
         try {
+            // Create the dependency and check the existing relationships for circular dependencies.
             const newDependency = await createTaskDependency(
                 task.id,
                 selectedDependencyId,
                 dependencies,
             );
+
+            // Update shared state so the new relationship appears immediately.
             addDependencyToState(newDependency);
             setSelectedDependencyId('');
             setDependencyError('');
             showToast('Task dependency added successfully.', 'success');
         } catch (error) {
+            // Display the specific validation error when the relationship creates a dependency cycle.
             if (
                 error instanceof Error &&
                 error.message === 'This dependency would create a circular relationship.'
@@ -213,16 +299,19 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                 return;
             }
 
+            // Log unexpected errors for debugging and inform the user that the operation failed.
             console.error('Unable to add task dependency:', error);
             showToast('Unable to add this task dependency.', 'error');
         }
     }
 
-    // Remove a dependency from the selected task.
+    // Remove an existing prerequisite relationship from the selected task.
     async function handleRemoveDependency(dependencyId: string) {
+        // Prevent changes while dependency data is loading or has failed to load.
         if (isLoadingDependencies || sharedDependencyError) return;
 
         try {
+            // Delete the relationship from the database before updating shared state.
             await deleteTaskDependency(dependencyId);
             removeDependencyFromState(dependencyId);
             showToast('Task dependency removed successfully.', 'success');
@@ -232,10 +321,13 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
         }
     }
 
+    // Update the schedule of a dependent task when its dates need to be adjusted.
     async function handleRescheduleTask(
         taskId: string,
         dates: TaskScheduleDates,
     ): Promise<boolean> {
+        // Disable the automatic refresh and success notification because this function
+        // handles the result and displays its own message.
         const success = await editTask(taskId, dates, { refresh: false, showToast: false });
 
         if (success) {
@@ -247,7 +339,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
         return success;
     }
 
-    // Decide whether to create a new task or update the selected task.
+    // Handle both task creation and task editing, including their tag assignments.
     async function handleSubmit({ tagIds, ...taskData }: TaskFormSubmitData): Promise<boolean> {
         let taskId: string;
         let success = true;
@@ -255,13 +347,15 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
         const isEditingExistingTask = Boolean(task);
         const isRetryingCreation = !task && Boolean(createdTaskId.current);
 
-        // Create the task or retrieve the task being edited.
+        // Determine whether to use the existing task ID or create a new task.
         if (task) {
             taskId = task.id;
         } else if (createdTaskId.current) {
-            // Retry saving the task that was created previously.
+            // Reuse the previously created task ID when retrying a failed save.
+            // This prevents duplicate task records.
             taskId = createdTaskId.current;
         } else {
+            // Create the task first so its ID is available for saving tag assignments.
             const createdTask = await addTaskWithResult(taskData);
             if (!createdTask) return false;
             taskId = createdTask.id;
@@ -272,27 +366,29 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
         let tagSaveAttempted = false;
 
         try {
-            // Retrieve the existing tag assignments before replacing them.
+            // Retrieve the current tag assignments before replacing them.
+            // These IDs are needed if the new tag assignments have to be rolled back.
             previousTagIds = await getTaskTagIds(taskId);
 
             const previousTagIdSet = new Set(previousTagIds);
             const selectedTagIdSet = new Set(tagIds);
 
-            // Identify tags added to and removed from this task.
+            // Compare the old and selected tag IDs to identify changes.
             const addedTagIds = tagIds.filter((id) => !previousTagIdSet.has(id));
             const removedTagIds = previousTagIds.filter((id) => !selectedTagIdSet.has(id));
 
             const additionalAuditChanges: Record<string, AuditChange> = {};
 
-            // Record tag changes only when editing an existing task.
+            // Record tag changes in the audit history when editing an existing task.
+            // Initial task creation does not need these additional tag-change records.
             if (isEditingExistingTask && (addedTagIds.length > 0 || removedTagIds.length > 0)) {
-                // Retrieve the names of all affected tags.
+                // Retrieve tag names so the audit history contains readable names instead of IDs.
                 const changedTagIds = [...addedTagIds, ...removedTagIds];
                 const changedTags = await getTagsByIds(changedTagIds);
 
                 const tagNamesById = new Map(changedTags.map((tag) => [tag.id, tag.name]));
 
-                // Include newly added tag names in the task audit record.
+                // Record the names of tags added to the task.
                 if (addedTagIds.length > 0) {
                     additionalAuditChanges.tags_added = {
                         old: null,
@@ -302,7 +398,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                     };
                 }
 
-                // Include removed tag names in the same task audit record.
+                // Record the names of tags removed from the task.
                 if (removedTagIds.length > 0) {
                     additionalAuditChanges.tags_removed = {
                         old: removedTagIds
@@ -313,11 +409,13 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                 }
             }
 
-            // Save tag assignments before updating the task and recording its audit.
+            // Save the selected tag assignments before updating the task's remaining fields.
+            // Keep track of the attempt so the previous assignments can be restored if needed.
             tagSaveAttempted = true;
             await saveTaskTagIds(taskId, tagIds);
 
-            // Update task fields after the tag assignments have been saved.
+            // Update the task when editing an existing record or retrying a previous creation.
+            // A newly created task already received its initial task data above.
             if (isEditingExistingTask || isRetryingCreation) {
                 success = await editTask(taskId, taskData, {
                     refresh: false,
@@ -325,22 +423,25 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                 });
             }
 
-            // Restore the previous tag assignments if the task update fails.
+            // Restore the previous tag assignments if updating the task fields fails.
             if (!success) {
                 await saveTaskTagIds(taskId, previousTagIds);
                 return false;
             }
 
-            // Notify the application after both operations succeed.
+            // Notify other components that task tag assignments have changed.
+            // This allows components using the shared tag state to refresh their data.
             notifyTaskTagsChanged();
         } catch (error) {
             console.error('Unable to save task or tag changes:', error);
 
-            // Attempt to restore the original tag assignments if saving was attempted.
+            // Attempt to restore the previous tag assignments if saving was attempted.
+            // This helps prevent the task from being left with partially updated tag data.
             if (tagSaveAttempted) {
                 try {
                     await saveTaskTagIds(taskId, previousTagIds);
                 } catch (rollbackError) {
+                    // Log rollback failures separately because the original save has already failed.
                     console.error('Unable to restore previous task tags:', rollbackError);
                 }
             }
@@ -349,19 +450,21 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
             return false;
         }
 
+        // Close the dialog only after the task and its tag assignments have been saved successfully.
         onClose();
         return true;
     }
 
-    // Add a checklist item under the selected parent task.
+    // Add a checklist item under the specified parent task.
     async function handleAddChecklistItem(parentTask: Task) {
         const title = checklistTitles[parentTask.id] ?? '';
 
-        // Check whether the parent can contain another checklist level.
+        // Check both the parent task's checklist rules and the entered title before creating the item.
         if (!canAddChecklistItem(parentTask, tasks) || !validateChecklistTitle(title)) {
             return;
         }
 
+        // Create the checklist item as a task and inherit the parent's project and section.
         const success = await addTask({
             title: title.trim(),
             priority: 'Medium',
@@ -371,27 +474,37 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
             section_id: parentTask.section_id,
         });
 
-        // Clear only the input belonging to this parent.
+        // Clear only the input belonging to this parent after successful creation.
         if (success) {
             setChecklistTitles((previous) => ({ ...previous, [parentTask.id]: '' }));
         }
     }
 
+    // Toggle a checklist item's status between Done and To Do.
     async function handleSubtaskStatusChange(subtask: Task) {
+        // Prevent another status update while the current request is still running.
         if (savingSubtaskIds.has(subtask.id)) return;
 
         const currentStatus = subtaskStatusOverrides[subtask.id] ?? subtask.status;
         const nextStatus = currentStatus === 'Done' ? 'To Do' : 'Done';
+
+        // Update the checkbox immediately while the database request is being processed.
         setSubtaskStatusOverrides((previous) => ({ ...previous, [subtask.id]: nextStatus }));
+
+        // Mark this checklist item as being saved so its checkbox cannot be changed again yet.
         setSavingSubtaskIds((previous) => new Set(previous).add(subtask.id));
 
         await editTask(subtask.id, { status: nextStatus }, { refresh: false });
 
+        // Remove the temporary status override after the update request finishes.
+        // The displayed status will then use the task data from shared state.
         setSubtaskStatusOverrides((previous) => {
             const updated = { ...previous };
             delete updated[subtask.id];
             return updated;
         });
+
+        // Remove the task ID from the saving set so the checkbox becomes available again.
         setSavingSubtaskIds((previous) => {
             const updated = new Set(previous);
             updated.delete(subtask.id);
@@ -405,23 +518,26 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
         setEditingChecklistTitle(item.title);
     }
 
-    // Cancel editing and discard the unsaved title.
+    // Cancel checklist editing and discard the unsaved title.
     function handleCancelEditingChecklistItem() {
         setEditingChecklistId(null);
         setEditingChecklistTitle('');
     }
 
-    // Save the updated checklist item title without reloading the task data.
+    // Save the updated checklist title without closing the task dialog.
     async function handleSaveChecklistItem(itemId: string) {
         const trimmedTitle = editingChecklistTitle.trim();
 
+        // Prevent saving an empty or invalid checklist title.
         if (!validateChecklistTitle(trimmedTitle)) {
             showToast('Checklist title cannot be empty.', 'error');
             return;
         }
 
+        // Update only the checklist item's title.
         const success = await editTask(itemId, { title: trimmedTitle }, { refresh: false });
 
+        // Exit editing mode only when the update succeeds.
         if (success) {
             setEditingChecklistId(null);
             setEditingChecklistTitle('');
@@ -430,9 +546,13 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
 
     // Delete a checklist item and its nested items without closing the dialog.
     async function handleDeleteChecklistItem(itemId: string) {
+        // Retrieve the nested items before deleting the selected checklist item.
+        // This allows the component to check whether the item being edited is also being deleted.
         const nestedItems = checklistItemsByParentId.get(itemId) ?? EMPTY_CHECKLIST_ITEMS;
+
         const success = await removeTask(itemId);
 
+        // Clear the editing state if the deleted item or one of its nested items was being edited.
         if (
             success &&
             (editingChecklistId === itemId ||
@@ -448,6 +568,8 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
             className="task-dialog"
             aria-labelledby="task-dialog-title"
             onCancel={handleDialogCancel}
+            onKeyDown={handleDialogKeyDown}
+            tabIndex={-1}
         >
             <TaskForm
                 key={task?.id ?? 'new'}
@@ -466,7 +588,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                     <div>
                         <section className="task-dialog-subtasks">
                             <h3>Subtasks</h3>
-                            {/* Show progress for the selected task's direct checklist items. */}
+                            {/* Show completion progress for the selected task's direct checklist items. */}
                             {checklistProgress && (
                                 <div className="subtask-progress">
                                     <p>
@@ -477,7 +599,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                     <progress value={checklistProgress.percentage} max="100" />
                                 </div>
                             )}
-                            {/* Allow adding checklist items under the selected task. */}
+                            {/* Display the input for adding a checklist item when the parent allows it. */}
                             {canAddSubtask && (
                                 <div className="subtask-input-group">
                                     <input
@@ -510,17 +632,20 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                     </button>
                                 </div>
                             )}
+                            {/* Display an empty-state message when the task has no active checklist items. */}
                             {subtasks.length === 0 ? (
                                 <p>No checklist yet.</p>
                             ) : (
                                 <ul className="subtask-list">
                                     {subtasks.map((subtask) => {
-                                        // Retrieve the nested items belonging to this subtask.
+                                        // Retrieve the nested checklist items and progress for this subtask.
                                         const nestedItems =
                                             checklistItemsByParentId.get(subtask.id) ??
                                             EMPTY_CHECKLIST_ITEMS;
                                         const nestedProgress =
                                             checklistProgressByParentId.get(subtask.id) ?? null;
+
+                                        // Check whether this subtask can contain another checklist level.
                                         const canAddNestedItem = canAddChecklistItem(
                                             subtask,
                                             tasks,
@@ -528,7 +653,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
 
                                         return (
                                             <li key={subtask.id}>
-                                                {/* Level 2: Subtask */}
+                                                {/* Level 2: Direct checklist item belonging to the main task. */}
                                                 <div className="checklist-item">
                                                     <input
                                                         type="checkbox"
@@ -544,6 +669,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                         }
                                                         aria-label={`Mark ${subtask.title} complete`}
                                                     />
+                                                    {/* Show the title input and save controls when this item is being edited. */}
                                                     {editingChecklistId === subtask.id ? (
                                                         <div>
                                                             <input
@@ -592,6 +718,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                             </button>
                                                         </div>
                                                     ) : (
+                                                        // Otherwise, display the checklist title and its available actions.
                                                         <div>
                                                             <span>{subtask.title}</span>
                                                             <button
@@ -619,7 +746,8 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                         </div>
                                                     )}
                                                 </div>
-                                                {/* Show progress for this subtask's nested items. */}
+
+                                                {/* Show the completion progress of this subtask's nested checklist items. */}
                                                 {nestedProgress && (
                                                     <div className="subtask-progress nested-progress">
                                                         <p>
@@ -633,7 +761,8 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                         />
                                                     </div>
                                                 )}
-                                                {/* Level 3: Nested checklist items */}
+
+                                                {/* Level 3: Nested checklist items belonging to the Level 2 item. */}
                                                 {nestedItems.length > 0 && (
                                                     <ul className="nested-checklist-list">
                                                         {nestedItems.map((nestedItem) => (
@@ -660,6 +789,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                                         }
                                                                         aria-label={`Mark ${nestedItem.title} complete`}
                                                                     />
+                                                                    {/* Allow the nested checklist item's title to be edited. */}
                                                                     {editingChecklistId ===
                                                                     nestedItem.id ? (
                                                                         <div>
@@ -714,6 +844,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                                             </button>
                                                                         </div>
                                                                     ) : (
+                                                                        // Display the nested item's title and editing/deletion actions.
                                                                         <div>
                                                                             <span>
                                                                                 {nestedItem.title}
@@ -747,7 +878,8 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                         ))}
                                                     </ul>
                                                 )}
-                                                {/* Only Level 2 items can contain Level 3 items. */}
+
+                                                {/* Only Level 2 checklist items can contain Level 3 nested items. */}
                                                 {canAddNestedItem && (
                                                     <div className="subtask-input-group nested-input-group">
                                                         <input
@@ -793,9 +925,14 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                 </ul>
                             )}
                         </section>
+
                         <section className="task-dialog-dependencies">
                             <h3>Depends On</h3>
+
+                            {/* Inform the user while dependency information is being loaded. */}
                             {isLoadingDependencies && <p>Loading task dependencies...</p>}
+
+                            {/* Display the shared dependency loading error and allow the user to retry. */}
                             {sharedDependencyError && (
                                 <div>
                                     <p className="task-form-error" role="alert">
@@ -806,6 +943,8 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                     </button>
                                 </div>
                             )}
+
+                            {/* Allow the user to select and add an existing prerequisite task. */}
                             <div className="dependency-input-group">
                                 <select
                                     id="task-dependency"
@@ -837,19 +976,25 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                     Add
                                 </button>
                             </div>
+
+                            {/* Show validation errors, such as an attempt to create a circular dependency. */}
                             {dependencyError && (
                                 <p className="task-form-error" role="alert">
                                     {dependencyError}
                                 </p>
                             )}
+
+                            {/* Display the prerequisite tasks or an empty-state message. */}
                             {taskDependencies.length === 0 ? (
                                 <p>No dependencies added yet.</p>
                             ) : (
                                 <ul className="dependency-list">
                                     {taskDependencies.map((dependency) => {
+                                        // Retrieve the prerequisite task using its ID.
                                         const dependencyTask = tasksById.get(
                                             dependency.depends_on_task_id,
                                         );
+
                                         return (
                                             <li key={dependency.id}>
                                                 <div>
@@ -861,7 +1006,9 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                         {dependencyTask
                                                             ? dependencyTask.status === 'Done'
                                                                 ? 'Completed'
-                                                                : `Not completed - ${dependencyTask.status}`
+                                                                : dependencyTask.archived_at !== null
+                                                                    ? `Archived and incomplete - ${dependencyTask.status}`
+                                                                    : `Incomplete - ${dependencyTask.status}`
                                                             : 'This task is unavailable'}
                                                     </span>
                                                 </div>
@@ -883,15 +1030,19 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                 </ul>
                             )}
                         </section>
+
                         <section className="task-dialog-dependencies">
                             <h3>Required By</h3>
 
+                            {/* Show tasks that have the selected task as their prerequisite. */}
                             {tasksDependingOnCurrentTask.length === 0 ? (
                                 <p>No tasks depend on this task.</p>
                             ) : (
                                 <ul className="dependency-list">
                                     {tasksDependingOnCurrentTask.map((dependency) => {
+                                        // Retrieve the task that depends on the currently selected task.
                                         const dependentTask = tasksById.get(dependency.task_id);
+
                                         return (
                                             <li key={dependency.id}>
                                                 <div>
@@ -911,8 +1062,12 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                 </ul>
                             )}
                         </section>
+
                         <section className="task-dialog-comments">
+                            {/* Display existing comments for the selected task. */}
                             <CommentList taskId={task.id} refreshKey={commentsRefreshKey} />
+
+                            {/* Refresh the comment list after a new comment has been added. */}
                             <CommentForm
                                 taskId={task.id}
                                 onCommentAdded={() =>
@@ -920,7 +1075,9 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                 }
                             />
                         </section>
+
                         <section className="task-dialog-history">
+                            {/* Display the audit history of changes made to the selected task. */}
                             <AuditHistoryPanel entity="task" entityId={task.id} />
                         </section>
                     </div>

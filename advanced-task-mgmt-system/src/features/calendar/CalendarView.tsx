@@ -4,6 +4,7 @@ import FullCalendar, {
     type EventClickInfo,
     type EventDropInfo,
 } from '@fullcalendar/react';
+import { useSearchParams } from 'react-router';
 import dayGridPlugin from '@fullcalendar/react/daygrid'; // Provides the month-style calendar layout.
 import '@fullcalendar/react/skeleton.css';
 import interactionPlugin from '@fullcalendar/react/interaction';
@@ -21,22 +22,58 @@ import { useToast } from '../../state/ToastContext';
 const calendarPlugins = [interactionPlugin, dayGridPlugin];
 
 export default function CalendarView() {
-    // show toast message to notify users.
+    // Display a toast message after calendar actions.
     const { showToast } = useToast();
 
-    // Use calendar controller.
+    // Access calendar navigation and view contro
     const controller = useCalendarController();
 
-    // Retrieve tasks, projects and their loading/error states from the shared application state.
+    const [searchParams, setSearchParams] = useSearchParams();
+
+    // Restore the previously selected calendar date and view.
+    const savedDate = searchParams.get('calendarDate');
+    const initialDate = savedDate && parseDateOnly(savedDate) ? savedDate : undefined;
+
+    const initialView =
+        searchParams.get('calendarView') === 'dayGridWeek'
+            ? 'dayGridWeek'
+            : 'dayGridMonth';
+
+    // Retrieve shared task, project and loading state.
     const { tasks, dispatch } = useTaskState();
     const { projects } = useProjectState();
     const { isLoading, error } = useAppStatus();
 
-    // Store the task selected by the user on the calendar.
+    // Store the task selected for editing.
     const [selectedTask, setSelectedTask] = useState<Task | null>(null);
 
     // Track whether the task dialog is open.
     const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+    // Save the current calendar date and view in the URL.
+    function handleDatesSet(info: { view: { type: string }; start: Date }) {
+        const currentDate = format(controller.getDate() ?? info.start, 'yyyy-MM-dd');
+        const currentView = info.view.type;
+
+        setSearchParams(
+            (currentParams) => {
+                const nextParams = new URLSearchParams(currentParams);
+
+                if (
+                    nextParams.get('calendarDate') === currentDate &&
+                    nextParams.get('calendarView') === currentView
+                ) {
+                    return currentParams;
+                }
+
+                nextParams.set('calendarDate', currentDate);
+                nextParams.set('calendarView', currentView);
+
+                return nextParams;
+            },
+            { replace: true },
+        );
+    }
 
     // Find and store the task when the user clicks a calendar event.
     function handleEventClick(info: EventClickInfo) {
@@ -68,8 +105,8 @@ export default function CalendarView() {
             return;
         }
 
-        // Convert the dragged calendar date into an 11:59 PM UTC timestamp.
-        // This keeps the database value consistent with the application's UTC date convention.
+        // Convert the dragged calendar date into an 11:59 PM Malaysia time timestamp.
+        // This keeps the database value consistent with the application's Malaysia date convention.
         const newDueDateTimestamp = dateInputToUtcTimestamp(format(newDueDate, 'yyyy-MM-dd'), true);
 
         if (!newDueDateTimestamp) {
@@ -92,7 +129,7 @@ export default function CalendarView() {
         }
 
         try {
-            // Save the validated UTC timestamp to Supabase.
+            // Save the validated timestamp representing Malaysia time to Supabase.
             const updatedTask = await updateTask(taskId, { due_date: newDueDateTimestamp });
 
             // Update the shared task state after saving successfully.
@@ -102,7 +139,7 @@ export default function CalendarView() {
                 `${updatedTask.title} due date has been rescheduled from ${format(
                     originalDueDate!,
                     'dd/MM/yyyy',
-                )} to ${format(newDueDate, 'dd/MM/yyyy')}.`,
+                )} to ${format(parseDateOnly(format(newDueDate, 'yyyy-MM-dd'))!, 'dd/MM/yyyy')}.`,
                 'success',
             );
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -137,7 +174,20 @@ export default function CalendarView() {
             }
 
             // Convert the database date-only string into a local JavaScript Date.
-            const dueDate = parseDateOnly(task.due_date);
+            const dueTimestamp = parseUtcDateTime(task.due_date);
+
+            if (!dueTimestamp) {
+                return [];
+            }
+
+            const malaysiaDate = new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Asia/Kuala_Lumpur',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+            }).format(dueTimestamp);
+
+            const dueDate = parseDateOnly(malaysiaDate);
 
             // Tasks without valid due dates cannot be displayed on the calendar.
             if (!dueDate) {
@@ -194,24 +244,51 @@ export default function CalendarView() {
             {/* Custom toolbar outside the calendar card. */}
             <div className="calendar-page-toolbar">
                 <div className="calendar-toolbar-section">
-                    <button onClick={() => controller.prev()}>&lt;</button>
+                    <button
+                        type="button"
+                        aria-label="Previous month or week"
+                        onClick={() => controller.prev()}
+                    >
+                        &lt;
+                    </button>
                     <h2 className="calendar-toolbar-title">
                         {controller.view?.title ?? 'Calendar'}
                     </h2>
-                    <button onClick={() => controller.next()}>&gt;</button>
-                    <button onClick={() => controller.today()}>Today</button>
+                    <button
+                        type="button"
+                        aria-label="Next month or week"
+                        onClick={() => controller.next()}
+                    >
+                        &gt;
+                    </button>
+                    <button type="button" onClick={() => controller.today()}>
+                        Today
+                    </button>
                 </div>
-
                 <div className="calendar-toolbar-section">
-                    <button onClick={() => controller.changeView('dayGridMonth')}>Month</button>
-                    <button onClick={() => controller.changeView('dayGridWeek')}>Week</button>
+                    <button
+                        type="button"
+                        aria-pressed={controller.view?.type === 'dayGridMonth'}
+                        onClick={() => controller.changeView('dayGridMonth')}
+                    >
+                        Month
+                    </button>   
+                    <button
+                        type="button"
+                        aria-pressed={controller.view?.type === 'dayGridWeek'}
+                        onClick={() => controller.changeView('dayGridWeek')}
+                    >
+                        Week
+                    </button>
                 </div>
             </div>
             {/* Calendar Grid View */}
             <div className="calendar-container">
                 <FullCalendar
                     plugins={calendarPlugins}
-                    initialView="dayGridMonth"
+                    initialView={initialView}
+                    initialDate={initialDate}
+                    datesSet={handleDatesSet}
                     fixedWeekCount={false}
                     editable={true}
                     dayCellFormat={{ day: 'numeric' }}

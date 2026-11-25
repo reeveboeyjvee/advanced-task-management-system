@@ -10,6 +10,9 @@ export default function NotificationBell() {
     const [actionMessage, setActionMessage] = useState<string | null>(null);
     const [dropdownStyle, setDropdownStyle] = useState<CSSProperties | null>(null);
 
+    // True once the dropdown has a position, so it is visible and can receive focus.
+    const isPositioned = dropdownStyle !== null;
+
     const notificationRef = useRef<HTMLDivElement>(null);
     const bellRef = useRef<HTMLButtonElement>(null);
     const dropdownRef = useRef<HTMLDivElement>(null);
@@ -117,6 +120,69 @@ export default function NotificationBell() {
         };
     }, [isOpen]);
 
+    // While the panel is open: focus inside it, keep Tab inside it, and let ESC close it.
+    useEffect(() => {
+        if (!isOpen) return;
+
+        // Collect the focusable elements currently inside the panel.
+        function getFocusableElements(): HTMLElement[] {
+            const panel = dropdownRef.current;
+            if (!panel) return [];
+
+            return Array.from(
+                panel.querySelectorAll<HTMLElement>(
+                    'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+                ),
+            );
+        }
+
+        // Move focus into the panel once it is visible.
+        if (isPositioned && !dropdownRef.current?.contains(document.activeElement)) {
+            getFocusableElements()[0]?.focus();
+        }
+
+        // Press 'ESC' to close the notification panel.
+        function handleKeyDown(event: KeyboardEvent) {
+            if (event.key === 'Escape') {
+                setIsOpen(false);
+                // Give focus back to the bell so keyboard users don't lose their place.
+                bellRef.current?.focus();
+                return;
+            }
+
+            if (event.key !== 'Tab') return;
+
+            const focusable = getFocusableElements();
+
+            // Nothing to focus: stay where we are.
+            if (focusable.length === 0) {
+                event.preventDefault();
+                return;
+            }
+
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            const active = document.activeElement as HTMLElement | null;
+            const isInsidePanel = !!active && !!dropdownRef.current?.contains(active);
+
+            // Wrap around at the ends, and pull focus back in if it is outside the panel
+            // (for example after the focused item was dismissed).
+            if (event.shiftKey && (active === first || !isInsidePanel)) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && (active === last || !isInsidePanel)) {
+                event.preventDefault();
+                first.focus();
+            }
+        }
+
+        document.addEventListener('keydown', handleKeyDown);
+
+        return () => {
+            document.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [isOpen, isPositioned]);
+
     // Toggle the notification dropdown.
     function toggleNotifications() {
         setIsOpen((current) => !current);
@@ -129,7 +195,7 @@ export default function NotificationBell() {
     }
 
     return (
-        <div className="notification-bell-container" ref={notificationRef}>
+        <div className={`notification-bell-container${isOpen ? ' is-open' : ''}`} ref={notificationRef}>
             <button
                 ref={bellRef}
                 type="button"

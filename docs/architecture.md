@@ -763,7 +763,7 @@ App
 ├─ Providers (wrap the whole app)
 │   ├─ AuthProvider            who is logged in (Supabase Auth)
 │   ├─ StateProvider           one shared copy of tasks/projects (Context + useReducer)
-│   ├─ ThemeProvider           light/dark theme (MUI)
+│   ├─ ThemeProvider           light/dark theme 
 │   └─ ToastProvider           success/error messages
 │
 ├── Authentication
@@ -799,7 +799,6 @@ App
 │   │   └─ UpcomingList
 │   ├─ ListPage
 │   │   ├─ FilterBar           project, status, priority, assignee, tag, date
-│   │   ├─ SortMenu
 │   │   ├─ GroupBySelect
 │   │   ├─ SavedViewsMenu      pick a saved view
 │   │   ├─ SaveViewDialog      save, rename, delete a view
@@ -1029,7 +1028,6 @@ src/
 ├── features/
 │   ├── list/
 │   │   ├── FilterBar.tsx
-│   │   ├── SortMenu.tsx
 │   │   ├── GroupBySelect.tsx
 │   │   ├── SavedViewsMenu.tsx
 │   │   ├── SaveViewDialog.tsx

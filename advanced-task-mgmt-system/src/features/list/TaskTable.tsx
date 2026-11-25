@@ -1,5 +1,6 @@
 import { memo } from 'react';
-import { addDays, isWithinInterval, startOfDay } from 'date-fns';
+import { addDays, isWithinInterval } from 'date-fns';
+import { isTaskOverdue, getMalaysiaToday } from '../../logic/taskFilters';
 import {
     TASK_PRIORITIES,
     TASK_STATUSES,
@@ -8,7 +9,6 @@ import {
     type TaskStatus,
 } from '../../types/task';
 import type { Tag } from '../../types/tag';
-import { isTaskOverdue } from '../../logic/taskFilters';
 import { getContrastingTextColor } from '../../utils/tagColor';
 import { formatDateOnly, parseDateOnly } from '../../utils/dateUtils';
 
@@ -95,7 +95,7 @@ function TaskTable({
     onDeleteClick,
 }: TaskTableProps) {
     // Calculated once per render, not once per row.
-    const today = startOfDay(new Date());
+    const today = getMalaysiaToday();
 
     // Keep rows visually stable while assignee profiles load.
     function getAssigneeLabel(task: Task) {
@@ -126,7 +126,7 @@ function TaskTable({
     return (
         <table className="task-list-table">
             <colgroup>
-                {!isArchivedView && <col className="task-select-column" />}
+                <col className="task-select-column" />
                 <col className="task-title-column" />
                 {showProjectColumn && <col className="task-project-column" />}
                 <col className="task-priority-column" />
@@ -138,13 +138,9 @@ function TaskTable({
             </colgroup>
             <thead>
                 <tr>
-                    {/* The checkbox column is narrow, so its heading is read by
-                        screen readers but not drawn. */}
-                    {!isArchivedView && (
-                        <th>
-                            <span className="visually-hidden">Select</span>
-                        </th>
-                    )}
+                    <th>
+                        <span className="visually-hidden">Select</span>
+                    </th>
                     <th>Task</th>
                     {showProjectColumn && <th>Project</th>}
                     <th>Priority</th>
@@ -160,19 +156,17 @@ function TaskTable({
                     const isSaving = savingTaskIds.has(task.id);
                     return (
                         <tr key={task.id}>
-                            {/* Each active task has its own checkbox for individual selection. */}
-                            {!isArchivedView && (
-                                <td className="task-cell-select">
-                                    <input
-                                        type="checkbox"
-                                        id={`select-task-${task.id}`}
-                                        name={`select-task-${task.id}`}
-                                        checked={selectedTaskIds.has(task.id)}
-                                        onChange={() => onToggleSelect(task.id)}
-                                        aria-label={`Select ${task.title}`}
-                                    />
-                                </td>
-                            )}
+                            {/* Each task has its own checkbox for individual selection. */}
+                            <td className="task-cell-select">
+                                <input
+                                    type="checkbox"
+                                    id={`select-task-${task.id}`}
+                                    name={`select-task-${task.id}`}
+                                    checked={selectedTaskIds.has(task.id)}
+                                    onChange={() => onToggleSelect(task.id)}
+                                    aria-label={`Select ${task.title}`}
+                                />
+                            </td>
                             <td className="task-cell-title">
                                 <strong>{task.title}</strong>
                                 {blockedTaskIds.has(task.id) && (
@@ -180,7 +174,7 @@ function TaskTable({
                                         className="task-blocked-indicator"
                                         role="img"
                                         aria-label="Blocked by another task"
-                                        title="Blocked by another task"
+                                        title="Blocked by another task. Edit this task to view which task it depends on."
                                     >
                                         ⛔
                                     </span>

@@ -1,6 +1,22 @@
-import { addDays, isBefore, isWithinInterval, startOfDay } from 'date-fns';
+import { addDays, isBefore, isWithinInterval } from 'date-fns';
 import { parseDateOnly } from '../utils/dateUtils';
 import type { Task } from '../types/task';
+
+// Get today's calendar date using the Malaysia timezone.
+export function getMalaysiaToday(): Date {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Kuala_Lumpur',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    }).formatToParts(new Date());
+
+    const year = Number(parts.find((part) => part.type === 'year')?.value);
+    const month = Number(parts.find((part) => part.type === 'month')?.value);
+    const day = Number(parts.find((part) => part.type === 'day')?.value);
+
+    return new Date(year, month - 1, day);
+}
 
 // Check whether a task is eligible for overdue and upcoming calculations.
 function canCheckTaskDate(task: Task): boolean {
@@ -25,7 +41,7 @@ export function isTaskOverdue(task: Task): boolean {
     if (!dueDate) return false;
 
     // Compare the due date with today's date.
-    const today = startOfDay(new Date());
+    const today = getMalaysiaToday();
 
     return isBefore(dueDate, today);
 }
@@ -44,7 +60,7 @@ export function isTaskUpcomingDue(task: Task): boolean {
     if (!dueDate) return false;
 
     // Get today's date and the end of the 7-day window.
-    const today = startOfDay(new Date());
+    const today = getMalaysiaToday();
     const sevenDaysLater = addDays(today, 7);
 
     // Include today and the next 7 calendar days.
@@ -100,7 +116,7 @@ export function filterTasks(tasks: Task[], options: TaskFilterOptions): Task[] {
     const searchText = search.trim().toLowerCase();
 
     // Get today's date and the next 7 days.
-    const today = startOfDay(new Date());
+    const today = getMalaysiaToday();
     const sevenDaysLater = addDays(today, 7);
 
     // Convert custom date range values.
