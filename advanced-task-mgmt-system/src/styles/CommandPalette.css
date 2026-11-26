@@ -179,11 +179,77 @@
     font: inherit;
     font-size: 12px;
     cursor: pointer;
-    transition: background-color 0.15s ease;
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease;
 }
 
 .command-back-button:hover {
     background: var(--hover-bg);
+}
+
+/* ========================================
+   Delete Confirmation Actions
+======================================== */
+.command-delete-actions {
+    justify-content: flex-end;
+    border-top: 1px solid var(--border-color);
+    border-bottom: 0;
+}
+
+.command-cancel-button {
+    border-color: var(--border-color);
+    background: var(--surface-bg);
+    color: var(--text-primary);
+}
+
+.command-cancel-button:hover {
+    background: var(--hover-bg);
+}
+
+.command-delete-button {
+    border-color: #dc2626;
+    background: #dc2626;
+    color: #ffffff;
+}
+
+.command-delete-button:hover:not(:disabled) {
+    border-color: #b91c1c;
+    background: #b91c1c;
+}
+
+.command-delete-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+/* ========================================
+   Keyboard Focus
+======================================== */
+/* Keep keyboard focus styling within the command palette. */
+.command-palette button:focus-visible,
+.command-palette input:focus-visible,
+.command-palette select:focus-visible,
+.command-palette textarea:focus-visible,
+.command-palette [tabindex]:focus-visible {
+    outline: 2px solid var(--sidebar-active-text);
+    outline-offset: 2px;
+}
+
+/* Use a separate focus colour to identify the Cancel action. */
+.command-palette .command-cancel-button:focus-visible {
+    outline-color: var(--sidebar-active-text);
+}
+
+/* Make the Delete action's focus outline visually distinct. */
+.command-palette .command-delete-button:focus-visible {
+    outline-color: #dc2626;
+}
+
+/* Keep the focus outline visible when the Back to Commands button is clicked. */
+.command-palette .command-back-button:focus {
+    outline: 2px solid var(--sidebar-active-text);
+    outline-offset: 2px;
 }
 
 /* ========================================
@@ -271,6 +337,10 @@
 
     .command-back-button {
         width: 100%;
+    }
+
+    .command-delete-actions {
+        align-items: stretch;
     }
 
     .command-palette-footer {

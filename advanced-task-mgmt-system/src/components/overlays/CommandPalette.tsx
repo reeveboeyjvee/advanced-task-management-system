@@ -83,6 +83,15 @@ const navigationCommands: Command[] = [
         action: 'navigate',
         path: '/team',
     },
+    {
+        id: 'audit-history',
+        label: 'Go to Audit History',
+        description: 'View the history of recorded application changes.',
+        keywords: ['audit', 'activity', 'logs', 'history', 'changes'],
+        category: 'Navigation',
+        action: 'navigate',
+        path: '/history',
+    },
 ];
 
 // Define the available task operation commands.
@@ -192,6 +201,12 @@ export default function CommandPalette() {
     // Reference the command or task list for automatic scrolling.
     const commandListRef = useRef<HTMLDivElement>(null);
 
+    // Reference the command palette dialog for keyboard focus management.
+    const commandPaletteRef = useRef<HTMLDivElement>(null);
+
+    // Remember the element that had focus before the palette opened.
+    const returnFocusRef = useRef<HTMLElement | null>(null);
+
     // Store the task waiting for deletion confirmation.
     const [taskPendingDelete, setTaskPendingDelete] = useState<Task | null>(null);
 
@@ -249,6 +264,100 @@ export default function CommandPalette() {
         setTaskSelectionAction(null);
         setTaskPendingDelete(null);
     }, []);
+
+    // Keep keyboard focus inside the command palette while it is open.
+    useEffect(() => {
+        if (!isOpen) {
+            // Return focus to the original element after the dialogs are closed.
+            if (!isTaskDialogOpen && returnFocusRef.current) {
+                returnFocusRef.current.focus();
+                returnFocusRef.current = null;
+            }
+
+            return;
+        }
+
+        const dialogElement = commandPaletteRef.current;
+
+        if (!dialogElement) return;
+
+        const dialog: HTMLDivElement = dialogElement;
+
+        if (!dialog) return;
+
+        // Find visible and enabled controls that can receive keyboard focus.
+        const getFocusableElements = () =>
+            Array.from(
+                dialog.querySelectorAll<HTMLElement>(
+                    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+                ),
+            ).filter((element) => element.getClientRects().length > 0);
+
+        // Focus the search input or the first available control.
+        const focusFirstElement = () => {
+            const autofocusElement = dialog.querySelector<HTMLElement>('[autofocus]');
+            const firstElement = getFocusableElements()[0];
+
+            if (autofocusElement && autofocusElement.getClientRects().length > 0) {
+                autofocusElement.focus();
+            } else {
+                (firstElement ?? dialog).focus();
+            }
+        };
+
+        focusFirstElement();
+
+        // Keep Tab and Shift + Tab navigation within the dialog.
+        function handleTabKeyDown(e: KeyboardEvent) {
+            if (e.key !== 'Tab') return;
+
+            const focusableElements = getFocusableElements();
+
+            if (focusableElements.length === 0) {
+                e.preventDefault();
+                dialog.focus();
+                return;
+            }
+
+            const firstElement = focusableElements[0];
+            const lastElement = focusableElements[focusableElements.length - 1];
+            const activeElement = document.activeElement;
+
+            // Move backwards to the last control when Shift + Tab reaches the beginning.
+            if (
+                e.shiftKey &&
+                (activeElement === firstElement || !dialog.contains(activeElement))
+            ) {
+                e.preventDefault();
+                lastElement.focus();
+            }
+            // Move forwards to the first control when Tab reaches the end.
+            else if (
+                !e.shiftKey &&
+                (activeElement === lastElement ||
+                    activeElement === dialog ||
+                    !dialog.contains(activeElement))
+            ) {
+                e.preventDefault();
+                firstElement.focus();
+            }
+        }
+
+        // Redirect programmatic focus back into the dialog if it escapes.
+        function handleFocusIn(e: FocusEvent) {
+            if (e.target instanceof Node && !dialog.contains(e.target)) {
+                focusFirstElement();
+            }
+        }
+
+        document.addEventListener('keydown', handleTabKeyDown, true);
+        document.addEventListener('focusin', handleFocusIn);
+
+        return () => {
+            document.removeEventListener('keydown', handleTabKeyDown, true);
+            document.removeEventListener('focusin', handleFocusIn);
+        };
+    }, [isOpen, isTaskDialogOpen, taskSelectionAction, taskPendingDelete]);
 
     // Keep the selected indexes within the current result lists.
     // The available commands or tasks can change when the user searches or
@@ -389,18 +498,17 @@ export default function CommandPalette() {
         function handleCommandKeyDown(e: KeyboardEvent) {
             if (!isOpen) return;
 
-            // Handle keyboard interaction while the delete confirmation is displayed.
-            if (taskPendingDelete) {
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                    confirmDeleteTask();
+            // Handle keyboard selection when choosing a task.
+            if (taskSelectionAction && !taskPendingDelete) {
+                // Allow focused buttons to handle their own Enter key activation.
+                // This ensures Back to Commands works when reached using Tab.
+                if (
+                    e.key === 'Enter' &&
+                    e.target instanceof HTMLButtonElement
+                ) {
+                    return;
                 }
 
-                return;
-            }
-
-            // Handle keyboard selection when choosing a task.
-            if (taskSelectionAction) {
                 if (e.key === 'ArrowUp' && selectableTasks.length > 0) {
                     e.preventDefault();
                     setSelectedTaskIndex((currentIndex) => {
@@ -432,7 +540,7 @@ export default function CommandPalette() {
             }
 
             // Do not navigate the command list when there are no matching results.
-            if (filteredCommands.length === 0) return;
+            if (filteredCommands.length === 0 || taskPendingDelete) return;
 
             if (e.key === 'ArrowUp') {
                 e.preventDefault();
@@ -489,12 +597,9 @@ export default function CommandPalette() {
         taskPendingDelete,
         taskSelectionAction,
         selectableTasks,
-        selectedTaskIndex,
         filteredCommands,
-        selectedIndex,
         navigate,
         executeTaskAction,
-        confirmDeleteTask,
         closePalette,
         currentSelectedTaskIndex,
         currentSelectedIndex,
@@ -506,6 +611,12 @@ export default function CommandPalette() {
             // Open the command palette with Ctrl + K.
             if (e.ctrlKey && e.key.toLowerCase() === 'k' && !isTaskDialogOpen) {
                 e.preventDefault();
+
+                if (!isOpen) {
+                    const activeElement = document.activeElement;
+                    returnFocusRef.current =
+                        activeElement instanceof HTMLElement ? activeElement : null;
+                }
 
                 setIsOpen(true);
                 setSearchQuery('');
@@ -542,10 +653,12 @@ export default function CommandPalette() {
                     }}
                 >
                     <div
+                        ref={commandPaletteRef}
                         className="command-palette"
                         role="dialog"
                         aria-modal="true"
                         aria-label="Command palette"
+                        tabIndex={-1}
                     >
                         {taskPendingDelete ? (
                             <div className="command-palette-content">
@@ -601,18 +714,19 @@ export default function CommandPalette() {
                                         )}
                                     </div>
                                 )}
-                                <div className="command-palette-header">
+                                <div className="command-palette-header command-delete-actions">
                                     <button
                                         type="button"
-                                        className="command-back-button"
+                                        className="command-back-button command-cancel-button"
                                         onClick={() => setTaskPendingDelete(null)}
                                         disabled={isExecuting}
+                                        autoFocus
                                     >
                                         Cancel
                                     </button>
                                     <button
                                         type="button"
-                                        className="command-back-button"
+                                        className="command-back-button command-delete-button"
                                         onClick={confirmDeleteTask}
                                         disabled={
                                             isExecuting ||
@@ -620,7 +734,7 @@ export default function CommandPalette() {
                                             dependencyError !== null
                                         }
                                     >
-                                        {isExecuting ? 'Deleting...' : 'Confirm Delete'}
+                                        {isExecuting ? 'Deleting...' : 'Delete'}
                                     </button>
                                 </div>
                             </div>
