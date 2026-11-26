@@ -1,3 +1,4 @@
+
 import { memo } from 'react';
 import { addDays, isWithinInterval } from 'date-fns';
 import { isTaskOverdue, getMalaysiaToday } from '../../logic/taskFilters';
@@ -17,30 +18,30 @@ interface TaskTableProps {
     isArchivedView: boolean;
     showProjectColumn: boolean;
 
-    // User
+    // Identifies the current user for user-specific row actions.
     currentUserId: string | null;
 
-    // Selection
+    // Tracks selected rows and delegates selection changes to the parent.
     selectedTaskIds: Set<string>;
     onToggleSelect: (taskId: string) => void;
 
-    // Lookups
+    // Lookup maps avoid repeatedly searching full project, user, and tag lists.
     projectNames: Map<string, string>;
     userNames: Map<string, string>;
     taskTagsByTaskId: Map<string, Tag[]>;
     blockedTaskIds: Set<string>;
 
-    // Loading and error states
+    // Allows the table to show loading or unavailable states for related data.
     isLoadingUsers: boolean;
     userLoadError: string | null;
     areTagsLoading: boolean;
     areTagsUnavailable: boolean;
 
-    // Row state
+    // Identifies rows with an ongoing save or a pending delete confirmation.
     savingTaskIds: Set<string>;
     pendingDeleteTaskId: string | null;
 
-    // Row actions
+    // Parent-provided handlers keep task updates and persistence outside this table.
     onPriorityChange: (task: Task, priority: TaskPriority) => void;
     onStatusChange: (task: Task, status: TaskStatus) => void;
     onEdit: (task: Task) => void;
@@ -50,25 +51,23 @@ interface TaskTableProps {
     onDeleteClick: (task: Task, trigger: HTMLButtonElement) => void;
 }
 
-// Number of days ahead that count as "due soon". This matches the
-// "Upcoming tasks (Due in the next 7 days)" card on the Dashboard.
+// Matches the Dashboard's definition of tasks due within the next 7 days.
 const DUE_SOON_DAYS = 7;
 
-// True when an unfinished task is due from today up to 7 days from now.
-// Overdue tasks are not included, because they have their own red style.
+// Identifies unfinished tasks due today or within the upcoming 7-day period.
+// Overdue tasks are handled separately so they can receive their own styling.
 function isTaskDueSoon(task: Task, today: Date): boolean {
     if (task.status === 'Done' || !task.due_date) return false;
 
+    // Parse the date-only value using the project's date utility.
     const dueDate = parseDateOnly(task.due_date);
     if (!dueDate) return false;
 
     return isWithinInterval(dueDate, { start: today, end: addDays(today, DUE_SOON_DAYS) });
 }
 
-// Table of the tasks inside one group.
-// On wide screens this is a normal table. When its box becomes narrow, the CSS
-// turns every row into a card and shows each cell's data-label above its value,
-// so nothing ever needs a horizontal scrollbar.
+// Displays tasks in a table on wider screens and as responsive cards on narrow screens.
+// The responsive layout is handled by CSS using each cell's data-label.
 function TaskTable({
     tasks,
     isArchivedView,
@@ -94,10 +93,10 @@ function TaskTable({
     onRestore,
     onDeleteClick,
 }: TaskTableProps) {
-    // Calculated once per render, not once per row.
+    // Use Malaysia's current date consistently when checking due-soon tasks.
     const today = getMalaysiaToday();
 
-    // Keep rows visually stable while assignee profiles load.
+    // Provides a meaningful label for each possible assignee-loading state.
     function getAssigneeLabel(task: Task) {
         if (isLoadingUsers) return '—';
         if (userLoadError) return 'Unable to load users';
@@ -105,12 +104,15 @@ function TaskTable({
         return userNames.get(task.assignee_id) ?? 'Unknown user';
     }
 
+    // Handles tag loading states and applies readable text colours to tag badges.
     function renderTags(task: Task) {
         if (areTagsLoading) return 'Loading tags...';
         if (areTagsUnavailable) return 'Tags unavailable';
 
         return (taskTagsByTaskId.get(task.id) ?? []).map((tag) => {
+            // Use a neutral fallback when a tag has no saved colour.
             const tagColor = tag.color ?? '#e5e7eb';
+
             return (
                 <span
                     key={tag.id}
@@ -125,6 +127,7 @@ function TaskTable({
 
     return (
         <table className="task-list-table">
+            {/* Keeps column widths aligned when the project column is optional. */}
             <colgroup>
                 <col className="task-select-column" />
                 <col className="task-title-column" />
@@ -153,10 +156,11 @@ function TaskTable({
             </thead>
             <tbody>
                 {tasks.map((task) => {
+                    // Row-level state controls whether task updates are temporarily disabled.
                     const isSaving = savingTaskIds.has(task.id);
+
                     return (
                         <tr key={task.id}>
-                            {/* Each task has its own checkbox for individual selection. */}
                             <td className="task-cell-select">
                                 <input
                                     type="checkbox"
@@ -170,6 +174,7 @@ function TaskTable({
                             <td className="task-cell-title">
                                 <strong>{task.title}</strong>
                                 {blockedTaskIds.has(task.id) && (
+                                    // Provides both a visible indicator and an accessible explanation.
                                     <span
                                         className="task-blocked-indicator"
                                         role="img"
@@ -190,8 +195,8 @@ function TaskTable({
                                 </td>
                             )}
                             <td data-label="Priority">
-                                {/* Controlled inputs reflect shared state. Successful saves
-                                    dispatch updated records, which changes these values. */}
+                                {/* Controlled selects display the task's current shared state.
+                                    Parent handlers perform the update and persistence. */}
                                 <select
                                     className="filter-select"
                                     id={`task-priority-${task.id}`}
@@ -235,6 +240,7 @@ function TaskTable({
                             <td data-label="Start Date">{formatDateOnly(task.start_date)}</td>
                             <td data-label="Due Date">
                                 {isTaskOverdue(task) ? (
+                                    // Overdue tasks take priority over the due-soon indicator.
                                     <div className="task-overdue-indicator">
                                         <span>{formatDateOnly(task.due_date)}</span>
                                     </div>
@@ -244,6 +250,7 @@ function TaskTable({
                                         title="Due within the next 7 days"
                                     >
                                         <span>{formatDateOnly(task.due_date)}</span>
+                                        {/* Makes the due-soon status available to screen readers. */}
                                         <span className="visually-hidden">
                                             {' '}
                                             (due within the next 7 days)
@@ -254,8 +261,8 @@ function TaskTable({
                                 )}
                             </td>
                             <td className="task-actions-cell">
-                                {/* Archived tasks can only be restored. Active tasks expose edit,
-                                    duplicate, archive and confirmed-delete actions. */}
+                                {/* Archived rows offer restoration only; active rows offer task
+                                    management actions and a conditional delete option. */}
                                 {isArchivedView ? (
                                     <button type="button" onClick={() => onRestore(task)}>
                                         Restore
@@ -297,4 +304,5 @@ function TaskTable({
     );
 }
 
+// Avoids re-rendering when the table's props remain shallowly unchanged.
 export default memo(TaskTable);

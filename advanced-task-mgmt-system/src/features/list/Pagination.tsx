@@ -9,9 +9,10 @@ interface PaginationProps {
     onPageSizeChange: (size: number) => void;
 }
 
+// Available page sizes for the task list.
 const PAGE_SIZES = [5, 10, 25, 50];
 
-// Summary text, Previous/Next buttons and the rows-per-page selector for the task list.
+// Displays the task count, page navigation and rows-per-page selector.
 export default function Pagination({
     currentPage,
     totalPages,
@@ -20,22 +21,28 @@ export default function Pagination({
     onPageChange,
     onPageSizeChange,
 }: PaginationProps) {
+    // Store the input as a string so users can temporarily enter an incomplete value.
     const [pageInput, setPageInput] = useState(String(currentPage));
 
-    // Keep the input synchronized when the current page changes.
+    // Keep the input synchronized when the current page changes externally,
+    // such as after navigating with the Previous or Next buttons.
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setPageInput(String(currentPage));
     }, [currentPage]);
 
+    // Calculate the first and last task numbers displayed on the current page.
+    // Show zero when there are no tasks instead of displaying an invalid range.
     const firstShown = totalTasks === 0 ? 0 : (currentPage - 1) * tasksPerPage + 1;
     const lastShown = Math.min(currentPage * tasksPerPage, totalTasks);
 
-    // Navigate to the entered page when the user confirms the input.
+    // Navigate only when the entered page number is a valid integer
+    // within the available page range.
     function handlePageInput() {
         const page = Number(pageInput);
 
         if (pageInput.trim() === '' || !Number.isInteger(page) || page < 1 || page > totalPages) {
+            // Restore the current page when the input is empty or invalid.
             setPageInput(String(currentPage));
             return;
         }
@@ -68,9 +75,11 @@ export default function Pagination({
                         value={pageInput}
                         disabled={totalPages === 0}
                         onChange={(e) => setPageInput(e.target.value)}
+                        // Validate when the user leaves the input.
                         onBlur={handlePageInput}
                         onKeyDown={(e) => {
                             if (e.key === 'Enter') {
+                                // Confirm the page number and move focus away from the input.
                                 handlePageInput();
                                 e.currentTarget.blur();
                             }

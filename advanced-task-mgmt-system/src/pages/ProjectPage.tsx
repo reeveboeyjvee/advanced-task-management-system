@@ -13,55 +13,83 @@ import { useTeams } from '../hooks/useTeams';
 import TagManager from '../features/projects/TagManager';
 
 export default function ProjectPage() {
-    // Store the selected project view in the URL so reloads and shared links keep it.
+    // Store the selected project view in the URL.
+    // This allows the active or archived view to remain selected after a page reload.
     const [searchParams, setSearchParams] = useSearchParams();
     const [pendingToast, setPendingToast] = useState<string | null>(null);
     const navigate = useNavigate();
+
+    // Retrieve tasks and project-related data from the shared application state.
     const { tasks } = useTaskState();
     const { projects, archivedProjects, sections } = useProjectState();
+
+    // Access the application's loading, error and data-refresh states.
     const { isLoading, error, refreshData } = useAppStatus();
+
+    // Retrieve the functions used to create, update, archive and restore projects.
     const { addProject, editProject, removeProject, restoreExistingProject } = useProjects();
+
+    // Retrieve the functions used to manage project sections.
     const { addSection, editSection, removeSection } = useSections();
+
+    // Access the shared toast function for displaying operation feedback.
     const { showToast } = useToast();
+
+    // Retrieve available teams for displaying and assigning team projects.
     const { teams } = useTeams();
 
+    // Control whether the project form is visible and which project is being edited.
     const [showForm, setShowForm] = useState(false);
     const [editingProject, setEditingProject] = useState<Project | null>(null);
+
+    // Read the selected view from the URL.
     const showArchived = searchParams.get('view') === 'archived';
+
+    // Display archived projects or active projects according to the selected view.
     const displayedProjects = showArchived ? archivedProjects : projects;
 
     useEffect(() => {
+        // Wait until the form is closed before displaying the pending success message.
         if (!pendingToast || showForm) return;
 
         showToast(pendingToast, 'success');
+
+        // Clear the message after displaying it so it is not shown again.
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setPendingToast(null);
     }, [pendingToast, showForm, showToast]);
 
-    // Find a team's name from its ID. Returns null for personal projects.
+    // Find a team's name using its ID.
+    // Return null for personal projects and a fallback label if the team cannot be found.
     function getTeamName(teamId: string | null): string | null {
         if (!teamId) return null;
         return teams.find((team) => team.id === teamId)?.name ?? 'Unknown team';
     }
 
+    // Switch between the active and archived project views.
     function toggleProjectView() {
         setSearchParams((currentParams) => {
+            // Create a copy of the current URL parameters before changing them.
             const nextParams = new URLSearchParams(currentParams);
+
             if (showArchived) {
+                // Remove the view parameter to return to the active projects.
                 nextParams.delete('view');
             } else {
+                // Set the view parameter to display archived projects.
                 nextParams.set('view', 'archived');
             }
+
             return nextParams;
         });
     }
 
-    // Handle creating or updating a project.
+    // Handle creating or updating a project and its sections.
     async function handleFormSubmit(
         projectData: CreateProjectInput,
         sectionNames: string[],
     ): Promise<string[] | null | false> {
-        // Check whether any existing sections will be permanently deleted.
+        // Check which existing sections belong to the project before saving.
         const existingSectionsBeforeSave = editingProject
             ? sections.filter((section) => section.project_id === editingProject.id)
             : [];
@@ -69,7 +97,8 @@ export default function ProjectPage() {
         const unmatchedSectionsBeforeSave = [...existingSectionsBeforeSave];
         const newSectionNames: string[] = [];
 
-        // Match existing section names before checking for deletions.
+        // Compare the submitted section names with the existing names.
+        // Case-insensitive comparison prevents changes in letter casing from being treated as new sections.
         for (const sectionName of sectionNames) {
             const matchingIndex = unmatchedSectionsBeforeSave.findIndex(
                 (section) => section.name.toLowerCase() === sectionName.toLowerCase(),
@@ -82,9 +111,11 @@ export default function ProjectPage() {
             }
         }
 
+        // Determine whether this operation is creating a new project or updating an existing one.
         const isCreatingProject = editingProject === null;
         let savedProject: Project | null;
 
+        // Save the project first so its ID is available when creating or updating sections.
         if (editingProject) {
             savedProject = await editProject(editingProject.id, projectData, {
                 notify: false,
@@ -94,55 +125,68 @@ export default function ProjectPage() {
             savedProject = await addProject(projectData, { notify: false, refresh: false });
         }
 
+        // Stop processing if the project could not be saved.
         if (!savedProject) {
             showToast(`Unable to save "${projectData.name}". Please try again.`, 'error');
             return null;
         }
 
-        // Keep the saved project selected if section creation needs to be retried.
+        // Keep the newly created project selected if section creation needs to be retried.
         if (!editingProject) setEditingProject(savedProject);
 
+        // Retrieve the existing sections belonging to the saved project.
         const existingSections = sections.filter(
             (section) => section.project_id === savedProject.id,
         );
 
+        // Make a copy so matched sections can be removed without modifying the original array.
         const unmatchedSections = [...existingSections];
         const sectionAssignments: { name: string; sectionId: string | null }[] = [];
 
-        // Match submitted names with existing sections first.
+        // Match submitted section names with existing sections.
+        // Matching sections retain their original IDs instead of being created again.
         for (const sectionName of sectionNames) {
             const matchingIndex = unmatchedSections.findIndex(
                 (section) => section.name.toLowerCase() === sectionName.toLowerCase(),
             );
 
             if (matchingIndex !== -1) {
+                // Remove the matched section from the unmatched list to prevent matching it twice.
                 const matchingSection = unmatchedSections.splice(matchingIndex, 1)[0];
+
+                // Keep the existing section ID so it can be updated later.
                 sectionAssignments.push({ name: sectionName, sectionId: matchingSection.id });
             } else {
+                // A null ID indicates that this section does not currently exist.
                 sectionAssignments.push({ name: sectionName, sectionId: null });
             }
         }
 
         const failedSectionNames: string[] = [];
 
-        // Match renamed sections with their previous IDs.
+        // Identify submitted sections that do not have an existing ID.
+        // These may represent newly created sections or renamed existing sections.
         const newAssignments = sectionAssignments.filter(
             (assignment) => assignment.sectionId === null,
         );
 
+        // Match possible renamed sections with their previous IDs.
+        // This helps preserve the original section records when a user changes their names.
         const renameCount = Math.min(unmatchedSections.length, newAssignments.length);
 
         for (let index = 0; index < renameCount; index++) {
             newAssignments[index].sectionId = unmatchedSections[index].id;
         }
 
-        // Update or create sections using their textarea positions.
+        // Update existing sections or create new ones using their positions in the form.
+        // The position value preserves the order in which the sections were submitted.
         for (let position = 0; position < sectionAssignments.length; position++) {
             const assignment = sectionAssignments[position];
 
             let success: boolean;
 
             if (assignment.sectionId) {
+                // Update the existing section while retaining its ID.
                 success = await editSection(
                     assignment.sectionId,
                     {
@@ -154,6 +198,7 @@ export default function ProjectPage() {
                     },
                 );
             } else {
+                // Create a new section when no existing section ID is available.
                 success = await addSection(
                     {
                         project_id: savedProject.id,
@@ -168,77 +213,88 @@ export default function ProjectPage() {
                 );
             }
 
+            // Keep track of unsuccessful operations so the user can review them.
             if (!success) {
                 failedSectionNames.push(assignment.name);
             }
         }
 
-        // Identify sections that were removed rather than renamed.
+        // Sections that remain unmatched after rename matching are treated as removed sections.
         const sectionsToDelete = unmatchedSections.slice(renameCount);
 
-        // Delete existing sections that were removed.
+        // Delete existing sections that were removed from the submitted form.
         for (const section of sectionsToDelete) {
             const success = await removeSection(section.id, { notify: false });
 
+            // Record failed deletions instead of silently ignoring them.
             if (!success) {
                 failedSectionNames.push(section.name);
             }
         }
 
-        // Refresh shared project and section data once after all changes.
+        // Refresh shared project and section data after all requested changes have been processed.
+        // Refreshing once here avoids repeatedly reloading the same data after every operation.
         await refreshData();
 
         if (failedSectionNames.length === 0) {
+            // Close the form and clear the selected project when all operations succeed.
             setShowForm(false);
             setEditingProject(null);
+
+            // Store the success message so it can be displayed after the form closes.
             setPendingToast(
                 isCreatingProject
                     ? `Project "${savedProject.name}" created successfully.`
                     : `Project "${savedProject.name}" updated successfully.`,
             );
         } else {
+            // Inform the user that the project was saved but some section operations failed.
             showToast(
                 `Project "${savedProject.name}" saved, but some section changes failed. Please review the form.`,
                 'warning',
             );
         }
 
+        // Return the failed section names so the form can identify which operations need attention.
         return failedSectionNames;
     }
 
-    // Open the form for creating a project.
+    // Open the form for creating a new project.
     function handleCreate() {
         setEditingProject(null);
         setShowForm(true);
     }
 
-    // Open the form with existing project information.
+    // Open the form with the selected project's existing information.
     function handleEdit(project: Project) {
         setEditingProject(project);
         setShowForm(true);
     }
 
-    // Confirm before archiving a project.
+    // Archive the selected project.
+    // The project hook handles the actual archive operation.
     async function handleArchive(project: Project) {
         await removeProject(project.id, { refresh: false });
     }
 
-    // Confirm before restoring an archived project.
+    // Restore the selected project from the archived list.
     async function handleRestore(project: Project) {
         await restoreExistingProject(project.id, { refresh: false });
     }
 
-    // Close the project form
+    // Close the project form and clear the selected project.
     function handleCancel() {
         setShowForm(false);
         setEditingProject(null);
     }
 
-    // Keep the page and its open dialog mounted while save operations refresh shared data
+    // Keep the page and its open dialog mounted while save operations refresh shared data.
+    // This prevents the loading state from replacing the form during an update.
     if (isLoading && !showForm) {
         return <p>Loading projects...</p>;
     }
 
+    // Display an error message and allow the user to retry loading the application data.
     if (error) {
         return (
             <div>
@@ -262,14 +318,16 @@ export default function ProjectPage() {
                     </button>
                 </div>
             </div>
+
             {/* Display tag management on the Projects page.
                 Keeping it here allows users to manage tags without navigating to a separate page. */}
             <TagManager />
+
             {showForm && (
                 <ProjectForm
                     project={editingProject}
                     // When creating a project, the form receives an empty sections array.
-                    // When editing a project, the form receives only that project's existing sections.
+                    // When editing a project, it receives only sections belonging to that project.
                     sections={
                         editingProject
                             ? sections.filter((section) => section.project_id === editingProject.id)
@@ -282,6 +340,7 @@ export default function ProjectPage() {
             )}
 
             {displayedProjects.length === 0 ? (
+                // Show a different empty-state message depending on the selected project view.
                 <p className="project-empty-state">
                     {showArchived
                         ? 'No archived projects found.'
@@ -290,12 +349,12 @@ export default function ProjectPage() {
             ) : (
                 <div className="project-list">
                     {displayedProjects.map((project) => {
-                        // Only display sections belonging to this project
+                        // Only display sections belonging to the current project.
                         const projectSections = sections.filter(
                             (section) => section.project_id === project.id,
                         );
 
-                        // Calculate the completion progress for this project.
+                        // Calculate the task completion progress for this project.
                         const projectProgress = getProjectProgress(tasks, project.id);
 
                         return (
@@ -319,6 +378,7 @@ export default function ProjectPage() {
                                         {project.description ?? 'No description provided.'}
                                     </p>
                                     <p className="project-dates">
+                                        {/* Format project dates consistently for display. */}
                                         <time>
                                             {formatDateOnly(project.start_date)} to{' '}
                                             {formatDateOnly(project.end_date)}
@@ -345,6 +405,7 @@ export default function ProjectPage() {
                                             </div>
                                         )}
                                     </dl>
+
                                     {/* Display the project's task completion progress. */}
                                     <div className="project-progress">
                                         <div className="project-progress-label">
@@ -355,8 +416,8 @@ export default function ProjectPage() {
                                             <span>{projectProgress.percentage}%</span>
                                         </div>
 
-                                        {/* The progress element visually represents the completion 
-                                            percentage. */}
+                                        {/* The progress element visually represents the completion
+                                            percentage, with the project's colour used as its accent. */}
                                         <progress
                                             className="project-progress-bar"
                                             value={projectProgress.percentage}
@@ -367,7 +428,8 @@ export default function ProjectPage() {
                                     </div>
                                 </div>
 
-                                {/* Display sections belonging to this project */}
+                                {/* Display sections belonging to this project.
+                                    Each section uses its unique ID as the React key. */}
                                 <div className="project-sections">
                                     <h3>Sections</h3>
                                     {projectSections.length === 0 ? (
@@ -380,13 +442,17 @@ export default function ProjectPage() {
                                         </ul>
                                     )}
                                 </div>
+
                                 <div className="project-card-actions">
                                     {showArchived ? (
+                                        // Archived projects provide a restore action instead of normal project actions.
                                         <button onClick={() => handleRestore(project)}>
                                             Restore
                                         </button>
                                     ) : (
                                         <div>
+                                            {/* Navigate to the task list with this project's ID in the URL.
+                                                The task page can use this parameter to filter its tasks. */}
                                             <button
                                                 onClick={() =>
                                                     navigate(`/tasks?projectId=${project.id}`)

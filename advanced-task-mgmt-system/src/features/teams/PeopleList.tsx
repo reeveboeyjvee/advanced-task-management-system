@@ -27,7 +27,9 @@ export default function PeopleList({ users, tasks }: PeopleListProps) {
     const navigate = useNavigate();
     const { avatarColors, avatarUrls } = usePeopleState();
 
-    // Get the current time to identify overdue tasks.
+    // Capture the current time for overdue-task comparisons.
+    // Both values are Unix timestamps, so the comparison works independently of local timezone.
+    // Due-date timestamps already represent the end of the day in Malaysia time.
     // eslint-disable-next-line react-hooks/purity
     const currentTime = Date.now();
 
@@ -39,24 +41,25 @@ export default function PeopleList({ users, tasks }: PeopleListProps) {
             ) : (
                 <div className="people-list">
                     {users.map((user) => {
-                        // Get active tasks assigned to this user.
+                        // Exclude archived tasks when calculating the user's workload.
                         const userTasks = tasks.filter(
                             (task) => task.assignee_id === user.id && task.archived_at === null,
                         );
 
-                        // Open tasks are tasks that are not completed.
+                        // Open tasks are tasks that have not been completed.
                         const openTasks = userTasks.filter((task) => task.status !== 'Done');
 
-                        // Count open tasks whose due dates have passed.
+                        // Count open tasks whose Malaysia-time due deadlines have passed.
                         const overdueTasks = openTasks.filter(
                             (task) =>
                                 task.due_date !== null &&
                                 new Date(task.due_date).getTime() < currentTime,
                         );
 
-                        // Calculate the user's task completion percentage.
+                        // Calculate completed tasks by subtracting open tasks from all assigned tasks.
                         const completedTasks = userTasks.length - openTasks.length;
 
+                        // Avoid division by zero when the user has no assigned tasks.
                         const completionPercentage =
                             userTasks.length > 0
                                 ? Math.round((completedTasks / userTasks.length) * 100)
@@ -69,6 +72,7 @@ export default function PeopleList({ users, tasks }: PeopleListProps) {
                                     <div
                                         className="people-card-avatar"
                                         style={{
+                                            // Use a transparent background when a profile picture is available.
                                             backgroundColor: avatarUrls[user.id]
                                                 ? 'transparent'
                                                 : (avatarColors[user.id] ?? '#808080'),
@@ -83,6 +87,7 @@ export default function PeopleList({ users, tasks }: PeopleListProps) {
                                                 alt={`${user.name}'s profile`}
                                             />
                                         ) : (
+                                            // Generate initials from the first two words of the user's name.
                                             user.name
                                                 .split(' ')
                                                 .filter(Boolean)
@@ -97,7 +102,7 @@ export default function PeopleList({ users, tasks }: PeopleListProps) {
                                     </div>
                                 </div>
 
-                                {/* Summarise the user's task workload. */}
+                                {/* Summarise the user's task workload and completion rate. */}
                                 <div className="people-card-workload">
                                     <span>{openTasks.length} open tasks</span>
                                     {overdueTasks.length > 0 && (
@@ -108,7 +113,7 @@ export default function PeopleList({ users, tasks }: PeopleListProps) {
                                     <strong>{completionPercentage}%</strong>
                                 </div>
 
-                                {/* Display the user's task completion progress. */}
+                                {/* Represent the completion percentage visually. */}
                                 <div className="people-progress-track">
                                     <div
                                         className="people-progress-fill"
@@ -117,8 +122,10 @@ export default function PeopleList({ users, tasks }: PeopleListProps) {
                                         }}
                                     />
                                 </div>
+
                                 <button
                                     type="button"
+                                    // Open the task list filtered to the selected user's assignments.
                                     onClick={() =>
                                         navigate(`/tasks?assigneeId=${encodeURIComponent(user.id)}`)
                                     }

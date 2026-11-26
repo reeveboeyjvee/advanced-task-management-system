@@ -20,15 +20,19 @@ export default function TeamForm({
     onCancel,
 }: TeamFormProps) {
     const { users } = usePeopleState();
+
+    // Only the team creator can edit team details and manage its membership.
+    // A null team indicates that the user is creating a new team.
     const isCreator = team === null || (currentUserId !== '' && team.created_by === currentUserId);
 
+    // Keep form values locally until the parent handles the submission.
     const [name, setName] = useState<string>('');
     const [description, setDescription] = useState<string>('');
     const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([]);
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
     // Fill in the existing team details when editing.
-    // Preselect members who already belong to this team.
+    // Preselect members who already belong to this team, excluding the current user.
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setName(team?.name ?? '');
@@ -38,7 +42,7 @@ export default function TeamForm({
         );
     }, [team, teamMembers, currentUserId]);
 
-    // Add or remove a user ID from the selected members.
+    // Toggle a member's selection without changing the other selected members.
     function handleMemberChange(userId: string) {
         setSelectedMemberIds((currentIds) =>
             currentIds.includes(userId)
@@ -47,15 +51,17 @@ export default function TeamForm({
         );
     }
 
-    // Send the team details and selected members to the parent component.
+    // Validate and submit the team details and selected member IDs.
     async function handleSubmit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
 
+        // Prevent submission when the team name contains only whitespace.
         if (!name.trim()) return;
 
         setIsSubmitting(true);
 
         try {
+            // Trim unnecessary whitespace and store an empty description as null.
             await onSubmit(
                 {
                     name: name.trim(),
@@ -64,6 +70,7 @@ export default function TeamForm({
                 selectedMemberIds,
             );
         } finally {
+            // Re-enable submission controls even if the request fails.
             setIsSubmitting(false);
         }
     }
@@ -99,13 +106,14 @@ export default function TeamForm({
                 />
             </div>
 
-            {/* Allow users to select multiple registered members. */}
+            {/* Only the creator can change the team's membership. */}
             {isCreator && (
                 <div className="form-group">
                     <label>Members (select one or more people)</label>
 
                     <div className="team-member-options">
                         {users
+                            // Exclude the current user because they are already the team creator.
                             .filter((user) => user.id !== currentUserId)
                             .map((user) => (
                                 <label key={user.id} className="team-member-option">

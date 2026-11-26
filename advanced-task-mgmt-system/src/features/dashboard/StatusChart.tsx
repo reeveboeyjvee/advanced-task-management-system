@@ -19,6 +19,7 @@ interface StatusChartProps {
     totalTasks: number;
 }
 
+// Defines the colour used to represent each task status in both chart types.
 const STATUS_COLORS: Record<TaskStatus, string> = {
     Backlog: '#9CA3AF',
     'To Do': '#3B82F6',
@@ -27,7 +28,7 @@ const STATUS_COLORS: Record<TaskStatus, string> = {
     Done: '#22C55E',
 };
 
-// Properties Recharts passes to a custom axis tick.
+// Properties Recharts provides when rendering a custom X-axis tick.
 interface StatusAxisTickProps {
     x?: number;
     y?: number;
@@ -36,18 +37,20 @@ interface StatusAxisTickProps {
     payload?: { value: string | number };
 }
 
-// Roughly how wide one character is, compared with the font size.
+// Estimates the width of a character relative to the selected font size.
 const CHARACTER_WIDTH_RATIO = 0.56;
 
-// X-axis label that fits its own slot. Each label gets an equal share of the
-// axis width. When the share is small (phones in portrait) the font gets
-// smaller, and a label with several words, such as "In Progress", is split
-// onto one line per word instead of overlapping its neighbour.
+// Adjusts status labels to fit their available space on smaller screens.
 function StatusAxisTick({ x = 0, y = 0, width, visibleTicksCount, payload }: StatusAxisTickProps) {
     const label = String(payload?.value ?? '');
+
+    // Divide the available axis width into slots for the visible labels.
     const slotWidth = width && visibleTicksCount ? width / visibleTicksCount : 80;
 
+    // Reduce the font size when each label has less horizontal space.
     const fontSize = slotWidth < 50 ? 10 : slotWidth < 64 ? 11 : slotWidth < 84 ? 12 : 14;
+
+    // Estimate whether the label needs to be split across multiple lines.
     const labelWidth = label.length * fontSize * CHARACTER_WIDTH_RATIO;
     const lines = labelWidth > slotWidth - 2 ? label.split(' ') : [label];
 
@@ -63,11 +66,13 @@ function StatusAxisTick({ x = 0, y = 0, width, visibleTicksCount, payload }: Sta
 }
 
 function StatusChart({ statusCounts, totalTasks }: StatusChartProps) {
+    // Allows the user to switch between the bar and donut visualisations.
     const [statusChartType, setStatusChartType] = useState<'bar' | 'donut'>('bar');
 
     const hasTasks = totalTasks > 0;
 
-    // Recreate chart data only when the status counts change.
+    // Converts the status counts into the data structure expected by Recharts.
+    // Memoization avoids rebuilding the chart data when the counts are unchanged.
     const chartData = useMemo(
         () =>
             (Object.entries(statusCounts) as [TaskStatus, number][]).map(([status, count]) => ({
@@ -98,6 +103,7 @@ function StatusChart({ statusCounts, totalTasks }: StatusChartProps) {
                 </button>
             </div>
 
+            {/* Show an empty state instead of rendering a chart with no task data. */}
             {!hasTasks ? (
                 <p className="dashboard-card-empty">No task data available.</p>
             ) : statusChartType === 'bar' ? (
@@ -118,7 +124,7 @@ function StatusChart({ statusCounts, totalTasks }: StatusChartProps) {
                             tickMargin={4}
                             tick={(props) => <StatusAxisTick {...(props as StatusAxisTickProps)} />}
                         />
-                        {/* A fixed, narrow width gives the bars more room on phones. */}
+                        {/* Keeps the value axis compact so the chart has more room on phones. */}
                         <YAxis
                             allowDecimals={false}
                             width={32}
@@ -130,6 +136,7 @@ function StatusChart({ statusCounts, totalTasks }: StatusChartProps) {
                             shape={(props) => {
                                 const status = String(props.payload.status);
 
+                                // Apply the matching status colour to each individual bar.
                                 return (
                                     <rect
                                         x={props.x}
@@ -142,6 +149,7 @@ function StatusChart({ statusCounts, totalTasks }: StatusChartProps) {
                                 );
                             }}
                         >
+                            {/* Displays each count above its corresponding bar. */}
                             <LabelList
                                 dataKey="count"
                                 position="top"
@@ -165,6 +173,7 @@ function StatusChart({ statusCounts, totalTasks }: StatusChartProps) {
                                     outerRadius="67%"
                                     stroke="none"
                                     paddingAngle={2}
+                                    // Colours each donut segment according to its task status.
                                     shape={(props: PieSectorShapeProps) => (
                                         <Sector
                                             {...props}
@@ -176,6 +185,7 @@ function StatusChart({ statusCounts, totalTasks }: StatusChartProps) {
                                         />
                                     )}
                                 />
+                                {/* Shows the total task count in the centre of the donut. */}
                                 <text
                                     x="50%"
                                     y="50%"
@@ -190,6 +200,7 @@ function StatusChart({ statusCounts, totalTasks }: StatusChartProps) {
                         </ResponsiveContainer>
                     </div>
 
+                    {/* Provides readable status names and counts alongside the donut chart. */}
                     <div className="dashboard-donut-legend">
                         {chartData.map(({ status, count }) => (
                             <div className="dashboard-donut-legend-item" key={status}>
@@ -209,4 +220,5 @@ function StatusChart({ statusCounts, totalTasks }: StatusChartProps) {
     );
 }
 
+// Skips re-rendering when the component's props remain shallowly unchanged.
 export default memo(StatusChart);

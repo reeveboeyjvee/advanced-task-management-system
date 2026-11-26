@@ -1,6 +1,8 @@
 /* Import the Figtree font for consistent typography throughout the app */
 @import url('https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..900;1,300..900&display=swap');
 
+/* THIS CSS IS FOR TASKS AND PROJECTS */
+
 /* Apply consistent box sizing and remove default browser spacing */
 * {
     box-sizing: border-box;
@@ -3288,5 +3290,307 @@ main,
         overflow-wrap: break-word;
         word-break: small;
         hyphens: none;
+    }
+}
+
+/* ==============================================================
+   RESPONSIVE + ACCESSIBILITY REFINEMENTS
+   Added on top of the existing design. Nothing above this line was
+   changed, so colours, spacing, radius and layout structure stay as
+   designed. Every rule here sits at the END of the file on purpose
+   (same specificity as the rule it adjusts, so it wins by order).
+   To undo any one fix, delete just that block.
+
+   Screen sizes used (same as the rest of this file):
+     Phone   : up to 640px      (portrait, and landscape on small phones)
+     Tablet  : 641px - 1024px   (portrait and landscape)
+     Desktop : 1025px and up
+     Landscape phones/tablets are also caught by (max-height: 520px)
+================================================================ */
+
+/* ---------- 1. Very small screens (foldable cover screens ~280px) ----------
+   The page used to be forced to at least 320px wide, which would cut off
+   content on a 280px screen. */
+@media (max-width: 319px) {
+    html,
+    body,
+    #root {
+        min-width: 0;
+    }
+}
+
+/* ---------- 2. Text fields never trigger the iPhone / iPad auto-zoom ----------
+   Browsers on touch devices zoom into any field with text smaller than 16px.
+   The base rule at the top only reached plain inputs, but the form fields below
+   have their own (14px) size, so they zoomed. On touch devices and on phones,
+   they now use 16px. Desktop mouse users keep the original 14-15px. */
+@media (pointer: coarse), (max-width: 640px) {
+    .project-form-group input:not([type='color']),
+    .project-form-group textarea,
+    .task-form-group input:not([type='checkbox']):not([type='radio']),
+    .task-form-group textarea,
+    .save-view-form-group input,
+    .subtask-input-group input,
+    .checklist-item input[type='text'],
+    .comment-form textarea,
+    .comment-edit-form textarea,
+    .tag-select-controls input,
+    .task-pagination-info input,
+    .filter-date-input {
+        font-size: 16px;
+    }
+}
+
+/* Dropdowns: 16px on touch devices. Phones were already covered; this adds
+   tablets and landscape phones (which are wider than 640px). The compact task
+   table dropdowns only grow on screens up to 1024px, where the table is a
+   card layout and has the room. */
+@media (pointer: coarse) and (max-width: 1024px) {
+    .app-layout,
+    .task-list-table,
+    .bulk-action-toolbar,
+    .task-pagination-size {
+        --select-fs: 16px;
+    }
+}
+
+@media (pointer: coarse) {
+    .task-dialog,
+    .project-form-dialog,
+    .save-view-dialog {
+        --select-fs: 16px;
+    }
+}
+
+/* Date fields on iPhone / iPad have a built-in minimum width that can push a
+   form wider than the screen. This lets them shrink to fit their box. */
+input[type='date'],
+input[type='datetime-local'],
+input[type='time'],
+input[type='month'],
+input[type='week'] {
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* ---------- 3. Visible keyboard focus where it was missing ----------
+   The Create/Edit Project form text area had "outline: none" and no focus
+   style of its own, so keyboard users could not see where they were. */
+.project-form-group :is(input, textarea):focus-visible {
+    border-color: var(--accent);
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+}
+
+/* Windows High Contrast: the focus ring uses the system highlight colour */
+@media (forced-colors: active) {
+    :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+    .project-form-group :is(input, textarea):focus-visible {
+        outline: 2px solid Highlight;
+    }
+}
+
+/* Small text that was 11px is now 12px (still the same look, easier to read) */
+.saved-views-toolbar .saved-views-toggle span {
+    font-size: 12px;
+}
+
+/* Long words (names, links) wrap inside their box instead of pushing it wider */
+.project-form,
+.task-form,
+.save-view-dialog,
+.tag-manager,
+.project-card,
+.task-schedule-warning {
+    overflow-wrap: break-word;
+}
+
+/* ---------- 4. Touch targets (phones and tablets, any orientation) ----------
+   Small buttons grow to a comfortable 44px tap height on touch screens only.
+   Mouse users keep the original compact sizes. */
+@media (pointer: coarse) {
+    input[type='checkbox'],
+    input[type='radio'] {
+        width: 22px;
+        height: 22px;
+    }
+
+    .checklist-action-button,
+    .comment-actions button,
+    .comment-edit-form button,
+    .dependency-list li button,
+    .saved-view-actions button,
+    .task-schedule-warning button,
+    .tag-manager button,
+    .tag-manager-item-actions button {
+        min-height: 44px;
+    }
+
+    .tag-select-chip button {
+        min-width: 32px;
+        min-height: 32px;
+    }
+
+    .task-search-clear {
+        flex-basis: 36px;
+        width: 36px;
+        height: 36px;
+    }
+}
+
+/* ---------- 5. Forms that fit small screens ---------- */
+
+/* Small phones (360px and below, portrait) */
+@media (max-width: 380px) {
+    :root {
+        --dialog-width: calc(100% - 8px);
+    }
+
+    .project-form-dialog .project-form,
+    .task-dialog .task-form,
+    .save-view-dialog {
+        padding: 14px;
+    }
+
+    .project-form-title,
+    .task-form-title,
+    .saved-view-dialog-header {
+        margin-bottom: 16px;
+    }
+
+    .project-form-group,
+    .task-form-group,
+    .save-view-form-group {
+        margin-bottom: 14px;
+    }
+
+    /* Subtask input on top, "Add" button under it */
+    .subtask-input-group {
+        flex-direction: column;
+    }
+
+    .subtask-input-group input {
+        flex: none;
+        width: 100%;
+    }
+
+    .subtask-input-group button {
+        align-self: flex-end;
+    }
+}
+
+/* Phones (480px and below): rows that are too tight now wrap instead of
+   squeezing the text to nothing. */
+@media (max-width: 480px) {
+    .checklist-item {
+        flex-wrap: wrap;
+    }
+
+    .checklist-item > div {
+        flex: 1 1 160px;
+    }
+
+    .checklist-item input[type='text'] {
+        flex: 1 1 140px;
+    }
+
+    /* Less indent for nested items so they keep their width */
+    .nested-checklist-list {
+        margin-left: 12px;
+        padding-left: 10px;
+    }
+
+    .nested-input-group,
+    .nested-progress {
+        margin-left: 12px;
+    }
+
+    .comment-item-header {
+        flex-wrap: wrap;
+    }
+
+    .dependency-list li {
+        flex-wrap: wrap;
+    }
+
+    .dependency-list li > div {
+        flex: 1 1 160px;
+    }
+
+    .dependency-list li button {
+        margin-left: auto;
+    }
+}
+
+/* ---------- 6. Task table / task list ---------- */
+
+/* Card layout (the "narrow" layout, used on phones and tablets, and on a
+   desktop whenever the table box is under 1140px wide) */
+@container task-group (max-width: 1139px) {
+    /* Never squeeze a card column below the card itself on tiny screens */
+    .task-list-table tbody tr {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+    }
+
+    .task-list-table .task-actions-cell > div {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 88px), 1fr));
+    }
+
+    /* In the wide table, long names are cut with "…". In a card there is room,
+       so the full name and dates are shown (wrapping to a second line). */
+    .task-list-table td[data-label='Assignee'],
+    .task-list-table td[data-label='Start Date'],
+    .task-list-table td[data-label='Due Date'] {
+        overflow: visible;
+        text-overflow: clip;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .task-list-table .task-overdue-indicator,
+    .task-list-table .task-due-soon-indicator {
+        flex-wrap: wrap;
+    }
+}
+
+/* Very wide table box (large desktop monitors): slightly larger text so it
+   does not look small. The column percentages stay exactly the same. */
+@container task-group (min-width: 1500px) {
+    .task-list-table th,
+    .task-list-table td,
+    .task-list-table td p,
+    .task-list-table td button {
+        font-size: 13px;
+    }
+}
+
+/* ---------- 7. Landscape phones and small tablets (short screens) ---------- */
+@media (orientation: landscape) and (max-height: 520px) {
+    /* Dialogs stay clear of the notch and the home bar */
+    :root {
+        --dialog-width: min(
+            600px,
+            calc(100% - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))
+        );
+    }
+
+    .project-form-dialog,
+    .task-dialog,
+    .save-view-dialog,
+    .project-form-dialog .project-form,
+    .task-dialog .task-form {
+        max-height: calc(
+            100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
+        );
+    }
+
+    /* The extra width is used for more filters per row, so the filter bar
+       takes less of the short screen */
+    .filter-bar {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+    }
+
+    .filter-bar .filter-clear-button {
+        grid-column: auto;
     }
 }

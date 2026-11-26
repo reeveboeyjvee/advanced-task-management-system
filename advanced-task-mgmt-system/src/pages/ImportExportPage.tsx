@@ -8,25 +8,29 @@ import {
 import '../styles/ImportExportPage.css';
 import { useAppStatus } from '../state/StateContext';
 import { addAuditLog } from '../api/auditApi';
+import { format } from 'date-fns';
+import { getMalaysiaToday } from '../logic/taskFilters';
 
+// Restrict feedback messages to the two states used by this page.
 type FeedbackType = 'success' | 'error';
 
 export default function ImportExportPage() {
+    // Access the shared refresh function to reload application data after importing.
     const { refreshData } = useAppStatus();
 
-    // Store the loading states for each export operation.
+    // Track the loading states for each export operation.
     const [isExportingJson, setIsExportingJson] = useState(false);
     const [isExportingCsv, setIsExportingCsv] = useState(false);
     const [exportMessage, setExportMessage] = useState('');
     const [exportMessageType, setExportMessageType] = useState<FeedbackType>('success');
 
-    // Store the selected JSON file and its validation state.
+    // Store the selected JSON file and track its validation and import state.
     const [selectedJsonFile, setSelectedJsonFile] = useState<File | null>(null);
     const [isValidatingJson, setIsValidatingJson] = useState(false);
     const [importMessage, setImportMessage] = useState('');
     const [importMessageType, setImportMessageType] = useState<FeedbackType>('success');
 
-    // Store the selected CSV file and its validation state.
+    // Store the selected CSV file and track its validation and import state.
     const [selectedCsvFile, setSelectedCsvFile] = useState<File | null>(null);
     const [isValidatingCsv, setIsValidatingCsv] = useState(false);
     const [csvImportMessage, setCsvImportMessage] = useState('');
@@ -43,27 +47,29 @@ export default function ImportExportPage() {
             const exportData = await getProjectDataExport();
 
             // Convert the JavaScript object into formatted JSON text.
+            // The indentation makes the exported file easier to read.
             const jsonContent = JSON.stringify(exportData, null, 2);
 
-            // Prepare the JSON content as a downloadable file.
+            // Create a Blob to hold the JSON content as a downloadable file.
             const blob = new Blob([jsonContent], { type: 'application/json' });
             const downloadUrl = URL.createObjectURL(blob);
             const link = document.createElement('a');
 
             link.href = downloadUrl;
 
-            // Set the downloaded filename using the current date.
-            link.download = `task-management-export-${new Date().toISOString().slice(0, 10)}.json`;
+            // Generate the filename using the Malaysia calendar date.
+            // date-fns formats the Date returned by getMalaysiaToday() as YYYY-MM-DD.
+            link.download = `task-management-export-${format(getMalaysiaToday(), 'yyyy-MM-dd')}.json`;
 
-            // Trigger the browser download.
+            // Trigger the browser's download process using a temporary link.
             document.body.appendChild(link);
             link.click();
             link.remove();
 
-            // Release the temporary URL.
+            // Release the temporary URL to avoid keeping unnecessary browser resources.
             URL.revokeObjectURL(downloadUrl);
 
-            // Record the successful JSON export.
+            // Record the successful JSON export in the audit history.
             try {
                 await addAuditLog({
                     entity: 'export',
@@ -81,7 +87,8 @@ export default function ImportExportPage() {
                     },
                 });
             } catch (auditError) {
-                // Do not treat a successful download as a failed export.
+                // Keep audit logging errors separate from the file download result.
+                // A logging failure should not mark an already-triggered download as failed.
                 console.error('JSON export audit logging failed:', auditError);
             }
 
@@ -91,12 +98,14 @@ export default function ImportExportPage() {
 
             console.error('JSON export failed:', error);
 
+            // Display the actual error message when available.
             setExportMessage(
                 error instanceof Error
                     ? `JSON export failed: ${error.message}`
                     : 'Unable to export project data.',
             );
         } finally {
+            // Reset the loading state whether the export succeeds or fails.
             setIsExportingJson(false);
         }
     }
@@ -108,28 +117,30 @@ export default function ImportExportPage() {
         setExportMessageType('success');
 
         try {
-            // Retrieve the task data already converted into CSV format.
+            // Retrieve the project data already converted into CSV format.
             const csvContent = await getProjectDataCsv();
 
-            // The UTF-8 BOM helps spreadsheet applications recognise UTF-8 encoding.
+            // Add a UTF-8 BOM so spreadsheet applications can recognise the file's encoding.
             const blob = new Blob(['\uFEFF', csvContent], { type: 'text/csv;charset=utf-8;' });
 
-            // Generate a temporary download URL for the CSV file.
+            // Generate a temporary URL that allows the browser to download the CSV file.
             const downloadUrl = URL.createObjectURL(blob);
             const link = document.createElement('a');
 
             link.href = downloadUrl;
-            link.download = `task-management-export-${new Date().toISOString().slice(0, 10)}.csv`;
 
-            // Trigger the browser download.
+            // Generate the filename using the Malaysia calendar date.
+            link.download = `task-management-export-${format(getMalaysiaToday(), 'yyyy-MM-dd')}.csv`;
+
+            // Trigger the browser's download process using a temporary link.
             document.body.appendChild(link);
             link.click();
             link.remove();
 
-            // Release the temporary URL.
+            // Release the temporary URL after initiating the download.
             URL.revokeObjectURL(downloadUrl);
 
-            // Record the successful CSV export.
+            // Record the successful CSV export in the audit history.
             try {
                 await addAuditLog({
                     entity: 'export',
@@ -147,7 +158,7 @@ export default function ImportExportPage() {
                     },
                 });
             } catch (auditError) {
-                // Do not treat a successful download as a failed export.
+                // Do not treat a successful download as a failed export if audit logging fails.
                 console.error('CSV export audit logging failed:', auditError);
             }
 
@@ -157,40 +168,45 @@ export default function ImportExportPage() {
 
             console.error('CSV export failed:', error);
 
+            // Display the actual error message when available.
             setExportMessage(
                 error instanceof Error
                     ? `CSV export failed: ${error.message}`
                     : 'Unable to export project data.',
             );
         } finally {
+            // Reset the loading state after the export operation finishes.
             setIsExportingCsv(false);
         }
     }
 
     // Handle changes when the user selects a JSON file.
     function handleJsonFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+        // Read the first selected file, or use null if no file is selected.
         const file = event.target.files?.[0] ?? null;
 
         setSelectedJsonFile(file);
 
-        // Clear the previous validation message.
+        // Clear previous feedback when a new file is selected.
         setImportMessage('');
         setImportMessageType('success');
     }
 
     // Handle changes when the user selects a CSV file.
     function handleCsvFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+        // Read the first selected file, or use null if no file is selected.
         const file = event.target.files?.[0] ?? null;
 
         setSelectedCsvFile(file);
 
-        // Clear the previous validation message.
+        // Clear previous feedback when a different file is selected.
         setCsvImportMessage('');
         setCsvImportMessageType('success');
     }
 
     // Handle importing the selected JSON file into Supabase.
     async function handleImportJson() {
+        // Stop the operation if the user has not selected a file.
         if (!selectedJsonFile) return;
 
         setIsValidatingJson(true);
@@ -198,15 +214,16 @@ export default function ImportExportPage() {
         setImportMessageType('success');
 
         try {
-            // Read the selected JSON file as text.
+            // Read the selected JSON file's contents as text before processing it.
             const jsonContent = await selectedJsonFile.text();
 
-            // Validate the JSON data and import it through the database RPC.
+            // Validate the JSON data and import its records through the database RPC.
             const result = await importProjectData(jsonContent, selectedJsonFile.name);
 
-            // Refresh shared application data after a successful import.
+            // Refresh shared application data so the newly imported records appear in the interface.
             await refreshData();
 
+            // Display the number of records imported for each supported data type.
             setImportMessage(
                 `Import successful. Projects: ${result.projects}, sections: ${result.sections}, tags: ${result.tags}, tasks: ${result.tasks}, task-tag assignments: ${result.taskTags}, task dependencies: ${result.taskDependencies}.`,
             );
@@ -215,6 +232,7 @@ export default function ImportExportPage() {
 
             console.error('JSON import failed:', error);
 
+            // Extract a useful error message from the returned error object when possible.
             if (typeof error === 'object' && error !== null) {
                 const errorDetails = error as Record<string, unknown>;
 
@@ -226,15 +244,18 @@ export default function ImportExportPage() {
                     ),
                 );
             } else {
+                // Convert non-object errors into strings so they can be displayed to the user.
                 setImportMessage(String(error));
             }
         } finally {
+            // Reset the loading state regardless of whether the import succeeds or fails.
             setIsValidatingJson(false);
         }
     }
 
     // Handle importing the selected CSV file into Supabase.
     async function handleImportCsv() {
+        // Stop the operation if the user has not selected a file.
         if (!selectedCsvFile) return;
 
         setIsValidatingCsv(true);
@@ -242,15 +263,16 @@ export default function ImportExportPage() {
         setCsvImportMessageType('success');
 
         try {
-            // Read the selected CSV file as text.
+            // Read the selected CSV file's contents as text before processing it.
             const csvContent = await selectedCsvFile.text();
 
-            // Validate the CSV data and import it through the database RPC.
+            // Validate the CSV data and import its records through the database RPC.
             const result = await importProjectDataCsv(csvContent, selectedCsvFile.name);
 
-            // Refresh shared application data after a successful import.
+            // Refresh shared application data so the imported records appear in the interface.
             await refreshData();
 
+            // Display the number of imported tasks and their related records.
             setCsvImportMessage(
                 `CSV import successful. Tasks: ${result.tasks}, task-tag assignments: ${result.taskTags}, task dependencies: ${result.taskDependencies}.`,
             );
@@ -259,6 +281,7 @@ export default function ImportExportPage() {
 
             console.error('CSV import failed:', error);
 
+            // Extract a useful error message from the returned error object when possible.
             if (typeof error === 'object' && error !== null) {
                 const errorDetails = error as Record<string, unknown>;
 
@@ -270,9 +293,11 @@ export default function ImportExportPage() {
                     ),
                 );
             } else {
+                // Convert non-object errors into strings for display.
                 setCsvImportMessage(String(error));
             }
         } finally {
+            // Reset the loading state after the import operation finishes.
             setIsValidatingCsv(false);
         }
     }

@@ -22,14 +22,15 @@ import { orderTasksByDependencies } from '../logic/dependencyRules';
 import { useCallback } from 'react';
 
 export function useTasks() {
-    // Get the function used to reload shared task and project data after database changes
+    // Access the shared task state and dispatch function for updating task data.
     const { tasks, dispatch } = useTaskState();
     const { refreshData } = useAppStatus();
 
-    // Get the function used to display success and error messages to the user
+    // Display success and error notifications after task operations.
     const { showToast } = useToast();
 
-    // Get the correct label based on the task's hierarchy level.
+    // Determine the task's label from its position in the task hierarchy.
+    // useCallback keeps the same function reference between renders unless its dependencies change.
     const getTaskLabel = useCallback(
         (task: Task): string => {
             const depth = getTaskDepth(task, tasks);
@@ -42,7 +43,7 @@ export function useTasks() {
         [tasks],
     );
 
-    // Determine the label of a new task from its parent.
+    // Determine the label of a new task based on the depth of its parent.
     const getNewTaskLabel = useCallback(
         (parentTaskId?: string | null): string => {
             if (!parentTaskId) return 'Task';
@@ -58,7 +59,7 @@ export function useTasks() {
         [tasks],
     );
 
-    // Create a task and return its saved record for callers that need its generated ID.
+    // Create a task and return its saved record, including its generated database ID.
     const addTaskWithResult = useCallback(
         async (task: CreateTaskInput): Promise<Task | null> => {
             const taskLabel = getNewTaskLabel(task.parent_task_id);
@@ -67,7 +68,8 @@ export function useTasks() {
             if (task.parent_task_id) {
                 const parentTask = tasks.find((item) => item.id === task.parent_task_id);
 
-                // A checklist item must have an existing, active parent below the maximum depth.
+                // Ensure the parent exists and allows another level of nesting.
+                // This prevents checklist items from exceeding the supported hierarchy depth.
                 if (!parentTask || !canAddChecklistItem(parentTask, tasks)) {
                     showToast(
                         `Unable to add ${taskLabel.toLowerCase()}. Invalid parent task.`,
@@ -76,7 +78,7 @@ export function useTasks() {
                     return null;
                 }
 
-                // Prevent empty checklist item titles.
+                // Reject titles containing only whitespace so checklist items have meaningful names.
                 if (!validateChecklistTitle(task.title)) {
                     showToast(`${taskLabel} title cannot be empty.`, 'error');
                     return null;
@@ -84,24 +86,21 @@ export function useTasks() {
             }
 
             try {
-                // Send the new task details to Supabase through the API function
+                // Save the new task in Supabase through the API function.
                 const createdTask = await createTask(task);
 
-                // Append subtasks and nested checklist items; prepend normal tasks.
+                // Add nested tasks to the existing list, while placing normal tasks at the beginning.
                 if (createdTask.parent_task_id) {
                     dispatch({ type: 'ADD_TASK', payload: createdTask });
                 } else {
                     dispatch({ type: 'PREPEND_TASK', payload: createdTask });
                 }
 
-                // Show a success message and return true to indicate the operation worked
                 showToast(`${taskLabel} "${createdTask.title}" created successfully.`, 'success');
                 return createdTask;
             } catch (error) {
-                // Log the actual error in the browser console to help with debugging
+                // Log the original error for debugging while displaying a simpler message to the user.
                 console.error(`Unable to create task ${taskLabel.toLowerCase()}:`, error);
-
-                // Show an error message and return false if the operation fails
                 showToast(`Failed to create ${taskLabel.toLowerCase()} "${task.title}".`, 'error');
                 return null;
             }
@@ -109,7 +108,7 @@ export function useTasks() {
         [tasks, dispatch, showToast, getNewTaskLabel],
     );
 
-    // Preserve the boolean result used by checklist creation and other callers.
+    // Provide a boolean result for components that only need to know whether creation succeeded.
     const addTask = useCallback(
         async (task: CreateTaskInput): Promise<boolean> => {
             return (await addTaskWithResult(task)) !== null;
@@ -117,7 +116,7 @@ export function useTasks() {
         [addTaskWithResult],
     );
 
-    // Update an existing task by using its ID and the fields that need to change
+    // Update an existing task using its ID and the fields that need to change.
     const editTask = useCallback(
         async (
             taskId: string,
@@ -134,13 +133,17 @@ export function useTasks() {
             const taskLabel = currentTask ? getTaskLabel(currentTask) : 'Task';
 
             try {
-                // Check whether all required dependencies are completed first.
+                // Check task dependencies before allowing a task to be marked as Done.
                 if (updates.status === 'Done') {
                     const allDependencies = await getTaskDependencies();
                     const currentTasks = await getTasks();
 
+                    // Find required tasks that are still incomplete.
                     const unresolvedDependencies = allDependencies.filter((dependency) => {
                         if (dependency.task_id !== taskId) return false;
+
+                        // During bulk updates, treat dependencies completed earlier in the same
+                        // operation as completed even if the original task data is not refreshed.
                         if (
                             options.completedDependencyTaskIds?.has(dependency.depends_on_task_id)
                         ) {
@@ -154,6 +157,7 @@ export function useTasks() {
                         return !requiredTask || requiredTask.status !== 'Done';
                     });
 
+                    // Prevent completion when at least one required task is unfinished.
                     if (unresolvedDependencies.length > 0) {
                         const requiredTaskTitle =
                             currentTasks.find((task) =>
@@ -173,25 +177,29 @@ export function useTasks() {
                     }
                 }
 
-                // Save the task changes.
+                // Save the task changes and include any additional audit information.
                 const updatedTask = await updateTask(
                     taskId,
                     updates,
                     options.additionalAuditChanges,
                 );
+
+                // Update the shared task state with the saved database record.
                 dispatch({ type: 'UPDATE_TASK', payload: updatedTask });
 
-                // Generate the next occurrence only when the task first becomes Done.
+                // Generate the next recurring occurrence only when the task changes
+                // from an unfinished status to Done, not on every subsequent edit.
                 const newlyCompleted =
                     currentTask?.status !== 'Done' && updatedTask.status === 'Done';
 
                 if (newlyCompleted && updatedTask.recurrence) {
                     try {
-                        // Prevent generating the same occurrence more than once.
+                        // Check whether the next occurrence already exists to avoid duplicates.
                         const existingOccurrence = await getRecurringOccurrence(updatedTask.id);
 
                         if (!existingOccurrence) {
-                            // Retrieve the latest task records to find the original recurrence.
+                            // Retrieve the latest tasks and follow the recurrence source links
+                            // to find the original task in the recurrence series.
                             const allTasks = await getTasks();
                             let originalTask = updatedTask;
 
@@ -203,7 +211,8 @@ export function useTasks() {
                                 originalTask = parentTask;
                             }
 
-                            // Calculate exactly one scheduled recurrence interval ahead.
+                            // Calculate the next start and due dates using the recurrence rules.
+                            // The original day of the month is supplied to preserve the intended schedule.
                             const nextStartDate = updatedTask.start_date
                                 ? getNextRecurrenceDate(
                                       updatedTask.start_date,
@@ -224,6 +233,8 @@ export function useTasks() {
                                   )
                                 : null;
 
+                            // Prepare the next task with the same main details but a fresh
+                            // status and a link to the task that generated this occurrence.
                             const nextOccurrence: CreateTaskInput = {
                                 title: updatedTask.title,
                                 description: updatedTask.description,
@@ -238,6 +249,7 @@ export function useTasks() {
                                 recurrence_source_id: updatedTask.id,
                             };
 
+                            // Create the next occurrence in Supabase and add it to shared state.
                             const createdOccurrence = await createRecurringOccurrence(
                                 updatedTask,
                                 nextOccurrence,
@@ -249,6 +261,7 @@ export function useTasks() {
                             });
                         }
                     } catch (recurrenceError) {
+                        // Keep the completed task saved even if creating its next occurrence fails.
                         console.error('Unable to create the next recurring task:', recurrenceError);
 
                         if (options.showToast !== false) {
@@ -260,12 +273,15 @@ export function useTasks() {
                     }
                 }
 
+                // Refresh shared application data unless the caller is managing updates itself.
                 if (options.refresh !== false) {
                     await refreshData();
                 }
 
                 if (options.showToast !== false) {
                     const updatedTaskLabel = getTaskLabel(updatedTask);
+
+                    // Use a different message when the task title has also changed.
                     if (updates.title !== undefined && currentTask?.title !== updatedTask.title) {
                         showToast(
                             `${updatedTaskLabel} "${currentTask?.title}" updated to "${updatedTask.title}" successfully.`,
@@ -300,17 +316,17 @@ export function useTasks() {
     const undoDeleteTask = useCallback(
         async (taskId: string): Promise<void> => {
             try {
-                // Restore the task and all its descendants in Supabase.
+                // Restore the task and its descendants in Supabase.
                 const restoredTasks = await restoreTask(taskId);
 
-                // Find the original task for the success notification.
+                // Find the restored parent task for the success notification.
                 const restoredTask = restoredTasks.find((task) => task.id === taskId);
 
                 if (!restoredTask) {
                     throw new Error('Unable to find the restored task.');
                 }
 
-                // Update all restored tasks directly in shared state.
+                // Update all restored records in shared state so the task hierarchy is displayed again.
                 dispatch({ type: 'RESTORE_TASKS', payload: restoredTasks });
 
                 showToast(`Task "${restoredTask.title}" restored successfully.`, 'success');
@@ -325,11 +341,11 @@ export function useTasks() {
         [tasks, dispatch, showToast],
     );
 
-    // Duplicate an existing task with a new database record.
+    // Duplicate an existing task as a separate database record.
     const duplicateTask = useCallback(
         async (task: Task): Promise<boolean> => {
             try {
-                // Create a separate task using the original task's details.
+                // Create the duplicate through the API and add it to the beginning of the task list.
                 const duplicatedTask = await duplicateTaskApi(task);
                 dispatch({ type: 'PREPEND_TASK', payload: duplicatedTask });
 
@@ -344,11 +360,11 @@ export function useTasks() {
         [dispatch, showToast],
     );
 
-    // Restore a previously archived task.
+    // Restore a previously archived task without permanently deleting its record.
     const restoreArchivedTask = useCallback(
         async (taskId: string): Promise<boolean> => {
             try {
-                // Reset archived_at in Supabase.
+                // Restore the archived task through the API and update shared state.
                 const restoredTask = await restoreArchivedTaskApi(taskId);
                 dispatch({ type: 'UPDATE_TASK', payload: restoredTask });
 
@@ -366,12 +382,15 @@ export function useTasks() {
         [tasks, dispatch, showToast],
     );
 
+    // Archive a task so it is removed from the active task view but can still be restored.
     const archiveTask = useCallback(
         async (taskId: string): Promise<boolean> => {
             try {
+                // Update the task's archive state in Supabase and synchronize shared state.
                 const archivedTask = await archiveTaskApi(taskId);
                 dispatch({ type: 'UPDATE_TASK', payload: archivedTask });
 
+                // Provide an Undo action that restores the archived task.
                 showToast(`Task "${archivedTask.title}" archived.`, 'success', {
                     label: 'Undo',
                     onClick: () => {
@@ -392,7 +411,7 @@ export function useTasks() {
         [tasks, dispatch, showToast, restoreArchivedTask],
     );
 
-    // Update multiple selected tasks using the existing editTask function.
+    // Update multiple selected tasks while reusing the validation and saving logic in editTask.
     const bulkEditTasks = useCallback(
         async (
             taskIds: string[],
@@ -402,6 +421,8 @@ export function useTasks() {
             let failedCount = 0;
             let taskIdsInDependencyOrder = taskIds;
 
+            // When completing multiple tasks, process them in dependency order so
+            // required tasks can be completed before the tasks that depend on them.
             if (updates.status === 'Done') {
                 let dependencies: TaskDependency[];
                 try {
@@ -418,6 +439,7 @@ export function useTasks() {
                 taskIdsInDependencyOrder = orderTasksByDependencies(taskIds, dependencies);
             }
 
+            // Track tasks successfully completed during this bulk operation.
             const completedTaskIds = new Set<string>();
 
             // Update tasks one by one so each task keeps its existing
@@ -439,7 +461,7 @@ export function useTasks() {
                 }
             }
 
-            // Show one summary notification instead of one per task.
+            // Display one summary notification after all selected tasks have been processed.
             if (failedCount === 0) {
                 showToast(`${updatedCount} tasks updated successfully.`, 'success');
             } else {
@@ -451,20 +473,20 @@ export function useTasks() {
         [editTask, showToast],
     );
 
-    // Soft-delete a task and provide an Undo option.
+    // Soft-delete a task so it can still be recovered instead of permanently removing its record.
     const removeTask = useCallback(
         async (taskId: string): Promise<boolean> => {
             const currentTask = tasks.find((task) => task.id === taskId);
             const taskLabel = currentTask ? getTaskLabel(currentTask) : 'Task';
 
             try {
-                // Record the deletion timestamp in Supabase.
+                // Record the deletion in Supabase.
                 const deletedTask = await deleteTask(taskId);
 
-                // Remove the deleted task from the current shared state.
+                // Remove the task from the current active shared state.
                 dispatch({ type: 'DELETE_TASK', payload: taskId });
 
-                // Allow the user to restore the task from the notification.
+                // Allow the user to undo the deletion through the success notification.
                 showToast(
                     `${getTaskLabel(deletedTask)} "${deletedTask.title}" deleted.`,
                     'success',
@@ -489,7 +511,8 @@ export function useTasks() {
         [tasks, dispatch, showToast, undoDeleteTask, getTaskLabel],
     );
 
-    // Make these task operations available to components that use this custom hook
+    // Expose task operations so components can use the required functionality
+    // without directly handling API requests or shared-state updates.
     return {
         addTask,
         addTaskWithResult,

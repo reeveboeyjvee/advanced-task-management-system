@@ -11,7 +11,11 @@ import { useProjectState, useAppStatus } from '../state/StateContext';
 import { useToast } from '../state/ToastContext';
 
 interface ProjectActionOptions {
+    // Allow callers to control whether an operation displays a toast message.
     notify?: boolean;
+
+    // Allow callers to choose between refreshing all application data
+    // and updating the project archive state directly.
     refresh?: boolean;
 }
 
@@ -26,8 +30,12 @@ export function useProjects() {
         options: ProjectActionOptions = {},
     ): Promise<Project | null> {
         try {
+            // Save the new project through the project API.
             const createdProject = await createProject(project);
+
+            // Reload shared application data so the new project appears in the UI.
             await refreshData();
+
             if (options.notify !== false) {
                 showToast(`Project "${createdProject.name}" created successfully.`, 'success');
             }
@@ -48,8 +56,12 @@ export function useProjects() {
         options: ProjectActionOptions = {},
     ): Promise<Project | null> {
         try {
+            // Apply the supplied changes to the selected project.
             const updatedProject = await updateProject(projectId, updates);
+
+            // Refresh shared data to reflect the saved changes.
             await refreshData();
+
             if (options.notify !== false) {
                 showToast(`Project "${updatedProject.name}" updated successfully.`, 'success');
             }
@@ -57,6 +69,7 @@ export function useProjects() {
         } catch (error) {
             console.error('Unable to update project:', error);
             if (options.notify !== false) {
+                // Use the existing project name for the error message when available.
                 showToast(
                     `Failed to update project "${
                         projects.find((project) => project.id === projectId)?.name ?? 'project'
@@ -74,12 +87,16 @@ export function useProjects() {
         options: ProjectActionOptions = {},
     ): Promise<boolean> {
         try {
+            // Mark the project as archived in the database.
             const archivedProject = await archiveProject(projectId);
+
+            // Update only the archive state when a full data refresh is not required.
             if (options.refresh === false) {
                 updateProjectArchiveState(archivedProject);
             } else {
                 await refreshData();
             }
+
             if (options.notify !== false) {
                 // Let the user undo the archive operation.
                 showToast(`Project "${archivedProject.name}" archived successfully.`, 'success', {
@@ -110,15 +127,20 @@ export function useProjects() {
         projectId: string,
         options: ProjectActionOptions = {},
     ): Promise<boolean> {
+        // Get the project name before restoring it so it can be used in notifications.
         const projectName =
             archivedProjects.find((project) => project.id === projectId)?.name ?? 'project';
         try {
+            // Restore the project in the database.
             const restoredProject = await restoreProject(projectId);
+
+            // Update the archive state directly or reload all shared application data.
             if (options.refresh === false) {
                 updateProjectArchiveState(restoredProject);
             } else {
                 await refreshData();
             }
+
             if (options.notify !== false) {
                 showToast(`Project "${projectName}" restored successfully.`, 'success');
             }
