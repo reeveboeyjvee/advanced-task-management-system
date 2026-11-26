@@ -955,6 +955,7 @@ src/
 │   ├── taskApi.ts
 │   ├── taskApi.test.ts
 │   ├── taskDependencyApi.ts
+│   ├── taskDependencyApi.test.ts
 │   ├── projectApi.ts
 │   ├── sectionApi.ts
 │   ├── importExportApi.ts
@@ -1000,25 +1001,17 @@ src/
 │   │   └── NotificationItem.tsx
 │   │
 │   ├── tasks/
-│   │   ├── TaskCard.tsx
-│   │   ├── TaskDialog.tsx
-│   │   ├── TaskForm.tsx
-│   │   ├── SubtaskList.tsx
-│   │   ├── ChecklistEditor.tsx
-│   │   ├── DependencyPicker.tsx
-│   │   ├── DependencyList.tsx
-│   │   ├── CommentList.tsx
-│   │   ├── CommentForm.tsx
-│   │   ├── TaskActionsMenu.tsx
-│   │   ├── AuditHistoryPanel.tsx
-│   │   ├── StatusBadge.tsx
-│   │   ├── PriorityBadge.tsx
-│   │   ├── DueDateLabel.tsx
-│   │   ├── TaskProgressBar.tsx
-│   │   ├── AssigneeSelect.tsx
-│   │   ├── TagSelect.tsx
-│   │   ├── RecurrenceSelect.tsx
-│   │   └── DateField.tsx
+|   |   ├── AuditHistoryPanel.tsx
+|   |   ├── ChecklistEditor.tsx
+|   |   ├── CommentForm.tsx
+|   |   ├── CommentList.tsx
+|   |   ├── TagSelect.tsx
+|   |   ├── TaskCard.tsx
+|   |   ├── TaskDialog.test.tsx
+|   |   ├── TaskDialog.tsx
+|   |   ├── TaskForm.test.tsx
+|   |   ├── TaskForm.tsx
+|   |   └── TaskProgressBar.tsx
 │   │
 │   └── ui/
 |       ├── AuthBrand.tsx
@@ -1028,6 +1021,7 @@ src/
 ├── features/
 │   ├── list/
 │   │   ├── FilterBar.tsx
+│   │   ├── FilterBar.test.tsx
 │   │   ├── GroupBySelect.tsx
 │   │   ├── SavedViewsMenu.tsx
 │   │   ├── SaveViewDialog.tsx
@@ -1038,11 +1032,13 @@ src/
 │   │   ├── TaskSearchBar.tsx
 │   │   ├── GroupHeader.tsx
 │   │   ├── DeleteConfirmMenu.tsx
+|   |   ├── TaskDeletion.test.tsx
 │   │   └── Pagination.tsx
 │   │
 │   ├── board/
 │   │   ├── KanbanDropSlot.tsx
 │   │   ├── KanbanBoard.tsx
+│   │   ├── KanbanBoard.test.tsx
 │   │   ├── KanbanColumn.tsx
 │   │   └── TaskCard.tsx
 │   │
@@ -1080,6 +1076,7 @@ src/
 │
 ├── hooks/
 │   ├── useAuth.ts
+│   ├── useTasks.test.ts
 │   ├── useTasks.ts
 │   ├── useProjects.ts
 │   ├── useSections.ts
@@ -1090,10 +1087,13 @@ src/
 │
 ├── logic/
 │   ├── taskFilters.ts
+│   ├── taskFilters.test.ts
 │   ├── taskSorting.ts
+│   ├── taskSorting.test.ts
 │   ├── taskGrouping.ts
 │   ├── taskOrdering.ts
 │   ├── dependencyRules.ts
+│   ├── dependencyRules.test.ts
 │   ├── checklistRules.ts
 │   ├── progressCalculation.ts
 │   ├── recurrenceRules.ts
@@ -1129,6 +1129,7 @@ src/
 |   ├── ResetPasswordPage.tsx
 │   ├── DashboardPage.tsx
 │   ├── ListPage.tsx
+│   ├── ListPage.test.tsx
 │   ├── BoardPage.tsx
 │   ├── CalendarPage.tsx
 │   ├── TimelinePage.tsx
@@ -1163,6 +1164,7 @@ src/
 │   ├── formDraft.ts
 │   ├── exportData.ts
 │   ├── tagColor.ts
+|   ├── dateUtils.test.ts
 │   └── dateUtils.ts
 |
 ├── test/

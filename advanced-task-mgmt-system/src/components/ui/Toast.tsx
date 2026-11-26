@@ -25,7 +25,7 @@ export default function Toast({ message, type, onClose, actionLabel, onAction }:
                     onClick={onClose}
                     aria-label="Close notification"
                 >
-                    ×
+                    x
                 </button>
             </div>
         </div>
