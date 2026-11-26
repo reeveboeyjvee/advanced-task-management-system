@@ -11,26 +11,49 @@ export default function TagManager() {
     const [color, setColor] = useState('#6366f1');
     const [isSaving, setIsSaving] = useState(false);
 
+    // Check whether the current tag values differ from the selected tag.
+    const hasChanges = editingTag
+        ? name.trim() !== editingTag.name || color !== (editingTag.color ?? '#6366f1')
+        : true;
+
     // Stores a reference to the native dialog so we can control its open and close methods.
     const dialogRef = useRef<HTMLDialogElement>(null);
 
     // Stores the Create Tag button so keyboard focus can return to it after the dialog closes.
     const createButtonRef = useRef<HTMLButtonElement>(null);
 
-    // Synchronizes the React state with the native dialog's open state.
-    // The dialog must use showModal() to open as a modal and provide its built-in focus behavior.
+    // Remember the button or element that opened the tag dialog.
+    const previousActiveElementRef = useRef<HTMLElement | null>(null);
+
+    // Synchronise the React form state with the native dialog.
     useEffect(() => {
         const dialog = dialogRef.current;
         if (!dialog) return;
 
         if (showForm && !dialog.open) {
+            // Open the form as a modal dialog.
             dialog.showModal();
+
+            // Focus the dialog container instead of automatically selecting the name field.
+            dialog.focus();
         } else if (!showForm && dialog.open) {
+            // Close the dialog after the form is cancelled or successfully submitted.
             dialog.close();
+
+            // Restore focus to the element that originally opened the dialog.
+            if (previousActiveElementRef.current?.isConnected) {
+                previousActiveElementRef.current.focus();
+            }
+
+            // Clear the stored element after restoring focus.
+            previousActiveElementRef.current = null;
         }
     }, [showForm]);
 
     function handleCreate() {
+        // Remember the element that opened the dialog.
+        previousActiveElementRef.current = document.activeElement as HTMLElement;
+
         // Clear the previous form values so a new tag starts with the default settings.
         setEditingTag(null);
         setName('');
@@ -39,8 +62,10 @@ export default function TagManager() {
     }
 
     function handleEdit(tag: Tag) {
+        // Remember the Edit button that opened the dialog.
+        previousActiveElementRef.current = document.activeElement as HTMLElement;
+
         // Keep the selected tag so the form knows which record should be updated.
-        // Populate the fields with its existing values instead of starting with an empty form.
         setEditingTag(tag);
         setName(tag.name);
         setColor(tag.color ?? '#6366f1');
@@ -48,17 +73,14 @@ export default function TagManager() {
     }
 
     function handleCancel() {
-        // Reset the form state so the next time it opens, it does not contain old values.
+    // Reset the form state so the next time it opens, it does not contain old values.
         setShowForm(false);
         setEditingTag(null);
         setName('');
         setColor('#6366f1');
-
-        // Return keyboard focus to the button that opened the dialog.
-        // This helps keyboard users continue from where they started.
-        createButtonRef.current?.focus();
     }
 
+    // Keep keyboard navigation within the tag dialog.
     function handleDialogKeyDown(e: React.KeyboardEvent<HTMLDialogElement>) {
         // Only handle Tab navigation because other keys do not need focus wrapping.
         if (e.key !== 'Tab') return;
@@ -66,27 +88,36 @@ export default function TagManager() {
         const dialog = dialogRef.current;
         if (!dialog) return;
 
-        // Find enabled form controls inside the dialog that can receive keyboard focus.
-        // Keeping the search inside the dialog prevents unrelated page controls from being included.
+        // Get all enabled controls that can receive keyboard focus.
         const focusableElements = Array.from(
             dialog.querySelectorAll<HTMLElement>(
-                'input:not(:disabled), button:not(:disabled), select:not(:disabled), textarea:not(:disabled)',
+                'input:not(:disabled), button:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])',
             ),
         );
 
-        if (focusableElements.length === 0) return;
+        // Keep focus on the dialog if it has no focusable controls.
+        if (focusableElements.length === 0) {
+            e.preventDefault();
+            dialog.focus();
+            return;
+        }
 
-        // The first and last controls are used to wrap focus within the dialog.
         const firstElement = focusableElements[0];
         const lastElement = focusableElements[focusableElements.length - 1];
 
-        // If Shift+Tab is pressed on the first control, move focus to the last control.
-        if (e.shiftKey && document.activeElement === firstElement) {
+        // Move focus to the last control when Shift + Tab is pressed on the dialog or first control.
+        if (
+            e.shiftKey &&
+            (document.activeElement === dialog || document.activeElement === firstElement)
+        ) {
             e.preventDefault();
             lastElement.focus();
-        } else if (!e.shiftKey && document.activeElement === lastElement) {
-            // If Tab is pressed on the last control, move focus back to the first control.
-            // This prevents keyboard focus from leaving the dialog through normal Tab navigation.
+        }
+        // Move focus to the first control when Tab is pressed on the dialog or last control.
+        else if (
+            !e.shiftKey &&
+            (document.activeElement === dialog || document.activeElement === lastElement)
+        ) {
             e.preventDefault();
             firstElement.focus();
         }
@@ -196,6 +227,7 @@ export default function TagManager() {
                 className="project-form-dialog"
                 // Connect the dialog to its visible heading for screen reader users.
                 aria-labelledby="tag-dialog-title"
+                tabIndex={-1}
                 onKeyDown={handleDialogKeyDown}
                 // Prevent the browser from closing the dialog automatically with Escape.
                 // Our handler closes it through React state so the form stays synchronized.
@@ -229,8 +261,6 @@ export default function TagManager() {
                                 maxLength={50}
                                 // Require a name before the browser allows the form to submit.
                                 required
-                                // Move focus to the name field when the dialog opens.
-                                autoFocus
                             />
                         </div>
 
@@ -259,7 +289,7 @@ export default function TagManager() {
                                 type="submit"
                                 className="project-form-submit"
                                 // Prevent repeated submissions while the current request is running.
-                                disabled={isSaving}
+                                disabled={isSaving || (Boolean(editingTag) && !hasChanges)}
                             >
                                 {/* Show the appropriate button text for saving, editing, or creating. */}
                                 {isSaving

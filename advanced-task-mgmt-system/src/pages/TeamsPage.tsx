@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { createPortal } from 'react-dom';
 import { usePeopleState, useTaskState, useAppStatus } from '../state/StateContext';
 import { useToast } from '../state/ToastContext';
 import { useTeams } from '../hooks/useTeams';
@@ -537,6 +538,88 @@ export default function TeamsPage() {
         ? (membersByTeam[selectedTeam.id] ?? EMPTY_MEMBERS)
         : EMPTY_MEMBERS;
 
+    // Track the Team Overview dialog element.
+    const teamOverviewDialogRef = useRef<HTMLDivElement>(null);
+
+    // Keep keyboard focus within the Team Overview dialog.
+    useEffect(() => {
+        if (!selectedTeam) return;
+
+        const dialog = teamOverviewDialogRef.current;
+
+        if (!dialog) return;
+
+        // Remember the element that was focused before opening the dialog.
+        const previousActiveElement = document.activeElement as HTMLElement;
+
+        // Get all enabled elements that can receive keyboard focus inside the dialog.
+        const getFocusableElements = () =>
+            Array.from(
+                dialog.querySelectorAll<HTMLElement>(
+                    'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])',
+                ),
+            ).filter((element) => element.getAttribute('aria-hidden') !== 'true');
+
+        // Focus the dialog container without automatically selecting a button.
+        dialog.focus();
+
+        // Keep keyboard navigation within the dialog.
+        function handleFocusTrap(e: KeyboardEvent) {
+            if (e.key !== 'Tab') return;
+
+            const focusableElements = getFocusableElements();
+
+            // Keep focus on the dialog if it has no focusable controls.
+            if (focusableElements.length === 0) {
+                e.preventDefault();
+                if (dialog) {
+                    dialog.focus();
+                }
+                return;
+            }
+
+            const firstElement = focusableElements[0];
+            const lastElement = focusableElements[focusableElements.length - 1];
+
+            // Move focus to the last control when Shift + Tab is pressed on the dialog or first control.
+            if (
+                e.shiftKey &&
+                (document.activeElement === dialog || document.activeElement === firstElement)
+            ) {
+                e.preventDefault();
+                lastElement.focus();
+            }
+            // Move focus to the first control when Tab is pressed on the dialog or last control.
+            else if (
+                !e.shiftKey &&
+                (document.activeElement === dialog || document.activeElement === lastElement)
+            ) {
+                e.preventDefault();
+                firstElement.focus();
+            }
+        }
+
+        // Return focus to the dialog if it moves outside.
+        function handleFocusOutside(e: FocusEvent) {
+            if (dialog && !dialog.contains(e.target as Node)) {
+                dialog.focus();
+            }
+        }
+
+        document.addEventListener('keydown', handleFocusTrap);
+        document.addEventListener('focusin', handleFocusOutside);
+
+        // Remove the event listeners and restore focus when the dialog closes.
+        return () => {
+            document.removeEventListener('keydown', handleFocusTrap);
+            document.removeEventListener('focusin', handleFocusOutside);
+
+            if (previousActiveElement.isConnected) {
+                previousActiveElement.focus();
+            }
+        };
+    }, [selectedTeam]);
+
     // Track the Create/Edit Team dialog element.
     const teamDialogRef = useRef<HTMLDivElement>(null);
 
@@ -551,7 +634,7 @@ export default function TeamsPage() {
         // Remember the element that was focused before opening the dialog.
         const previousActiveElement = document.activeElement as HTMLElement;
 
-        // Get all elements that can receive keyboard focus inside the dialog.
+        // Get all enabled elements that can receive keyboard focus inside the dialog.
         const getFocusableElements = () =>
             Array.from(
                 dialog.querySelectorAll<HTMLElement>(
@@ -559,47 +642,57 @@ export default function TeamsPage() {
                 ),
             ).filter((element) => element.getAttribute('aria-hidden') !== 'true');
 
-        // Focus the first available form element when the dialog opens.
-        getFocusableElements()[0]?.focus();
+        // Focus the dialog container without automatically focusing a form field.
+        // This prevents the on-screen keyboard from opening automatically on touch devices.
+        dialog.focus();
 
-        // Prevent keyboard focus from moving outside the dialog.
+        // Keep keyboard navigation within the dialog.
         function handleFocusTrap(e: KeyboardEvent) {
             if (e.key !== 'Tab') return;
 
             const focusableElements = getFocusableElements();
 
+            // Keep focus on the dialog if it has no focusable controls.
             if (focusableElements.length === 0) {
                 e.preventDefault();
+                if (dialog) {
+                    dialog.focus();
+                }
                 return;
             }
 
             const firstElement = focusableElements[0];
             const lastElement = focusableElements[focusableElements.length - 1];
 
-            // Move focus to the last element when Shift + Tab is pressed on the first element.
-            if (e.shiftKey && document.activeElement === firstElement) {
+            // Move focus to the last control when Shift + Tab is pressed on the dialog or first control.
+            if (
+                e.shiftKey &&
+                (document.activeElement === dialog || document.activeElement === firstElement)
+            ) {
                 e.preventDefault();
                 lastElement.focus();
             }
-            // Move focus to the first element when Tab is pressed on the last element.
-            else if (!e.shiftKey && document.activeElement === lastElement) {
+            // Move focus to the first control when Tab is pressed on the dialog or last control.
+            else if (
+                !e.shiftKey &&
+                (document.activeElement === dialog || document.activeElement === lastElement)
+            ) {
                 e.preventDefault();
                 firstElement.focus();
             }
         }
 
-        // Prevent mouse or programmatic focus from escaping the dialog.
+        // Return focus to the dialog if it moves outside.
         function handleFocusOutside(e: FocusEvent) {
-            if (!dialog) return;
-            if (!dialog.contains(e.target as Node)) {
-                getFocusableElements()[0]?.focus();
+            if (dialog && !dialog.contains(e.target as Node)) {
+                dialog.focus();
             }
         }
 
         document.addEventListener('keydown', handleFocusTrap);
         document.addEventListener('focusin', handleFocusOutside);
 
-        // Clean up listeners and restore the previous focus when the dialog closes.
+        // Remove the event listeners and restore focus when the dialog closes.
         return () => {
             document.removeEventListener('keydown', handleFocusTrap);
             document.removeEventListener('focusin', handleFocusOutside);
@@ -624,7 +717,7 @@ export default function TeamsPage() {
         // Remember the element that was focused before opening the dialog.
         const previousActiveElement = document.activeElement as HTMLElement;
 
-        // Get all elements that can receive keyboard focus inside the dialog.
+        // Get all enabled elements that can receive keyboard focus inside the dialog.
         const getFocusableElements = () =>
             Array.from(
                 dialog.querySelectorAll<HTMLElement>(
@@ -632,44 +725,56 @@ export default function TeamsPage() {
                 ),
             );
 
-        // Focus the Cancel button when the dialog opens.
-        getFocusableElements()[0]?.focus();
+        // Focus the dialog container instead of automatically selecting the Cancel button.
+        dialog.focus();
 
-        // Prevent keyboard focus from moving outside the dialog.
+        // Keep keyboard navigation within the dialog.
         function handleFocusTrap(e: KeyboardEvent) {
             if (e.key !== 'Tab') return;
 
             const focusableElements = getFocusableElements();
 
+            // Keep focus on the dialog if it has no focusable controls.
             if (focusableElements.length === 0) {
                 e.preventDefault();
+                if (dialog) {
+                    dialog.focus();
+                }
                 return;
             }
 
             const firstElement = focusableElements[0];
             const lastElement = focusableElements[focusableElements.length - 1];
 
-            if (e.shiftKey && document.activeElement === firstElement) {
+            // Move focus to the last control when Shift + Tab is pressed on the dialog or first control.
+            if (
+                e.shiftKey &&
+                (document.activeElement === dialog || document.activeElement === firstElement)
+            ) {
                 e.preventDefault();
                 lastElement.focus();
-            } else if (!e.shiftKey && document.activeElement === lastElement) {
+            }
+            // Move focus to the first control when Tab is pressed on the dialog or last control.
+            else if (
+                !e.shiftKey &&
+                (document.activeElement === dialog || document.activeElement === lastElement)
+            ) {
                 e.preventDefault();
                 firstElement.focus();
             }
         }
 
-        // Prevent focus from moving outside the dialog.
+        // Return focus to the dialog if it moves outside.
         function handleFocusOutside(e: FocusEvent) {
-            if (!dialog) return;
-            if (!dialog.contains(e.target as Node)) {
-                getFocusableElements()[0]?.focus();
+            if (dialog && !dialog.contains(e.target as Node)) {
+                dialog.focus();
             }
         }
 
         document.addEventListener('keydown', handleFocusTrap);
         document.addEventListener('focusin', handleFocusOutside);
 
-        // Clean up listeners and restore the previous focus when the dialog closes.
+        // Remove the event listeners and restore focus when the dialog closes.
         return () => {
             document.removeEventListener('keydown', handleFocusTrap);
             document.removeEventListener('focusin', handleFocusOutside);
@@ -695,33 +800,37 @@ export default function TeamsPage() {
 
             {appLoading && <p>Loading task information...</p>}
 
-            {isFormOpen && (
-                // Display the form inside a modal dialog.
-                <div className="team-dialog-backdrop">
-                    <div
-                        ref={teamDialogRef}
-                        className="team-dialog"
-                        role="dialog"
-                        aria-modal="true"
-                        aria-label={editingTeam ? 'Edit team' : 'Create team'}
-                    >
-                        <TeamForm
-                            team={editingTeam}
-                            teamMembers={
-                                editingTeam
-                                    ? (membersByTeam[editingTeam.id] ?? EMPTY_MEMBERS)
-                                    : EMPTY_MEMBERS
-                            }
-                            currentUserId={currentUserId}
-                            onSubmit={handleTeamSubmit}
-                            onCancel={() => {
-                                setIsFormOpen(false);
-                                setEditingTeam(null);
-                            }}
-                        />
-                    </div>
-                </div>
-            )}
+            {isFormOpen &&
+                createPortal(
+                    <div className="teams-page team-dialog-portal">
+                        <div className="team-dialog-backdrop">
+                            <div
+                                ref={teamDialogRef}
+                                className="team-dialog"
+                                role="dialog"
+                                aria-modal="true"
+                                aria-label={editingTeam ? 'Edit team' : 'Create team'}
+                                tabIndex={-1}
+                            >
+                                <TeamForm
+                                    team={editingTeam}
+                                    teamMembers={
+                                        editingTeam
+                                            ? (membersByTeam[editingTeam.id] ?? EMPTY_MEMBERS)
+                                            : EMPTY_MEMBERS
+                                    }
+                                    currentUserId={currentUserId}
+                                    onSubmit={handleTeamSubmit}
+                                    onCancel={() => {
+                                        setIsFormOpen(false);
+                                        setEditingTeam(null);
+                                    }}
+                                />
+                            </div>
+                        </div>
+                    </div>,
+                    document.body,
+                )}
 
             {/* Display all registered users and their task workload. */}
             <PeopleList users={users} tasks={tasks} />
@@ -738,69 +847,92 @@ export default function TeamsPage() {
                 onDeleteTeam={setTeamToDelete}
             />
 
-            {teamToDelete && (
-                // Display the delete confirmation inside a modal dialog.
-                <div className="team-dialog-backdrop">
-                    <div
-                        ref={deleteDialogRef}
-                        className="team-dialog team-delete-dialog"
-                        role="dialog"
-                        aria-modal="true"
-                        aria-label="Delete team confirmation"
-                    >
-                        <h2 className="team-delete-dialog-title">Delete "{teamToDelete.name}"?</h2>
-                        <p className="team-delete-dialog-message">
-                            The team will be removed from the Teams section. Its{' '}
-                            {membersByTeam[teamToDelete.id]?.length ?? 0} members keep their
-                            accounts and every task assigned to them. Their accounts and assigned
-                            tasks will not be deleted.
-                        </p>
-
-                        <div className="team-dialog-actions">
-                            <button
-                                type="button"
-                                className="team-delete-cancel"
-                                onClick={() => setTeamToDelete(null)}
+            {teamToDelete &&
+                createPortal(
+                    <div className="teams-page team-dialog-portal">
+                        <div className="team-dialog-backdrop">
+                            <div
+                                ref={deleteDialogRef}
+                                className="team-dialog team-delete-dialog"
+                                role="dialog"
+                                aria-modal="true"
+                                aria-label="Delete team confirmation"
+                                tabIndex={-1}
                             >
-                                Cancel
-                            </button>
-                            <button
-                                type="button"
-                                className="team-delete-confirm"
-                                onClick={handleDeleteTeam}
+                                <h2 className="team-delete-dialog-title">
+                                    Delete "{teamToDelete.name}"?
+                                </h2>
+
+                                <p className="team-delete-dialog-message">
+                                    The team will be removed from the Teams section. Its{' '}
+                                    {membersByTeam[teamToDelete.id]?.length ?? 0} members keep
+                                    their accounts and every task assigned to them. Their accounts
+                                    and assigned tasks will not be deleted.
+                                </p>
+
+                                <div className="team-dialog-actions">
+                                    <button
+                                        type="button"
+                                        className="team-delete-cancel"
+                                        onClick={() => setTeamToDelete(null)}
+                                    >
+                                        Cancel
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        className="team-delete-confirm"
+                                        onClick={handleDeleteTeam}
+                                    >
+                                        Delete team
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>,
+                    document.body,
+                )}
+
+            {selectedTeam &&
+                createPortal(
+                    <div className="teams-page team-dialog-portal">
+                        <div className="team-dialog-backdrop">
+                            <div
+                                ref={teamOverviewDialogRef}
+                                className="team-dialog team-overview-dialog"
+                                role="dialog"
+                                aria-modal="true"
+                                aria-label={`${selectedTeam.name} overview`}
+                                tabIndex={-1}
                             >
-                                Delete team
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+                                <div className="team-overview-dialog-header">
+                                    <h2>Team Overview</h2>
 
-            {selectedTeam && (
-                // Display the selected team's overview inside a modal dialog.
-                <div className="team-dialog-backdrop">
-                    <div
-                        className="team-dialog team-overview-dialog"
-                        role="dialog"
-                        aria-modal="true"
-                        aria-label={`${selectedTeam.name} overview`}
-                    >
-                        <div className="team-overview-dialog-header">
-                            <h2>Team Overview</h2>
-                            <button type="button" onClick={() => setSelectedTeamId(null)}>
-                                Close
-                            </button>
-                        </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setSelectedTeamId(null)}
+                                    >
+                                        Close
+                                    </button>
+                                </div>
 
-                        <TeamOverview team={selectedTeam} members={selectedMembers} tasks={tasks} />
-                        <TeamMembers
-                            members={selectedMembers}
-                            isCreator={selectedTeam?.created_by === currentUserId}
-                            onRemoveMember={handleRemoveMember}
-                        />
-                    </div>
-                </div>
-            )}
+                                <TeamOverview
+                                    team={selectedTeam}
+                                    members={selectedMembers}
+                                    tasks={tasks}
+                                />
+
+                                <TeamMembers
+                                    members={selectedMembers}
+                                    isCreator={selectedTeam.created_by === currentUserId}
+                                    creatorId={selectedTeam.created_by}
+                                    onRemoveMember={handleRemoveMember}
+                                />
+                            </div>
+                        </div>
+                    </div>,
+                    document.body,
+                )}
 
             {!selectedTeam && !isFormOpen && teams.length > 0 && (
                 <p>Select View on a team to see its workload overview.</p>

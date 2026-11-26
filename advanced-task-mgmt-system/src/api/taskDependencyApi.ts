@@ -58,13 +58,28 @@ export async function createTaskDependency(
         throw new Error('Tasks must belong to the same project to create a dependency.');
     }
 
-    // Prevent duplicate dependency relationships.
+    // Prevent duplicate dependency relationships using the current shared state.
     if (
         existingDependencies.some(
             (dependency) =>
-                dependency.task_id === taskId && dependency.depends_on_task_id === dependsOnTaskId,
+                dependency.task_id === taskId &&
+                dependency.depends_on_task_id === dependsOnTaskId,
         )
     ) {
+        throw new Error('This task dependency already exists.');
+    }
+
+    // Check whether this dependency already exists in the database.
+    const { data: existingDependency, error: duplicateError } = await supabase
+        .from('task_dependencies')
+        .select('id')
+        .eq('task_id', taskId)
+        .eq('depends_on_task_id', dependsOnTaskId)
+        .maybeSingle();
+
+    if (duplicateError) throw duplicateError;
+
+    if (existingDependency) {
         throw new Error('This task dependency already exists.');
     }
 
@@ -94,5 +109,12 @@ export async function deleteTaskDependency(dependencyId: string): Promise<void> 
         .delete() // Delete the dependency from the database.
         .eq('id', dependencyId); // Only delete the dependency matching this ID.
 
-    if (error) throw error; // Stop and pass the database error to the caller.
+    if (error) {
+        // Handle duplicate relationships detected by the database.
+        if (error.code === '23505') {
+            throw new Error('This task dependency already exists.');
+        }
+
+        throw error;
+    }
 }

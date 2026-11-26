@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { Project } from '../../types/project';
 import type { Section } from '../../types/section';
 import type { CreateProjectInput } from '../../api/projectApi';
@@ -136,6 +136,26 @@ export default function ProjectForm({
     // This keeps the loading button text consistent while the request is running.
     const [isCreating, setIsCreating] = useState(false);
 
+    // Check whether the current form values differ from the original project.
+    const currentSectionNames = sectionText
+        .split('\n')
+        .map((sectionName) => sectionName.trim())
+        .filter((sectionName) => sectionName.length > 0);
+
+    const originalSectionNames = sections.map((section) => section.name);
+
+    const hasChanges = project
+        ? name.trim() !== project.name ||
+        description.trim() !== (project.description ?? '') ||
+        color !== project.color ||
+        startDate !== toDateInputValue(project.start_date ?? null) ||
+        endDate !== toDateInputValue(project.end_date ?? null) ||
+        currentSectionNames.length !== originalSectionNames.length ||
+        currentSectionNames.some(
+            (sectionName, index) => sectionName !== originalSectionNames[index],
+        )
+        : true;
+
     // Save the current form values whenever one of them changes.
     // This allows the user to recover their work if the form is reopened.
     useEffect(() => {
@@ -167,19 +187,73 @@ export default function ProjectForm({
         onCancel();
     }
 
-    // Open the native dialog when this component mounts.
-    // Closing it during cleanup prevents the dialog from remaining open
-    // if the component is removed from the page.
+    // Open the native dialog when the form mounts.
     useEffect(() => {
         const dialog = dialogRef.current;
         if (!dialog) return;
 
+        // Remember the element that opened the form.
+        const previousActiveElement = document.activeElement as HTMLElement;
+
+        // Open the form as a modal dialog.
         dialog.showModal();
 
+        // Focus the dialog container instead of automatically selecting a form field.
+        dialog.focus();
+
+        // Close the dialog and restore focus when the form is removed.
         return () => {
-            if (dialog.open) dialog.close();
+            if (dialog.open) {
+                dialog.close();
+            }
+
+            if (previousActiveElement.isConnected) {
+                previousActiveElement.focus();
+            }
         };
     }, []);
+
+    // Keep keyboard navigation within the project form dialog.
+    function handleDialogKeyDown(e: ReactKeyboardEvent<HTMLDialogElement>) {
+        if (e.key !== 'Tab') return;
+
+        const dialog = dialogRef.current;
+        if (!dialog) return;
+
+        // Get all enabled controls that can receive keyboard focus.
+        const focusableElements = Array.from(
+            dialog.querySelectorAll<HTMLElement>(
+                'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])',
+            ),
+        );
+
+        // Keep focus on the dialog if it has no focusable controls.
+        if (focusableElements.length === 0) {
+            e.preventDefault();
+            dialog.focus();
+            return;
+        }
+
+        const firstElement = focusableElements[0];
+        const lastElement = focusableElements[focusableElements.length - 1];
+
+        // Move focus to the last control when Shift + Tab is pressed on the dialog or first control.
+        if (
+            e.shiftKey &&
+            (document.activeElement === dialog || document.activeElement === firstElement)
+        ) {
+            e.preventDefault();
+            lastElement.focus();
+        }
+        // Move focus to the first control when Tab is pressed on the dialog or last control.
+        else if (
+            !e.shiftKey &&
+            (document.activeElement === dialog || document.activeElement === lastElement)
+        ) {
+            e.preventDefault();
+            firstElement.focus();
+        }
+    }
 
     // Validate the form before asking the parent to save anything.
     async function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -301,6 +375,8 @@ export default function ProjectForm({
             className="project-form-dialog"
             // Connect the dialog to its heading so screen readers can identify it.
             aria-labelledby="project-form-title"
+            tabIndex={-1}
+            onKeyDown={handleDialogKeyDown}
             onCancel={(e) => {
                 // Prevent the browser from closing the dialog without running our cleanup.
                 e.preventDefault();
@@ -473,7 +549,7 @@ export default function ProjectForm({
 
                     <button
                         type="submit"
-                        disabled={isSaving}
+                        disabled={isSaving || (Boolean(project) && !hasChanges)}
                         className="project-form-submit"
                     >
                         {/* Display progress text while saving.

@@ -32,10 +32,10 @@ function getInitials(name: string) {
     );
 }
 
-
 // Format a date and time using Malaysia's timezone (UTC+8).
 function formatDate(value: string) {
     // Convert the input string into a JavaScript Date object.
+    // Date stores a point in time, which can then be displayed in a chosen timezone.
     const date = new Date(value);
 
     // Check whether the input string represents a valid date.
@@ -45,6 +45,7 @@ function formatDate(value: string) {
     }
 
     // Convert the date into a readable string using Malaysia's timezone.
+    // Specifying timeZone ensures the displayed time does not depend on the browser's timezone.
     return date.toLocaleString('en-GB', {
         timeZone: 'Asia/Kuala_Lumpur',
 
@@ -79,7 +80,7 @@ function formatAuditDate(value: unknown) {
     }
 
     // Extract the year, month and day from the beginning of the date string.
-    // This ignores the time and timezone information.
+    // This ignores the time and timezone information because only the calendar date is needed.
     const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
 
     // Return the original value if it does not match the expected date format.
@@ -95,28 +96,39 @@ function formatAuditDate(value: unknown) {
     return `${Number(day)}/${Number(month)}/${year}`;
 }
 
-// Remember every task rename so a parent can be shown with the name it had
-// when each log was written, not the name it has now.
+// Store the previous titles of renamed tasks.
+// This allows older audit entries to show the task name that was valid at that time.
 type TitleHistory = Map<string, { time: number; oldTitle: string }[]>;
 
+// Build a history of task title changes using the audit records.
 function buildTitleHistory(logs: Audit[]): TitleHistory {
+    // A Map stores each task ID as a key and its rename history as the value.
     const history: TitleHistory = new Map();
 
     logs.forEach((log) => {
+        // Only task update records can contain task title changes.
         if (log.entity !== 'task' || log.action !== 'updated') return;
 
         const titleChange = log.changes?.title;
+
+        // Skip records that do not contain an original title.
         if (!titleChange || titleChange.old === null || titleChange.old === undefined) return;
 
+        // Retrieve the existing rename history or start with an empty array.
         const renames = history.get(log.entity_id) ?? [];
+
+        // Store the time of the rename and the title before that change.
         renames.push({
             time: new Date(log.changed_at).getTime(),
             oldTitle: String(titleChange.old),
         });
+
+        // Save the updated rename history under the task ID.
         history.set(log.entity_id, renames);
     });
 
-    // Oldest rename first.
+    // Sort each task's rename history from oldest to newest.
+    // This makes it possible to find the first rename that happened after an audit entry.
     history.forEach((renames) => renames.sort((a, b) => a.time - b.time));
 
     return history;
@@ -134,6 +146,7 @@ function describeLog(
     sections: Section[],
 ) {
     // Convert project and section IDs into readable names.
+    // Audit records store database IDs, but displaying names is easier for users to understand.
     const getFieldDisplayValue = (field: string, value: unknown): string => {
         if (value === null || value === undefined || value === '') {
             return 'None';
@@ -142,6 +155,7 @@ function describeLog(
         const id = String(value);
 
         if (field === 'project_id') {
+            // Search both active and archived projects because an audit record may refer to either.
             const project = [...projects, ...archivedProjects].find((item) => item.id === id);
             return project?.name ?? 'Unknown project';
         }
@@ -158,20 +172,24 @@ function describeLog(
     // For example, task becomes Task and project becomes Project.
     const entity = log.entity.charAt(0).toUpperCase() + log.entity.slice(1);
 
-    // The time of this log, used to find the names tasks had back then.
+    // Convert the audit timestamp into milliseconds for date comparisons.
     const logTime = new Date(log.changed_at).getTime();
 
-    // The first rename after this log holds the name the task had at this log's time.
-    // If the task was never renamed afterwards, its current title is still correct.
+    // Find the task title that was valid when this audit record was created.
     function getTitleAtLogTime(task: Task): string {
+        // Find the first rename that happened after this audit entry.
+        // Its old title is the title that the task had at the time of this entry.
         const laterRename = titleHistory.get(task.id)?.find((rename) => rename.time > logTime);
+
+        // If there was no later rename, the current task title is still suitable.
         return laterRename?.oldTitle ?? task.title;
     }
 
     // Retrieve the parent hierarchy using audit metadata first.
+    // This helps identify subtasks and checklist items in the activity description.
     function getTaskContext(task: Task | undefined, auditLog: Audit): string {
-        // Use the hierarchy stored in the audit record.
-        // This also works when the viewer cannot access the task through task RLS.
+        // Read the hierarchy saved in the audit record.
+        // This also works when the viewer cannot retrieve the related task through task RLS.
         const context = auditLog.changes?.task_context?.new as
             | {
                   task_title?: unknown;
@@ -180,12 +198,13 @@ function describeLog(
               }
             | undefined;
 
+        // Only use hierarchy titles when they are stored as strings.
         const parentTitle =
             typeof context?.parent_task_title === 'string' ? context.parent_task_title : null;
         const mainTitle =
             typeof context?.main_task_title === 'string' ? context.main_task_title : null;
 
-        // Display the hierarchy using the stored audit metadata.
+        // Display the hierarchy using the information stored in the audit record.
         if (parentTitle) {
             // A checklist item belongs to a subtask inside a main task.
             if (mainTitle && mainTitle !== parentTitle) {
@@ -196,13 +215,16 @@ function describeLog(
             return ` (subtask in task "${parentTitle}")`;
         }
 
-        // Fall back to existing task records for older audit entries.
+        // Fall back to existing task records for older audit entries without hierarchy metadata.
         if (!task?.parent_task_id) return '';
 
         const parentTask = tasks.find((item) => item.id === task.parent_task_id);
 
+        // No hierarchy description can be created if the parent task is unavailable.
         if (!parentTask) return '';
 
+        // A parent task with its own parent is a subtask.
+        // The current task is therefore a checklist item inside that subtask.
         if (parentTask.parent_task_id) {
             const mainTask = tasks.find((item) => item.id === parentTask.parent_task_id);
             const mainTitle = mainTask ? getTitleAtLogTime(mainTask) : 'Unknown task';
@@ -210,6 +232,7 @@ function describeLog(
             return ` (checklist in subtask "${getTitleAtLogTime(parentTask)}" in task "${mainTitle}")`;
         }
 
+        // Otherwise, the current task is a subtask directly under the main task.
         return ` (subtask in task "${getTitleAtLogTime(parentTask)}")`;
     }
 
@@ -227,6 +250,7 @@ function describeLog(
     if (log.entity === 'task' && log.action === 'created') {
         const createdTask = tasks.find((task) => task.id === log.entity_id);
 
+        // Prefer the title saved in the audit record, then fall back to the retrieved task.
         const title = String(log.changes?.title?.new ?? createdTask?.title ?? 'Untitled task');
 
         return `Task created: ${title}${getTaskContext(createdTask, log)}`;
@@ -249,6 +273,7 @@ function describeLog(
     ) {
         const affectedTask = tasks.find((task) => task.id === log.entity_id);
 
+        // Use the previous title for deletion and the new title for other actions.
         const title =
             log.action === 'deleted'
                 ? (log.changes?.title?.old ?? affectedTask?.title)
@@ -270,8 +295,14 @@ function describeLog(
     if (log.entity === 'team' && log.changes?.member) {
         const memberChange = log.changes.member;
         const memberId = String(memberChange.new ?? memberChange.old ?? '');
+
+        // Convert the user ID into a readable name.
         const memberName = users.find((user) => user.id === memberId)?.name ?? 'Unknown user';
+
+        // Retrieve the team name using the team ID stored in the audit record.
         const teamName = teams.find((team) => team.id === log.entity_id)?.name ?? 'Unknown team';
+
+        // A null new value means the member was removed; otherwise, the member was added.
         const membershipAction = memberChange.new === null ? 'removed from' : 'added to';
 
         return `Team member ${membershipAction}: ${memberName} ${teamName}`;
@@ -286,6 +317,7 @@ function describeLog(
 
     // Display section changes under the affected project's update entry.
     if (log.entity === 'project' && log.action === 'updated') {
+        // Use the project name saved in the audit record.
         const projectName = String(
             log.changes?.entity_name?.old ??
                 log.changes?.entity_name?.new ??
@@ -294,6 +326,7 @@ function describeLog(
                 'Unnamed project',
         );
 
+        // Check which type of section change was recorded.
         if (log.changes?.section_added) {
             const sectionName = String(log.changes.section_added.new ?? 'Unknown section');
             return `Project "${projectName}" updated:\nSection "${sectionName}" added in Project "${projectName}"`;
@@ -318,7 +351,8 @@ function describeLog(
         !log.changes?.members_added &&
         !log.changes?.members_removed
     ) {
-        // Define readable field labels for each entity type.
+        // Map database field names to labels that make sense to users.
+        // This keeps technical column names out of the audit history display.
         const fieldLabelsByEntity: Record<string, Record<string, string>> = {
             task: {
                 status: 'Status',
@@ -349,7 +383,8 @@ function describeLog(
             },
         };
 
-        // Get the entity's original name from its audit record.
+        // Find the entity's original name from its audit record or current data.
+        // The fallback values prevent the description from being empty when a record is unavailable.
         const entityNames: Record<string, string> = {
             task: String(
                 log.changes?.entity_name?.old ??
@@ -382,16 +417,34 @@ function describeLog(
             ),
         };
 
+        // Select the field labels and entity name for the current audit record.
         const fieldLabels = fieldLabelsByEntity[log.entity];
         const name = entityNames[log.entity];
 
         if (fieldLabels && name) {
-            // Find recognised changed fields and create their descriptions.
+            // Go through the recorded changes and keep only fields with a defined display label.
+            // Object.entries() converts the changes object into field-and-value pairs.
             const descriptions = Object.entries(log.changes ?? {})
                 .filter(([field]) => fieldLabels[field])
                 .map(([field, change]) => {
                     let oldValue = change.old;
                     let newValue = change.new;
+
+                    // Display recurrence values with readable labels.
+                    if (field === 'recurrence') {
+                        const formatRecurrence = (value: unknown) => {
+                            // Display "No Repeat" for an unset recurrence.
+                            if (value === null || value === undefined || value === '') {
+                                return 'No Repeat';
+                            }
+
+                            const recurrence = String(value);
+                            return recurrence.charAt(0).toUpperCase() + recurrence.slice(1);
+                        };
+
+                        oldValue = formatRecurrence(oldValue);
+                        newValue = formatRecurrence(newValue);
+                    }
 
                     // Display the assignee's name instead of their database ID.
                     if (field === 'assignee_id') {
@@ -421,6 +474,7 @@ function describeLog(
                         newValue = formatAuditDate(newValue);
                     }
 
+                    // Build a readable old-value-to-new-value description for this field.
                     return `${fieldLabels[field]}: ${String(oldValue ?? 'None')} → ${String(newValue ?? 'None')}`;
                 });
 
@@ -429,6 +483,7 @@ function describeLog(
                 const removedTagsValue = log.changes?.tags_removed?.old;
                 const addedTagsValue = log.changes?.tags_added?.new;
 
+                // Only include tag names that are strings before joining them for display.
                 if (Array.isArray(removedTagsValue)) {
                     const tagNames = removedTagsValue.filter(
                         (name): name is string => typeof name === 'string',
@@ -452,7 +507,56 @@ function describeLog(
                 }
             }
 
-            // Return the entity name and its recognised field changes.
+            // Include dependency changes in the task update description.
+            if (log.entity === 'task') {
+                // Describe the expected shape of dependency information stored in the audit record.
+                type DependencyAudit = {
+                    title?: unknown;
+                };
+
+                const addedDependencies = log.changes?.dependency_added?.new as
+                    | DependencyAudit
+                    | DependencyAudit[]
+                    | null
+                    | undefined;
+
+                const removedDependencies = log.changes?.dependency_removed?.old as
+                    | DependencyAudit
+                    | DependencyAudit[]
+                    | null
+                    | undefined;
+
+                // Normalise a single dependency or an array of dependencies into an array.
+                // This allows the same mapping logic to handle both possible data shapes.
+                const addedTitles = (Array.isArray(addedDependencies)
+                    ? addedDependencies
+                    : addedDependencies
+                    ? [addedDependencies]
+                    : []
+                )
+                    .map((dependency) => dependency.title)
+                    .filter((title): title is string => typeof title === 'string');
+
+                const removedTitles = (Array.isArray(removedDependencies)
+                    ? removedDependencies
+                    : removedDependencies
+                    ? [removedDependencies]
+                    : []
+                )
+                    .map((dependency) => dependency.title)
+                    .filter((title): title is string => typeof title === 'string');
+
+                // Add dependency descriptions only when there are valid titles to display.
+                if (addedTitles.length > 0) {
+                    descriptions.push(`Added Dependency: ${addedTitles.join(', ')}`);
+                }
+
+                if (removedTitles.length > 0) {
+                    descriptions.push(`Removed Dependency: ${removedTitles.join(', ')}`);
+                }
+            }
+
+            // Return the entity name and all recognised changes in one audit description.
             if (descriptions.length > 0) {
                 const affectedTask =
                     log.entity === 'task'
@@ -482,8 +586,7 @@ function describeLog(
 
     // Display multiple added team members together in one audit entry.
     if (log.entity === 'team' && log.changes?.members_added) {
-        // Get the new membership information from the audit record.
-        // The type describes the expected names and team name properties.
+        // Read the membership details stored in the audit record.
         const addedMembers = log.changes.members_added?.new as
             | {
                   names?: string[];
@@ -506,7 +609,7 @@ function describeLog(
 
     // Display multiple removed team members together in one audit entry.
     if (log.entity === 'team' && log.changes?.members_removed) {
-        // Get the removed membership information from the audit record.
+        // Read the membership details stored in the audit record.
         const removedMembers = log.changes.members_removed?.new as
             | {
                   names?: string[];
@@ -547,16 +650,17 @@ function getAvatarTextColor(hex: string): string {
 }
 
 export default function AuditHistoryPage() {
+    // Get shared user, avatar, project and section information from the application contexts.
     const { users, avatarColors, avatarUrls } = usePeopleState();
     const { projects, archivedProjects, sections } = useProjectState();
 
     // Store all audit records retrieved from the database.
     const [logs, setLogs] = useState<Audit[]>([]);
 
-    // Store task records used to retrieve names for activity history.
+    // Store task records used to retrieve names and parent relationships for activity history.
     const [tasks, setTasks] = useState<Task[]>([]);
 
-    // Store team records used to retrieve names for activity history.
+    // Store team records used to retrieve team names for activity history.
     const [teams, setTeams] = useState<Team[]>([]);
 
     // Track whether the audit history data is still being loaded.
@@ -586,10 +690,11 @@ export default function AuditHistoryPage() {
     // Store the text entered by the user in the audit history search field.
     const [searchQuery, setSearchQuery] = useState('');
 
-    // The search field, so focus can return to it after the filters are cleared.
+    // Keep a reference to the search input so keyboard focus can return to it when needed.
     const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-    // The scrolling box around the table. It is only a keyboard stop when it really scrolls.
+    // Keep a reference to the scrolling box around the table.
+    // It becomes a keyboard focus target only when horizontal scrolling is needed.
     const tableWrapRef = useRef<HTMLDivElement | null>(null);
     const [isTableScrollable, setIsTableScrollable] = useState(false);
 
@@ -618,7 +723,7 @@ export default function AuditHistoryPage() {
         setPageInput(String(currentPage));
     }, [currentPage]);
 
-    // Load all audit records and user information when the page first opens.
+    // Load audit records and the related task and team information when the page opens.
     useEffect(() => {
         // Track whether this component is still active.
         // This prevents state updates after the page has been closed.
@@ -631,10 +736,11 @@ export default function AuditHistoryPage() {
                 setIsLoading(true);
                 setError(null);
 
-                // Retrieve audit records and user information at the same time.
+                // Retrieve all audit records from the database.
                 const auditData = await getAllAuditLogs();
 
-                // Retrieve task records referenced by the audit history.
+                // Collect the unique task IDs referenced by task audit records.
+                // Set removes duplicate IDs so each task only needs to be retrieved once.
                 const taskIds = [
                     ...new Set(
                         auditData
@@ -643,9 +749,10 @@ export default function AuditHistoryPage() {
                     ),
                 ];
 
+                // Retrieve the related task records for names and parent-task information.
                 const taskData = await getTasksByIds(taskIds);
 
-                // Retrieve team records referenced by the audit history.
+                // Collect the unique team IDs referenced by team audit records.
                 const teamIds = [
                     ...new Set(
                         auditData
@@ -654,6 +761,7 @@ export default function AuditHistoryPage() {
                     ),
                 ];
 
+                // Retrieve the related team records so the audit descriptions can show team names.
                 const teamData = await getTeamsByIds(teamIds);
 
                 // Only update the state if the page is still active.
@@ -692,11 +800,11 @@ export default function AuditHistoryPage() {
     }, []);
 
     // Rebuild the rename history only when the audit records change.
+    // useMemo caches the result so the history is not rebuilt during unrelated renders.
     const titleHistory = useMemo(() => buildTitleHistory(logs), [logs]);
 
     // Filter audit records according to the selected filters and search text.
-    // useMemo keeps this from re-running (and re-reading every record) when only
-    // something unrelated changes, such as typing in the page number box.
+    // useMemo avoids repeating the filtering and search work when its dependencies have not changed.
     const filteredLogs = useMemo(() => {
         // Convert the search text to lowercase so the search is not case-sensitive.
         const searchText = searchQuery.toLowerCase();
@@ -715,12 +823,12 @@ export default function AuditHistoryPage() {
             const matchesEntity =
                 selectedEntity === 'All Entities' || log.entity === selectedEntity;
 
-            // Skip the expensive text search when the record already failed a filter.
+            // Skip the text search when the record already failed one of the selected filters.
             if (!matchesUser || !matchesAction || !matchesEntity) {
                 return false;
             }
 
-            // An empty search matches everything.
+            // An empty search matches every record that passed the selected filters.
             if (!searchText) {
                 return true;
             }
@@ -728,7 +836,7 @@ export default function AuditHistoryPage() {
             // Find the user who performed the action using their user ID.
             const user = users.find((item) => item.id === log.user_id);
 
-            // Combine the audit record information into one string for searching.
+            // Combine relevant audit information into one searchable string.
             const searchableText = [
                 // Include the user's name, or use Unknown user if no matching user is found.
                 user?.name ?? 'Unknown user',
@@ -793,16 +901,21 @@ export default function AuditHistoryPage() {
     // slice() returns a new array without changing the original filteredLogs array.
     const paginatedLogs = filteredLogs.slice(startIndex, startIndex + pageSize);
 
-    // Watch the table box and note whether it scrolls sideways. Only then is it
-    // announced as a region and reachable with the Tab key. In the narrow "card"
-    // layout nothing scrolls, so it is not an extra, pointless Tab stop.
+    // Check whether there are any records to display.
+    // This is also used to decide whether the table wrapper needs accessibility settings.
     const hasRows = filteredLogs.length > 0;
 
+    // Observe the table size to determine whether its wrapper needs horizontal scrolling.
     useEffect(() => {
         const wrap = tableWrapRef.current;
+
+        // ResizeObserver is used to detect changes to an element's dimensions.
+        // Skip this effect if the element or browser feature is unavailable.
         if (!wrap || typeof ResizeObserver === 'undefined') return;
 
         const observer = new ResizeObserver(() => {
+            // Compare the table content width with the visible wrapper width.
+            // A larger scrollWidth means the content extends beyond the visible area.
             setIsTableScrollable(wrap.scrollWidth > wrap.clientWidth + 1);
         });
 
@@ -811,6 +924,7 @@ export default function AuditHistoryPage() {
         const table = wrap.querySelector('table');
         if (table) observer.observe(table);
 
+        // Stop observing when the effect is cleaned up.
         return () => observer.disconnect();
     }, [isLoading, error, hasRows, currentPage]);
 
@@ -850,6 +964,7 @@ export default function AuditHistoryPage() {
         selectedEntity !== 'All Entities' ||
         searchQuery !== '';
 
+    // Show a loading message while the audit records and related data are being retrieved.
     if (isLoading) {
         return (
             <div className="audit-history-page" aria-busy="true">
@@ -862,6 +977,7 @@ export default function AuditHistoryPage() {
         );
     }
 
+    // Show an error message instead of the audit history if loading failed.
     if (error) {
         return (
             <div className="audit-history-page">
@@ -1000,9 +1116,12 @@ export default function AuditHistoryPage() {
                                 const backgroundColor =
                                     (log.user_id ? avatarColors[log.user_id] : undefined) ??
                                     '#808080';
+
                                 return (
                                     <tr key={log.id}>
                                         <td className="audit-history-col-when">
+                                            {/* The time element provides a machine-readable date
+                                                through dateTime while showing a formatted date to users. */}
                                             <time dateTime={log.changed_at}>
                                                 {formatDate(log.changed_at)}
                                             </time>
@@ -1013,6 +1132,8 @@ export default function AuditHistoryPage() {
                                                 <span
                                                     className="audit-history-avatar"
                                                     style={{
+                                                        // Use a transparent background when a profile 
+                                                        // picture is available.
                                                         backgroundColor: avatarUrl
                                                             ? 'transparent'
                                                             : backgroundColor,
@@ -1021,8 +1142,12 @@ export default function AuditHistoryPage() {
                                                     aria-hidden="true"
                                                 >
                                                     {avatarUrl ? (
+                                                        // Show the user's uploaded profile picture when 
+                                                        // available.
                                                         <img src={avatarUrl} alt="" />
                                                     ) : (
+                                                        // Otherwise, display initials as the avatar 
+                                                        // fallback.
                                                         getInitials(name)
                                                     )}
                                                 </span>
@@ -1034,6 +1159,8 @@ export default function AuditHistoryPage() {
 
                                         <td className="audit-history-col-what">
                                             <span className="audit-history-description">
+                                                {/* Convert the audit record into a readable activity 
+                                                    description. */}
                                                 {describeLog(
                                                     log,
                                                     users,
@@ -1045,6 +1172,9 @@ export default function AuditHistoryPage() {
                                                     sections,
                                                 )}
                                             </span>
+
+                                            {/* Show the raw field changes only for records that do not
+                                                already have a dedicated readable description above. */}
                                             {log.changes &&
                                                 !(
                                                     log.entity === 'task' &&
@@ -1106,6 +1236,9 @@ export default function AuditHistoryPage() {
                     </table>
                 )}
             </div>
+
+            {/* Pagination controls allow users to move through the filtered audit records
+                without displaying every matching record on the page at once. */}
             <nav className="audit-history-pagination" aria-label="Audit history pages">
                 <p
                     className="audit-history-count"
@@ -1164,6 +1297,8 @@ export default function AuditHistoryPage() {
                                 setCurrentPage(nextPage);
                             }}
                             onKeyDown={(e) => {
+                                // Pressing Enter moves focus away from the input,
+                                // which triggers onBlur and applies the entered page number.
                                 if (e.key === 'Enter') {
                                     e.currentTarget.blur();
                                 }

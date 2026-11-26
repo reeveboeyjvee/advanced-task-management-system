@@ -103,6 +103,14 @@ The entries below document significant AI-assisted development discussions. The 
 - **Verification:** `npm run build` completed successfully. The bundle-size warning remained visible and was not misreported as a failed build.
 - **Lesson learned:** Build warnings and build errors are different. A successful build does not mean every performance concern has been resolved, so bundle-size warnings should be understood and considered separately from functional correctness.
 
+### 4.9 Responsive Design and Accessibility Improvements
+
+- **Important questions asked:** How should the application adapt to different screen sizes and orientations, including mobile phones, tablets and desktop screens? How can accessibility issues involving keyboard navigation, focus visibility, form labels, modal dialogs and interactive components be addressed without unnecessarily changing the existing interface?
+- **Problems encountered:** Some application layouts and form dialogs needed adjustments on smaller screens and in landscape orientation. Certain interactive elements also required accessibility improvements, including properly associated form labels, keyboard focus management and preventing keyboard focus from escaping an open modal dialog.
+- **Solutions explored and attempted:** ChatGPT helped investigate responsive CSS layouts, media queries, viewport behaviour, scrolling and component-specific styling. Accessibility discussions covered semantic HTML, accessible form labels, keyboard interaction, visible focus indicators and focus trapping in modal dialogs. Suggested changes were reviewed and adapted to the existing components and styling to preserve the application's established design and functionality.
+- **Verification:** Responsive layouts were checked at different viewport sizes and orientations, including mobile landscape layouts and form dialogs. Keyboard navigation was tested, including Tab and Shift+Tab behaviour within the Task Dialog to confirm that focus remained inside the open dialog. Form-label accessibility warnings were also reviewed and addressed through appropriate semantic markup. Relevant changes were checked in the browser and through the project's TypeScript and production build workflow.
+- **Lesson learned:** Responsive design involves more than reducing element sizes; layouts must also accommodate different screen orientations, content lengths and scrolling requirements. Accessibility should be considered alongside visual design, including semantic structure, keyboard navigation, focus management and clear form labels. Small, targeted improvements can make an existing interface more usable without requiring a complete redesign.
+
 ## 5. Verification and Testing
 
 AI assistance was not treated as a replacement for testing. Suggested changes were checked against the existing project and verified through appropriate development checks.

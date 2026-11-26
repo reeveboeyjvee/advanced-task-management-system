@@ -10,38 +10,59 @@ import type { ChecklistItem } from '../../types/checklist';
 import '../../styles/AuditHistoryPanel.css';
 
 interface AuditHistoryPanelProps {
+    // The type of record whose activity history should be displayed.
     entity: Audit['entity'];
+
+    // The ID identifies the specific task, project or other record.
     entityId: string;
+
+    // Changes when the parent requests the panel to reload its activity history.
     refreshKey?: number;
 }
 
-// Capitalise the first letter, for example "updated" becomes "Updated".
+// Capitalise the first letter of an action for readable activity descriptions.
 function capitalize(value: string) {
     return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-// Retrieve the names of newly added tags from the audit change data.
+// Extract newly added tag names from the audit change data.
 function getAddedTagNames(value: unknown): string[] {
-    // Check that the value is an array before using array methods.
+    // Audit data may contain different value types, so validate it before using array methods.
     if (!Array.isArray(value)) return [];
 
-    // Keep only string values because tag names are stored as text.
+    // A type predicate confirms that each returned value is a string.
     return value.filter((name): name is string => typeof name === 'string');
 }
 
-// Retrieve the names of removed tags from the audit change data.
+// Extract removed tag names from the audit change data.
 function getRemovedTagNames(value: unknown): string[] {
-    // Check that the value is an array before using array methods.
+    // Return an empty list when the stored value is not an array.
     if (!Array.isArray(value)) return [];
 
-    // Keep only string values so the returned list contains valid tag names.
+    // Keep only valid tag names so the UI does not display unexpected value types.
     return value.filter((name): name is string => typeof name === 'string');
 }
 
-// Convert database field names into readable labels.
+// Retrieve the prerequisite task's title from a dependency audit change.
+function getDependencyTaskTitle(value: unknown): string {
+    // Check the object's structure before accessing its title property.
+    if (
+        typeof value === 'object' &&
+        value !== null &&
+        'title' in value &&
+        typeof value.title === 'string'
+    ) {
+        return value.title;
+    }
+
+    // Provide a fallback when the dependency title is missing from the audit record.
+    return 'Unavailable task';
+}
+
+// Convert database field names into labels that are easier to understand.
 function getFieldLabel(field: string, entity: Audit['entity']) {
     const fieldLabels: Record<string, string> = {
-        // A task's title is shown as "Task Title".
+        // Use a more specific label for task titles.
         title: entity === 'task' ? 'Task Title' : 'Title',
         name: 'Name',
         description: 'Description',
@@ -58,53 +79,55 @@ function getFieldLabel(field: string, entity: Audit['entity']) {
         recurrence: 'Recurrence',
     };
 
-    // Use the custom label when one exists; otherwise, format the database field name.
+    // Use a custom label when available; otherwise, convert snake_case into readable text.
     return (
         fieldLabels[field] ??
         field.replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
     );
 }
 
-// Format date values into DD/MM/YYYY using Malaysia's timezone.
+// Format date values as DD/MM/YYYY using the shared date utility.
 function formatAuditDate(value: unknown): string {
-    // Show None when the field does not contain a date.
+    // Display None when the field has no date value.
     if (value === null || value === undefined || value === '') {
         return 'None';
     }
 
-    // Handle JavaScript Date objects.
+    // Audit values may already be JavaScript Date objects.
     if (value instanceof Date) {
-        // Check that the Date object contains a valid date.
+        // Invalid Date objects cannot be formatted reliably.
         if (Number.isNaN(value.getTime())) return 'Invalid date';
 
+        // Convert the Date to ISO format before using the shared date formatter.
         return formatDateOnly(value.toISOString());
     }
 
-    // Convert non-string values to text without attempting date formatting.
+    // Keep non-string values as text instead of treating them as dates.
     if (typeof value !== 'string') {
         return String(value);
     }
 
+    // Use the project's common date formatting to keep date displays consistent.
     return formatDateOnly(value);
 }
 
-// Show recurrence values with a capital first letter.
+// Format recurrence values into readable labels.
 function formatRecurrence(value: unknown): string {
-    // Display None when recurrence is not set or is disabled.
+    // Treat an unset or disabled recurrence as having no repeat schedule.
     if (value === null || value === undefined || value === '' || value === 'none') {
-        return 'None';
+        return 'No Repeat';
     }
 
-    // Format text values so they have a capital first letter.
+    // Standardise the capitalisation of recurrence names.
     if (typeof value === 'string') {
         return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
     }
 
-    // Convert other recurrence values into readable JSON text.
+    // Convert unexpected structured values into text rather than displaying an object directly.
     return JSON.stringify(value);
 }
 
-// Format audit values before displaying them in React.
+// Convert raw audit values into readable text before rendering them in React.
 function formatAuditValue(
     field: string,
     value: unknown,
@@ -112,76 +135,74 @@ function formatAuditValue(
     projects: { id: string; name: string }[],
     sections: { id: string; name: string }[] = [],
 ): string {
-    // Display Unassigned when no assignee is selected.
+    // Replace the stored user ID with the person's name.
     if (field === 'assignee_id') {
         if (!value) return 'Unassigned';
 
-        // Find the user whose ID matches the value stored in the audit log.
+        // Match the audit value against the user records available in shared state.
         const user = users.find((item) => item.id === String(value));
 
         return user?.name ?? 'Unknown user';
     }
 
-    // Display the project name instead of its database ID.
+    // Replace the project ID with its display name.
     if (field === 'project_id') {
         if (!value) return 'None';
 
-        // Find the project using the ID recorded in the audit log.
         const project = projects.find((item) => item.id === String(value));
 
         return project?.name ?? 'Unknown project';
     }
 
-    // Display the section name instead of its database ID.
+    // Replace the section ID with its display name.
     if (field === 'section_id') {
         if (!value) return 'None';
 
-        // Find the section using its recorded ID.
         const section = sections.find((item) => item.id === String(value));
 
         return section?.name ?? 'Unknown section';
     }
 
-    // Display recurrence as Weekly, Daily or Monthly.
+    // Recurrence values need their own formatting rules.
     if (field === 'recurrence') {
         return formatRecurrence(value);
     }
 
-    // Format task and project dates.
+    // Use the common date formatter for date-related fields.
     if (field === 'due_date' || field === 'start_date' || field === 'end_date') {
         return formatAuditDate(value);
     }
 
-    // Display None when the audit value is empty.
+    // Represent missing values consistently throughout the activity history.
     if (value === null || value === undefined || value === '') {
         return 'None';
     }
 
-    // Convert valid Date objects into readable local date and time text.
+    // Convert valid Date objects into readable date and time text.
     if (value instanceof Date) {
         return Number.isNaN(value.getTime()) ? 'Invalid date' : value.toLocaleString();
     }
 
-    // Convert object values into JSON text so they can be displayed.
+    // JSON.stringify converts object values into text that can be displayed by React.
     if (typeof value === 'object') {
         return JSON.stringify(value);
     }
 
-    // Convert remaining values, such as numbers and booleans, into strings.
+    // Convert primitive values such as strings, numbers and booleans into display text.
     return String(value);
 }
 
-// Format the activity timestamp using Malaysia's timezone.
+// Format an activity timestamp in Malaysia's timezone.
 function formatTimestamp(value: string | Date): string {
-    // Convert the stored timestamp into a JavaScript Date object.
+    // Convert the stored timestamp into a Date object for formatting.
     const date = new Date(value);
 
-    // Show a fallback when the timestamp cannot be converted into a valid date.
+    // Avoid displaying an incorrect date when the timestamp is invalid.
     if (Number.isNaN(date.getTime())) {
         return 'Unknown date';
     }
 
-    // Display the timestamp in Malaysia time using a consistent date and time format.
+    // Explicitly use Asia/Kuala_Lumpur so the displayed activity time is Malaysia time.
     return date.toLocaleString('en-GB', {
         timeZone: 'Asia/Kuala_Lumpur',
         day: '2-digit',
@@ -193,7 +214,7 @@ function formatTimestamp(value: string | Date): string {
     });
 }
 
-// Generate up to two initials for the user avatar.
+// Generate up to two initials for the user's fallback avatar.
 function getInitials(name: string) {
     return name
         .split(' ')
@@ -203,28 +224,29 @@ function getInitials(name: string) {
         .join('');
 }
 
-// Calculate readable avatar text colour.
+// Choose a readable text colour based on the avatar's background colour.
 function getAvatarTextColor(backgroundColor: string) {
-    // Remove the # symbol before checking the hexadecimal colour value.
+    // Remove the hexadecimal prefix before validating the colour.
     const hex = backgroundColor.replace('#', '');
 
-    // Use white text when the background colour is not a valid six-digit hexadecimal value.
+    // Use white as a fallback when the background is not a valid six-digit hex colour.
     if (!/^[0-9a-fA-F]{6}$/.test(hex)) {
         return '#FFFFFF';
     }
 
-    // Convert the hexadecimal colour into its red, green and blue values.
+    // Convert each hexadecimal colour channel into a number between 0 and 255.
     const red = parseInt(hex.slice(1, 3), 16);
     const green = parseInt(hex.slice(3, 5), 16);
     const blue = parseInt(hex.slice(5, 7), 16);
 
-    // Calculate brightness to choose a text colour that is easier to read.
+    // Estimate brightness using the relative contribution of each RGB channel.
     const luminance = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
 
+    // Use dark text on brighter backgrounds and white text on darker backgrounds.
     return luminance > 0.55 ? '#17181d' : '#ffffff';
 }
 
-// Generate readable activity descriptions for subtasks and checklist items.
+// Build a readable description for task, subtask and checklist activity.
 function getActivityDescription(
     log: Audit,
     selectedTaskId: string,
@@ -232,13 +254,14 @@ function getActivityDescription(
     checklistItems: ChecklistItem[],
     historyLogs: Audit[],
 ): string {
-    // Find the task associated with this activity log.
+    // Find the task record associated with this audit entry.
     const task = tasks.find((item) => item.id === log.entity_id);
 
-    // Find its parent task when the activity belongs to a subtask.
+    // A task with a parent_task_id is a subtask or nested checklist item.
     const parentTask = tasks.find((item) => item.id === task?.parent_task_id);
 
-    // Find the parent's latest title change at or before this activity.
+    // Find the most recent parent-title change that happened before this activity.
+    // This helps preserve the correct task name when its title has changed over time.
     const parentTitleLog = historyLogs
         .filter(
             (entry) =>
@@ -246,10 +269,10 @@ function getActivityDescription(
                 entry.changes?.title &&
                 new Date(entry.changed_at).getTime() <= new Date(log.changed_at).getTime(),
         )
-        // Sort the matching title changes from newest to oldest.
+        // Sort title changes from newest to oldest so the first entry is the relevant one.
         .sort((a, b) => new Date(b.changed_at).getTime() - new Date(a.changed_at).getTime())[0];
 
-    // Use the parent's title as it was at the time of the activity.
+    // Prefer the historical title; fall back to the current title when no history is available.
     const parentTaskTitle = String(
         parentTitleLog?.changes?.title?.new ??
             parentTitleLog?.changes?.title?.old ??
@@ -257,32 +280,32 @@ function getActivityDescription(
             'Untitled task',
     );
 
-    // Use the old title for deleted tasks and the current or new title for other actions.
+    // Deleted records may no longer have a current title, so use the old audit value.
     const taskTitle = String(
         log.action === 'deleted'
             ? (log.changes?.title?.old ?? task?.title ?? 'Untitled task')
             : (log.changes?.title?.new ?? task?.title ?? 'Untitled task'),
     );
 
-    // Check whether the activity belongs to a direct subtask or a nested checklist item.
+    // Determine the task's position in the hierarchy relative to the selected task.
     const isSubtask = task?.parent_task_id === selectedTaskId;
     const isNestedItem = parentTask?.parent_task_id === selectedTaskId;
 
-    // Identify checklist item activity recorded in the task's audit history.
+    // Checklist item changes are stored using a field name that includes the item ID.
     const checklistChange = Object.entries(log.changes ?? {}).find(([field]) =>
         /^checklist_item_(created|deleted|text|completed):/.test(field),
     );
 
     if (checklistChange) {
-        // Separate the checklist field name from the recorded change information.
+        // Separate the audit field name from the old and new values recorded for the change.
         const [field, change] = checklistChange;
         const [, action, itemId] =
             field.match(/^checklist_item_(created|deleted|text|completed):(.+)$/) ?? [];
 
-        // Find the checklist item using the ID included in the audit field name.
+        // Use the checklist record when available to obtain its current text.
         const checklistItem = checklistItems.find((item) => item.id === itemId);
 
-        // Use the current checklist text or the old/new text saved in the audit log.
+        // For deleted items, the old text is needed because the record may no longer exist.
         const itemTitle =
             checklistItem?.text ??
             String(
@@ -293,7 +316,7 @@ function getActivityDescription(
                       : 'Checklist',
             );
 
-        // Set a default description before checking the specific checklist action.
+        // Start with a general description, then replace it for recognised actions.
         let description = 'Updated checklist';
 
         if (action === 'created') {
@@ -301,7 +324,7 @@ function getActivityDescription(
         } else if (action === 'deleted') {
             description = 'Deleted checklist';
         } else if (action === 'completed') {
-            // Use the old and new completion values to distinguish checking from unchecking.
+            // Compare the previous and current values to identify checking or unchecking.
             if (change.new === true) {
                 description = 'Completed checklist';
             } else if (change.old === true && change.new === false) {
@@ -309,11 +332,11 @@ function getActivityDescription(
             }
         }
 
-        // Include the task and checklist item names in the activity description.
+        // Include the task and checklist item names to show where the change occurred.
         return `${description} (at ${taskTitle}): ${itemTitle}`;
     }
 
-    // Describe activities involving nested checklist items using their parent task's title.
+    // Describe checklist records that are represented as nested tasks.
     if (isNestedItem) {
         if (log.action === 'created')
             return `Added checklist (at ${parentTaskTitle}): ${taskTitle}`;
@@ -327,7 +350,7 @@ function getActivityDescription(
             return `Updated checklist (at ${parentTaskTitle}): ${taskTitle}`;
     }
 
-    // Describe activities involving direct subtasks separately from their parent task.
+    // Give direct subtasks their own activity descriptions instead of treating them as parent tasks.
     if (isSubtask) {
         if (log.action === 'created') return `Added subtask: ${taskTitle}`;
         if (log.action === 'deleted') return `Deleted subtask: ${taskTitle}`;
@@ -337,12 +360,12 @@ function getActivityDescription(
         if (log.action === 'updated') return `Updated subtask: ${taskTitle}`;
     }
 
-    // Display tag assignments as a task update, not a separate tag activity.
+    // Tag changes are part of the task update, so keep them under one activity description.
     if (log.changes?.tags_added || log.changes?.tags_removed) {
         return 'Updated Task';
     }
 
-    // Use a general description when the activity is not a subtask or checklist change.
+    // Use a general task description for other activity types.
     return `${capitalize(log.action)} Task`;
 }
 
@@ -351,100 +374,99 @@ export default function AuditHistoryPanel({
     entityId,
     refreshKey = 0,
 }: AuditHistoryPanelProps) {
-    // Store the activity history retrieved from the database.
+    // React state stores the data and UI status needed by this panel.
     const [logs, setLogs] = useState<Audit[]>([]);
 
-    // Store the tasks associated with the activity history.
+    // Task records provide titles and parent relationships for activity descriptions.
     const [tasks, setTasks] = useState<Task[]>([]);
 
-    // Store checklist items belonging to the selected task and its subtasks.
+    // Checklist records provide readable item names for checklist-related activities.
     const [checklistItems, setChecklistItems] = useState<ChecklistItem[]>([]);
 
-    // Track whether the activity history panel is expanded.
+    // Controls whether the activity history section is visible.
     const [isExpanded, setIsExpanded] = useState(false);
 
-    // Track whether the activity history is loading.
+    // Tracks the loading state so the UI can show progress while requests are running.
     const [isLoading, setIsLoading] = useState(false);
 
-    // Store an error message if loading fails.
+    // Stores a readable error message if the history cannot be retrieved.
     const [error, setError] = useState<string | null>(null);
 
-    // Retrieve user profiles and avatar colours.
+    // Read user details and avatar information from the shared application state.
     const { users, avatarColors, avatarUrls } = usePeopleState();
 
-    // Retrieve project and section information for displaying readable names in the history.
+    // Read project and section records so audit IDs can be displayed as names.
     const { projects, archivedProjects, sections } = useProjectState();
 
-    // Load activity history only when the panel is expanded.
+    // Load the history when the panel is expanded or when its target needs refreshing.
     useEffect(() => {
-        // Do not request activity data while the panel is collapsed.
+        // Avoid unnecessary database requests while the panel is hidden.
         if (!isExpanded) return;
 
-        // Track whether this effect is still active before updating component state.
+        // This flag prevents an outdated asynchronous request from updating the component.
         let isActive = true;
 
         async function loadHistory() {
             try {
-                // Show the loading message and clear any previous error.
+                // Start the loading state and remove any previous error message.
                 setIsLoading(true);
                 setError(null);
 
-                // Retrieve the activity records for the selected entity.
+                // Retrieve the audit records for the selected entity.
                 const auditData = await getAuditLogs(entity, entityId);
 
                 if (entity === 'task') {
-                    // Collect unique task IDs from the selected task and its activity records.
-                    // These records may include tasks that have since been soft-deleted.
+                    // Collect unique task IDs from the selected task and its audit records.
+                    // Set removes duplicates before the IDs are sent to the API.
                     const taskIds = [
                         ...new Set([entityId, ...auditData.map((log) => log.entity_id)]),
                     ];
 
-                    // Retrieve the task records needed to describe the activity.
+                    // Retrieve task records referenced by the activity history.
                     const initialTasks = await getTasksByIds(taskIds);
 
-                    // Include parent tasks so nested checklist activities can display their names.
+                    // Collect parent IDs so nested activity descriptions can include their parent names.
                     const parentTaskIds = initialTasks
                         .map((task) => task.parent_task_id)
                         .filter((id): id is string => Boolean(id));
 
-                    // Retrieve the original task records together with their parent tasks.
+                    // Fetch the task records and their parents without requesting duplicate IDs.
                     const taskData = await getTasksByIds([
                         ...new Set([...taskIds, ...parentTaskIds]),
                     ]);
 
-                    // Retrieve checklist items belonging to the selected task and its subtasks.
+                    // Load checklist records related to the selected task and its subtasks.
                     const checklistData = await getChecklistItemsByTaskIds(taskIds);
 
-                    // Update the panel only if it is still active.
-                    // This prevents an older request from updating state after the panel is closed.
+                    // Update state only if this request still belongs to the active effect.
                     if (isActive) {
                         setLogs(auditData);
                         setTasks(taskData);
                         setChecklistItems(checklistData);
                     }
                 } else if (isActive) {
-                    // For projects and other supported entities, only the audit records are needed.
+                    // Other entity types only need their audit records for this panel.
                     setLogs(auditData);
                 }
             } catch (error) {
-                // Display the error only if this effect is still active.
+                // Ignore errors from requests that are no longer active.
                 if (isActive) {
                     setError(
                         error instanceof Error ? error.message : 'Unable to load activity history.',
                     );
                 }
             } finally {
-                // Stop the loading indicator after the requests finish.
+                // Clear the loading state after the request sequence finishes.
                 if (isActive) {
                     setIsLoading(false);
                 }
             }
         }
 
-        // Start retrieving the activity history.
+        // Run the asynchronous data-loading function.
         loadHistory();
 
-        // Mark the effect as inactive when the panel closes or its dependencies change.
+        // Cleanup runs when the panel closes or the effect is restarted.
         return () => {
             isActive = false;
         };
@@ -456,7 +478,7 @@ export default function AuditHistoryPanel({
                 type="button"
                 className="audit-panel-toggle"
                 aria-expanded={isExpanded}
-                // Expand or collapse the activity history when the button is clicked.
+                // Update the expanded state when the user opens or closes the panel.
                 onClick={() => setIsExpanded((expanded) => !expanded)}
             >
                 <span className="audit-panel-toggle-content">
@@ -478,7 +500,7 @@ export default function AuditHistoryPanel({
                     <span>Activity History</span>
                 </span>
 
-                {/* Change the chevron styling to show whether the panel is expanded. */}
+                {/* The CSS class changes when expanded so the chevron can indicate the panel state. */}
                 <span className={`audit-panel-chevron ${isExpanded ? 'expanded' : ''}`}>▼</span>
             </button>
 
@@ -489,47 +511,49 @@ export default function AuditHistoryPanel({
                         <p>Track changes made to this {entity}.</p>
                     </div>
 
-                    {/* Show the appropriate message depending on the current loading state. */}
+                    {/* Render one of the loading, error, empty or populated states. */}
                     {isLoading ? (
                         <p className="audit-panel-message">Loading activity history...</p>
                     ) : error ? (
-                        // Display loading errors so the user knows why the history is unavailable.
+                        // role="alert" helps assistive technology announce the error.
                         <p className="audit-panel-error" role="alert">
                             {error}
                         </p>
                     ) : logs.length === 0 ? (
-                        // Show an empty state when no activity records have been found.
+                        // An empty state explains that the request succeeded but found no records.
                         <p className="audit-panel-empty">No activity recorded yet.</p>
                     ) : (
                         <div className="audit-panel-list">
                             {logs.map((log) => {
-                                // Find the user who performed this activity.
+                                // Match the audit user ID with the user profile for this activity.
                                 const user = users.find((item) => item.id === log.user_id);
                                 const name = user?.name ?? 'Unknown user';
 
-                                // Retrieve the actor's profile picture and fallback avatar color.
+                                // Use the user's uploaded avatar when available, otherwise use a coloured initials avatar.
                                 const avatarUrl = log.user_id ? avatarUrls[log.user_id] : undefined;
                                 const backgroundColor =
                                     (log.user_id ? avatarColors[log.user_id] : undefined) ??
                                     '#808080';
 
-                                // Identify actions that do not need the normal field-change display.
+                                // These actions are described separately and do not need normal field comparisons.
                                 const isSpecialAction = [
                                     'deleted',
                                     'archived',
                                     'restored',
                                 ].includes(log.action);
 
-                                // Hide internal metadata fields from the activity history.
+                                // Remove internal audit metadata because it is not a user-facing field change.
                                 const visibleChanges = Object.entries(log.changes ?? {}).filter(
                                     ([field]) =>
                                         field !== 'entity_name' &&
                                         field !== 'task_context' &&
                                         field !== 'tags_added' &&
-                                        field !== 'tags_removed',
+                                        field !== 'tags_removed' &&
+                                        field !== 'dependency_added' &&
+                                        field !== 'dependency_removed',
                                 );
 
-                                // Retrieve tag names separately so they can be displayed as readable changes.
+                                // Tag and dependency changes are displayed separately using their own labels.
                                 const addedTagNames = getAddedTagNames(
                                     log.changes?.tags_added?.new,
                                 );
@@ -537,10 +561,17 @@ export default function AuditHistoryPanel({
                                     log.changes?.tags_removed?.old,
                                 );
 
+                                // Read the related task title from the dependency change metadata.
+                                const dependencyTitle = log.changes?.dependency_added
+                                    ? getDependencyTaskTitle(log.changes.dependency_added.new)
+                                    : log.changes?.dependency_removed
+                                        ? getDependencyTaskTitle(log.changes.dependency_removed.old)
+                                        : null;
+
                                 return (
                                     <article key={log.id} className="audit-panel-entry">
                                         <div className="audit-panel-entry-header">
-                                            {/* Display the user's profile picture, or initials when no picture is available. */}
+                                            {/* Show the profile image when available, with initials as a fallback. */}
                                             <div
                                                 className="audit-history-avatar"
                                                 style={{
@@ -564,6 +595,7 @@ export default function AuditHistoryPanel({
                                                 <p className="audit-panel-description">
                                                     <strong>{name}</strong>{' '}
                                                     {entity === 'task' ? (
+                                                        // Task activities use custom descriptions for subtasks and checklist items.
                                                         getActivityDescription(
                                                             log,
                                                             entityId,
@@ -573,14 +605,14 @@ export default function AuditHistoryPanel({
                                                         )
                                                     ) : (
                                                         <>
-                                                            {/* Generate a readable description for project and other entity activities. */}
+                                                            {/* Other entity types use a general action and entity description. */}
                                                             {capitalize(log.action)}{' '}
                                                             {capitalize(log.entity)}
                                                             {(isSpecialAction ||
                                                                 log.action === 'created') &&
                                                                 log.changes?.title && (
                                                                     <>
-                                                                        {/* Include the entity title for creation, deletion, archive and restore activities. */}
+                                                                        {/* Include the record's title for important lifecycle actions. */}
                                                                         :{' '}
                                                                         {formatAuditValue(
                                                                             'title',
@@ -606,17 +638,18 @@ export default function AuditHistoryPanel({
                                                 </small>
                                             </div>
                                         </div>
-                                        {/* Display all changed task fields and tag assignments together. */}
+                                        {/* Show field changes and related metadata when the action supports them. */}
                                         {(visibleChanges.length > 0 ||
                                             addedTagNames.length > 0 ||
-                                            removedTagNames.length > 0) &&
+                                            removedTagNames.length > 0 ||
+                                            dependencyTitle !== null) &&
                                             !isSpecialAction &&
                                             log.action !== 'created' &&
                                             !visibleChanges.some(([field]) =>
                                                 field.startsWith('checklist_item_'),
                                             ) && (
                                                 <div className="audit-panel-changes">
-                                                    {/* Show the previous and updated values for each changed field. */}
+                                                    {/* Each field shows its previous value and the value it changed to. */}
                                                     {visibleChanges.map(([field, change]) => (
                                                         <div
                                                             key={field}
@@ -663,7 +696,7 @@ export default function AuditHistoryPanel({
                                                         </div>
                                                     ))}
 
-                                                    {/* Display removed tag names separately from other field changes. */}
+                                                    {/* Show removed tags as a separate activity detail. */}
                                                     {removedTagNames.length > 0 && (
                                                         <div className="audit-panel-change">
                                                             <span className="audit-panel-field">
@@ -680,7 +713,7 @@ export default function AuditHistoryPanel({
                                                         </div>
                                                     )}
 
-                                                    {/* Display newly added tag names separately from other field changes. */}
+                                                    {/* Show added tags separately so they are easy to identify. */}
                                                     {addedTagNames.length > 0 && (
                                                         <div className="audit-panel-change">
                                                             <span className="audit-panel-field">
@@ -692,6 +725,23 @@ export default function AuditHistoryPanel({
                                                             <div className="audit-panel-values">
                                                                 <span className="audit-panel-new-value">
                                                                     {addedTagNames.join(', ')}
+                                                                </span>
+                                                            </div>
+                                                        </div>
+                                                    )}
+
+                                                    {/* Display the dependency change without exposing its internal audit structure. */}
+                                                    {dependencyTitle !== null && (
+                                                        <div className="audit-panel-change">
+                                                            <span className="audit-panel-field">
+                                                                {log.changes?.dependency_added
+                                                                    ? 'Added Dependency'
+                                                                    : 'Removed Dependency'}
+                                                            </span>
+
+                                                            <div className="audit-panel-values">
+                                                                <span className="audit-panel-new-value">
+                                                                    {dependencyTitle}
                                                                 </span>
                                                             </div>
                                                         </div>

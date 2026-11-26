@@ -28,6 +28,9 @@ export default function RenameViewDialog({
         // Check dialog.open first to avoid calling the methods unnecessarily.
         if (isOpen && !dialog.open) {
             dialog.showModal();
+
+            // Keep focus on the dialog instead of automatically focusing the input.
+            dialog.focus();
         } else if (!isOpen && dialog.open) {
             dialog.close();
         }
@@ -148,7 +151,6 @@ export default function RenameViewDialog({
                         placeholder="Enter view name"
                         maxLength={100}
                         required
-                        autoFocus
                     />
                 </div>
 

@@ -53,6 +53,24 @@ export default function EditViewDialog({
     const [groupBy, setGroupBy] = useState<TaskGroupBy>('section');
     const [layout, setLayout] = useState<SavedLayout>('list');
 
+    // Check whether the current form settings differ from the saved configuration.
+    const hasChanges = !!view && (
+        searchText !== view.configuration.filters.searchText ||
+        selectedProjectId !== view.configuration.filters.selectedProjectId ||
+        selectedStatus !== view.configuration.filters.selectedStatus ||
+        selectedPriority !== view.configuration.filters.selectedPriority ||
+        selectedAssigneeId !== view.configuration.filters.selectedAssigneeId ||
+        selectedTagId !== view.configuration.filters.selectedTagId ||
+        selectedDateField !== view.configuration.filters.selectedDateField ||
+        selectedDatePreset !== view.configuration.filters.selectedDatePreset ||
+        dateFrom !== view.configuration.filters.dateFrom ||
+        dateTo !== view.configuration.filters.dateTo ||
+        sortField !== view.configuration.sorting.sortField ||
+        sortDirection !== view.configuration.sorting.sortDirection ||
+        groupBy !== view.configuration.grouping.groupBy ||
+        layout !== view.configuration.layout.viewType
+    );
+
     // Open or close the dialog when its visibility changes.
     useEffect(() => {
         const dialog = dialogRef.current;
@@ -62,6 +80,12 @@ export default function EditViewDialog({
         // Checking dialog.open prevents calling these methods unnecessarily.
         if (isOpen && !dialog.open) {
             dialog.showModal();
+
+            // Reset the dialog's scroll position when it opens.
+            dialog.scrollTop = 0;
+
+            // Keep focus on the dialog instead of automatically focusing a form field.
+            dialog.focus();
         } else if (!isOpen && dialog.open) {
             dialog.close();
         }
@@ -227,7 +251,6 @@ export default function EditViewDialog({
                         // Controlled input: React state stores the current input value.
                         onChange={(e) => setSearchText(e.target.value)}
                         placeholder="Search by task title or description"
-                        autoFocus
                     />
                 </div>
 
@@ -436,7 +459,11 @@ export default function EditViewDialog({
                     <button type="button" className="save-view-cancel" onClick={onClose}>
                         Cancel
                     </button>
-                    <button type="submit" className="save-view-submit">
+                    <button
+                        type="submit"
+                        className="save-view-submit"
+                        disabled={!hasChanges}
+                    >
                         Update
                     </button>
                 </div>

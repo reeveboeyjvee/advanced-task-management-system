@@ -37,16 +37,22 @@ import TagSelect from './TagSelect';
 import { getTaskTagIds } from '../../api/tagApi';
 import { getTeamMembers } from '../../api/teamMemberApi';
 
+// The form returns task details together with the selected tag IDs.
 export type TaskFormSubmitData = CreateTaskInput & { tagIds: string[] };
 
 interface TaskFormProps {
+    // Existing task data is supplied when editing; otherwise the form creates a new task.
     task?: Task | null;
     initialProjectId?: string | null;
     projects: Project[];
     sections: Section[];
     tasks: Task[];
     dependencies: TaskDependency[];
+
+    // Notify the parent when the selected project changes.
     onProjectChange?: (projectId: string | null) => void;
+
+    // These callbacks allow the parent component to handle saving and schedule updates.
     onRescheduleTask: (taskId: string, dates: TaskScheduleDates) => Promise<boolean>;
     onSubmit: (task: TaskFormSubmitData) => Promise<boolean>;
     onCancel: () => void;
@@ -54,6 +60,7 @@ interface TaskFormProps {
 }
 
 interface TaskFormValues {
+    // Keep form field names separate from the database column names.
     projectId: string;
     sectionId: string;
     assigneeId: string;
@@ -65,14 +72,17 @@ interface TaskFormValues {
     dueDate: string;
     recurrence: TaskRecurrence | '';
 
-    // Store the IDs of tags selected for this task.
-    // Optional so older saved drafts remain valid.
+    // Store selected tag IDs as part of the form state.
+    // Optional so drafts saved by an older version of the form remain compatible.
     tagIds?: string[];
 }
 
+// Validate saved draft data before treating it as TaskFormValues.
+// A TypeScript type guard checks the runtime data and narrows its type.
 function isTaskFormValues(value: unknown): value is TaskFormValues {
     if (typeof value !== 'object' || value === null) return false;
 
+    // Partial allows the properties to be checked individually before confirming the full type.
     const formValues = value as Partial<TaskFormValues>;
     return (
         typeof formValues.projectId === 'string' &&
@@ -92,6 +102,7 @@ function isTaskFormValues(value: unknown): value is TaskFormValues {
     );
 }
 
+// Convert an existing task or initial project selection into the form's field values.
 function getTaskFormValues(task?: Task | null, initialProjectId?: string | null): TaskFormValues {
     return {
         projectId: task ? (task.project_id ?? '') : (initialProjectId ?? ''),
@@ -101,6 +112,7 @@ function getTaskFormValues(task?: Task | null, initialProjectId?: string | null)
         description: task?.description ?? '',
         priority: task?.priority ?? 'Medium',
         status: task?.status ?? 'To Do',
+        // Date inputs require yyyy-MM-dd values rather than full timestamp strings.
         startDate: toDateInputValue(task?.start_date ?? null),
         dueDate: toDateInputValue(task?.due_date ?? null),
         recurrence: task?.recurrence ?? '',
@@ -120,47 +132,64 @@ export default function TaskForm({
     onCancel,
     children,
 }: TaskFormProps) {
+    // Retrieve the signed-in user so drafts and assignment options can be user-specific.
     const { user } = useAuth();
+
+    // Use a separate draft key for each user and task to avoid mixing saved form data.
     const draftKey = getFormDraftKey(user?.id ?? 'anonymous', 'task', task?.id);
+
+    // Initialise the form from a valid saved draft, or use the task's original values.
     const [formValues, setFormValues] = useState(() =>
         readFormDraft(draftKey, getTaskFormValues(task, initialProjectId), isTaskFormValues),
     );
 
+    // Store validation or submission errors for display in the form.
     const [error, setError] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [isCreating, setIsCreating] = useState(false);
+
+    // Track dependent tasks currently being rescheduled to prevent repeated actions.
     const [reschedulingTaskIds, setReschedulingTaskIds] = useState<Set<string>>(() => new Set());
     const [scheduleActionError, setScheduleActionError] = useState<string | null>(null);
 
-    // Convert the selected calendar dates into their corresponding UTC timestamps.
-    // Start dates use midnight, while due dates use 23:59 Malaysia Time.
+    // Convert date input values into UTC timestamps before checking task dependencies.
+    // Start dates use Malaysia midnight, while due dates use 23:59 Malaysia time.
     const taskStartTimestamp = dateInputToUtcTimestamp(formValues.startDate);
     const taskDueTimestamp = dateInputToUtcTimestamp(formValues.dueDate, true);
 
-    // Check whether this task starts before any prerequisite task finishes.
+    // Check whether the task starts before any prerequisite task is due.
+    // New tasks have no existing dependency conflicts to check.
     const scheduleConflicts = task
         ? getTaskScheduleConflicts(task.id, taskStartTimestamp ?? '', tasks, dependencies)
         : [];
 
-    // Check whether changing this task's finish timestamp affects dependent tasks.
+    // Check whether moving this task's due date would conflict with dependent tasks.
     const dependentScheduleConflicts = task
         ? getDependentTaskScheduleConflicts(task.id, taskDueTimestamp ?? '', tasks, dependencies)
         : [];
 
-    // Store the registered user profiles available for task assignment.
+    // Store the users who are allowed to be assigned to this task.
     const [users, setUsers] = useState<UserListItem[]>([]);
 
-    // Track whether user profiles are still being retrieved.
+    // Track the loading state of the assignee options.
     const [isLoadingUsers, setIsLoadingUsers] = useState<boolean>(true);
 
-    // Store an error if retrieving user profiles fails.
+    // Store an error if the eligible users cannot be retrieved.
     const [userLoadError, setUserLoadError] = useState<string | null>(null);
 
+    // Keep the original tag IDs so the form can detect whether tag assignments changed.
+    const [originalTagIds, setOriginalTagIds] = useState<string[]>([]);
+
+    // Existing tasks need their tag assignments loaded before saving changes.
+    const [isTaskTagsLoaded, setIsTaskTagsLoaded] = useState(!task);
+
+    // Find the team associated with the currently selected project.
     const selectedProjectTeamId =
         projects.find((project) => project.id === formValues.projectId)?.team_id ?? null;
 
-    // Retrieve users who are eligible for assignment based on the selected project.
+    // Load the users who are eligible to be assigned based on the selected project.
     useEffect(() => {
+        // This flag prevents an outdated request from updating state after cleanup.
         let isActive = true;
 
         async function loadEligibleUsers() {
@@ -171,11 +200,10 @@ export default function TaskForm({
                 let eligibleUsers: UserListItem[];
 
                 if (selectedProjectTeamId) {
-                    // Team projects allow their creator and team members.
+                    // Team projects can be assigned to their team members.
                     eligibleUsers = await getTeamMembers(selectedProjectTeamId);
                 } else {
-                    // Personal projects and tasks without a project
-                    // can only be assigned to the logged-in user.
+                    // Personal projects and tasks without a team are limited to the current user.
                     const registeredUsers = await getUsers();
                     eligibleUsers = registeredUsers.filter((profile) => profile.id === user?.id);
                 }
@@ -183,7 +211,7 @@ export default function TaskForm({
                 if (isActive) {
                     setUsers(eligibleUsers);
 
-                    // Clear the assignee if they are no longer eligible.
+                    // Remove the current assignee if they are no longer eligible for this project.
                     setFormValues((currentValues) => ({
                         ...currentValues,
                         assigneeId: eligibleUsers.some(
@@ -199,6 +227,7 @@ export default function TaskForm({
                     console.error('Unable to load eligible assignees:', error);
                 }
             } finally {
+                // Only update the loading state if this effect is still active.
                 if (isActive) {
                     setIsLoadingUsers(false);
                 }
@@ -207,12 +236,13 @@ export default function TaskForm({
 
         loadEligibleUsers();
 
+        // Cleanup prevents an older request from affecting the form after dependencies change.
         return () => {
             isActive = false;
         };
     }, [formValues.projectId, selectedProjectTeamId, user?.id]);
 
-    // Retrieve previously assigned tags when editing an existing task.
+    // Retrieve the existing tag assignments when editing a task.
     useEffect(() => {
         if (!task) return;
 
@@ -224,11 +254,16 @@ export default function TaskForm({
                 const tagIds = await getTaskTagIds(taskId);
 
                 if (isActive) {
+                    // Keep the database assignments as the original values for change detection.
+                    setOriginalTagIds(tagIds);
+
                     setFormValues((currentValues) => ({
                         ...currentValues,
-                        // Preserve tags from a saved draft if they already exist.
+                        // A saved draft takes priority over the task's original tag assignments.
                         tagIds: currentValues.tagIds ?? tagIds,
                     }));
+
+                    setIsTaskTagsLoaded(true);
                 }
             } catch (error) {
                 console.error('Unable to load task tags:', error);
@@ -242,22 +277,51 @@ export default function TaskForm({
         };
     }, [task]);
 
+    // Save the latest form values so unfinished work can be restored later.
     useEffect(() => {
         saveFormDraft(draftKey, formValues);
     }, [draftKey, formValues]);
 
+    // Update only the supplied fields while preserving the rest of the form state.
     function updateFormValues(updates: Partial<TaskFormValues>) {
         setFormValues((currentValues) => ({ ...currentValues, ...updates }));
     }
 
+    // Compare the current values with the original task to detect unsaved changes.
+    const hasChanges = task
+        ? (() => {
+            const originalValues = getTaskFormValues(task);
+
+            // Sort tag IDs so the comparison checks membership, not selection order.
+            const currentTagIds = [...(formValues.tagIds ?? [])].sort();
+            const originalTags = [...originalTagIds].sort();
+
+            return (
+                formValues.projectId !== originalValues.projectId ||
+                formValues.sectionId !== originalValues.sectionId ||
+                formValues.assigneeId !== originalValues.assigneeId ||
+                formValues.title.trim() !== originalValues.title ||
+                formValues.description.trim() !== originalValues.description ||
+                formValues.priority !== originalValues.priority ||
+                formValues.status !== originalValues.status ||
+                formValues.startDate !== originalValues.startDate ||
+                formValues.dueDate !== originalValues.dueDate ||
+                formValues.recurrence !== originalValues.recurrence ||
+                currentTagIds.length !== originalTags.length ||
+                currentTagIds.some((id, index) => id !== originalTags[index])
+            );
+        })()
+        : true;
+
+    // Discard the saved draft when the user cancels the form.
     function handleCancel() {
         clearFormDraft(draftKey);
         onCancel();
     }
 
-    // Move the current task after its latest prerequisite while preserving its duration.
+    // Move the current task after its latest prerequisite while keeping its duration.
     function rescheduleCurrentTask() {
-        // Find the latest valid prerequisite due timestamp.
+        // Find the latest due timestamp among the conflicting prerequisite tasks.
         const latestRequiredDueDate = scheduleConflicts.reduce<string | null>(
             (latestDate, conflict) => {
                 const currentDueDate = conflict.dependencyTask.due_date;
@@ -267,7 +331,7 @@ export default function TaskForm({
                 const parsedCurrentDate = parseUtcDateTime(currentDueDate);
                 const parsedLatestDate = parseUtcDateTime(latestDate);
 
-                // Keep the latest timestamp found so far.
+                // Compare parsed timestamps so the latest prerequisite is selected correctly.
                 if (
                     parsedCurrentDate &&
                     (!parsedLatestDate || parsedCurrentDate.getTime() > parsedLatestDate.getTime())
@@ -280,8 +344,8 @@ export default function TaskForm({
             null,
         );
 
-        // A dependent task must start on the next Malaysia calendar day because its
-        // date input represents midnight, while its prerequisite finishes at 23:59.
+        // The next task starts on the following Malaysia calendar day.
+        // This avoids overlapping a prerequisite that finishes at 23:59.
         const newStartDate = getNextUtcStartTimestamp(latestRequiredDueDate);
 
         if (!newStartDate) {
@@ -289,7 +353,7 @@ export default function TaskForm({
             return;
         }
 
-        // Convert the current form dates into UTC timestamps before shifting the schedule.
+        // Shift both dates together so the task's original duration is preserved.
         const dates = shiftTaskScheduleToStart(
             taskStartTimestamp ?? '',
             taskDueTimestamp,
@@ -303,14 +367,14 @@ export default function TaskForm({
 
         setScheduleActionError(null);
 
-        // Convert the shifted timestamps back into calendar dates for the date inputs.
+        // Convert the calculated UTC timestamps back into values accepted by date inputs.
         updateFormValues({
             startDate: toDateInputValue(dates.start_date),
             dueDate: toDateInputValue(dates.due_date),
         });
     }
 
-    // Reschedule a dependent task when the current task's finish timestamp changes.
+    // Reschedule a dependent task if its start date conflicts with this task's new due date.
     async function rescheduleDependentTask(dependentTask: Task) {
         if (
             !taskDueTimestamp ||
@@ -320,7 +384,7 @@ export default function TaskForm({
             return;
         }
 
-        // Calculate the next UTC midnight after the current task finishes.
+        // Calculate the next Malaysia midnight after the current task finishes.
         const newStartDate = getNextUtcStartTimestamp(taskDueTimestamp);
 
         if (!newStartDate) {
@@ -330,7 +394,7 @@ export default function TaskForm({
             return;
         }
 
-        // Shift the dependent task while preserving its original elapsed duration.
+        // Shift the dependent task's schedule while preserving its original duration.
         const dates = shiftTaskScheduleToStart(
             dependentTask.start_date,
             dependentTask.due_date,
@@ -345,15 +409,19 @@ export default function TaskForm({
         }
 
         setScheduleActionError(null);
+
+        // Add the task ID to the set so its reschedule button can show a loading state.
         setReschedulingTaskIds((previous) => new Set(previous).add(dependentTask.id));
 
         try {
+            // The parent handles the actual database update.
             const success = await onRescheduleTask(dependentTask.id, dates);
 
             if (!success) {
                 setScheduleActionError(`Unable to reschedule "${dependentTask.title}".`);
             }
         } finally {
+            // Remove the task ID from the loading set, even if the request fails.
             setReschedulingTaskIds((previous) => {
                 const updated = new Set(previous);
                 updated.delete(dependentTask.id);
@@ -362,15 +430,16 @@ export default function TaskForm({
         }
     }
 
-    // Validate the form and send the task details to TaskDialog.
+    // Validate the form and submit the prepared task data to the parent component.
     async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+        // Prevent the browser's default form submission and page reload.
         e.preventDefault();
 
-        // Convert the selected calendar dates into UTC timestamps before validation.
+        // Convert the date input values into UTC timestamps for validation and saving.
         const startDate = dateInputToUtcTimestamp(formValues.startDate);
         const dueDate = dateInputToUtcTimestamp(formValues.dueDate, true);
 
-        // Validate both timestamps when both dates have been provided.
+        // Only compare dates when both fields have been filled in.
         if (formValues.startDate && formValues.dueDate) {
             const parsedStartDate = parseUtcDateTime(startDate);
             const parsedDueDate = parseUtcDateTime(dueDate);
@@ -380,16 +449,17 @@ export default function TaskForm({
                 return;
             }
 
-            // Compare the actual UTC timestamps instead of calendar dates.
+            // Compare the actual timestamps to ensure the due date is not earlier than the start.
             if (isBefore(parsedDueDate, parsedStartDate)) {
                 setError('Due date cannot be earlier than start date.');
                 return;
             }
         }
 
+        // Remove leading and trailing whitespace before checking or saving the title.
         const trimmedTitle = formValues.title.trim();
 
-        // Prevent users from saving a task without a title.
+        // A task must have a meaningful title before it can be submitted.
         if (!trimmedTitle) {
             setError('Task title is required.');
             return;
@@ -400,7 +470,7 @@ export default function TaskForm({
         setIsSaving(true);
 
         try {
-            // Convert empty optional fields into null values for the database.
+            // Convert empty optional fields into null so the database receives consistent values.
             const saved = await onSubmit({
                 project_id: formValues.projectId || null,
                 section_id: formValues.sectionId || null,
@@ -414,8 +484,11 @@ export default function TaskForm({
                 recurrence: formValues.recurrence || null,
                 tagIds: formValues.tagIds ?? [],
             });
+
+            // Remove the draft only after the parent confirms that saving succeeded.
             if (saved) clearFormDraft(draftKey);
         } finally {
+            // Reset the submission state regardless of whether saving succeeds or fails.
             setIsSaving(false);
             setIsCreating(false);
         }
@@ -433,9 +506,9 @@ export default function TaskForm({
                     id="task-title"
                     type="text"
                     value={formValues.title}
+                    // Controlled inputs keep the displayed value synchronised with React state.
                     onChange={(e) => updateFormValues({ title: e.target.value })}
-                    required
-                    autoFocus   
+                    required 
                 />
                 <label htmlFor="task-description">Description</label>
                 <textarea
@@ -450,12 +523,14 @@ export default function TaskForm({
                     onChange={(e) => {
                         const projectId = e.target.value;
 
+                        // Reset the section and assignee because they may belong to the previous project.
                         updateFormValues({
                             projectId,
                             sectionId: '',
                             assigneeId: '',
                         });
 
+                        // Notify the parent so it can update any project-dependent data.
                         onProjectChange?.(projectId || null);
                     }}
                 >
@@ -474,6 +549,7 @@ export default function TaskForm({
                 >
                     <option value="">No Section</option>
                     {sections
+                        // Only show sections that belong to the currently selected project.
                         .filter((section) => section.project_id === formValues.projectId)
                         .map((section) => (
                             <option key={section.id} value={section.id}>
@@ -485,6 +561,7 @@ export default function TaskForm({
                 <select
                     id="task-priority"
                     value={formValues.priority}
+                    // The assertion matches the selected value to the defined priority type.
                     onChange={(e) => updateFormValues({ priority: e.target.value as TaskPriority })}
                 >
                     <option value="Low">Low</option>
@@ -509,6 +586,7 @@ export default function TaskForm({
                     id="task-assignee"
                     value={formValues.assigneeId}
                     onChange={(e) => updateFormValues({ assigneeId: e.target.value })}
+                    // Prevent assignment while the eligible user list is unavailable.
                     disabled={isLoadingUsers || !!userLoadError}
                 >
                     <option value="">Unassigned</option>
@@ -604,7 +682,7 @@ export default function TaskForm({
                     <option value="weekly">Weekly</option>
                     <option value="monthly">Monthly</option>
                 </select>
-                {/* Allow users to select multiple tags for this task. */}
+                {/* Allow users to select multiple tags and keep their IDs in the form state. */}
                 <TagSelect
                     selectedTagIds={formValues.tagIds ?? []}
                     onChange={(tagIds) => updateFormValues({ tagIds })}
@@ -617,6 +695,7 @@ export default function TaskForm({
                 </p>
             )}
 
+            {/* The parent can insert additional task-related controls into the form. */}
             {children}
 
             <div className="task-form-actions">
@@ -630,11 +709,15 @@ export default function TaskForm({
                 </button>
                 <button
                     type="submit"
-                    disabled={isSaving || isLoadingUsers || !!userLoadError}
+                    disabled={
+                        isSaving ||
+                        isLoadingUsers ||
+                        !!userLoadError ||
+                        (Boolean(task) && (!hasChanges || !isTaskTagsLoaded))
+                    }
                     className="task-form-submit"
                 >
-                    {/* While waiting for the request, show whether I'm creating or editing.
-                        When it isn't saving, show the action I can take next. */}
+                    {/* Show progress text while submitting, otherwise show the available action. */}
                     {isSaving
                         ? isCreating
                             ? 'Creating...'

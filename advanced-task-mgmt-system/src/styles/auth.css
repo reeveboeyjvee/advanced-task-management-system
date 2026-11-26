@@ -1,9 +1,9 @@
 /* ==========================================================================
-   1. DESIGN TOKENS  (the only place colours / sizes are defined)
+   1. DESIGN TOKENS
    ========================================================================== */
+
 .auth-screen {
-    /* Brand colours come from Theme.css, so light and dark both work.
-       Hover mixes the button colour a little toward its text colour. */
+    /* Brand colours come from Theme.css. */
     --auth-primary: var(--primary-button-bg);
     --auth-primary-text: var(--primary-button-text);
     --auth-primary-hover: color-mix(
@@ -13,27 +13,25 @@
     );
     --auth-focus-ring: var(--accent);
 
-    /* Theme.css has no status colours, so light-dark() picks one per theme
-       (it follows the color-scheme that Theme.css sets). */
+    /* Status colours adapt to the active colour scheme. */
     --auth-error: light-dark(#dc2626, #f87171);
     --auth-success: light-dark(#15803d, #4ade80);
 
     --auth-card-radius: 0.75rem;
     --auth-field-radius: 0.5rem;
-    --auth-touch-target: 2.75rem; /* 44px: minimum comfortable tap size */
-    --auth-field-gap: 0.875rem; /* space between form fields          */
+    --auth-touch-target: 2.75rem;
+    --auth-field-gap: 0.875rem;
     --auth-card-padding: clamp(1rem, 3.5vw, 1.5rem);
 }
 
 /* ==========================================================================
-   2. PAGE WRAPPER (centres the card on every screen size)
-   - min-height uses dvh so mobile browser toolbars don't cut the page off.
-   - The card uses margin:auto, so it is centred when there is room and
-     simply scrolls from the top when there is not (small landscape phones).
-   - env() keeps content clear of notches and rounded corners.
+   2. PAGE WRAPPER
    ========================================================================== */
+
 .auth-screen {
     display: flex;
+    align-items: center;
+    justify-content: center;
     width: 100%;
     min-height: 100vh;
     min-height: 100dvh;
@@ -46,13 +44,12 @@
 }
 
 /* ==========================================================================
-   3. CARD
-   Width grows a little on larger screens (tablet / desktop) and shrinks to
-   fit the screen on small phones.
+   3. AUTHENTICATION CARD
    ========================================================================== */
+
 .auth-card {
     width: 100%;
-    max-width: clamp(20rem, 40vw, 28rem);
+    max-width: 28rem;
     margin: auto;
     padding: var(--auth-card-padding);
     box-sizing: border-box;
@@ -63,7 +60,7 @@
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
 }
 
-/* Logo + app name (rendered by <AuthBrand />) */
+/* Logo and app name */
 .auth-brand {
     display: flex;
     align-items: center;
@@ -75,7 +72,6 @@
     font-weight: 700;
 }
 
-/* Logo image */
 .auth-brand-logo {
     width: 2.375rem;
     height: 2.375rem;
@@ -103,7 +99,7 @@
     text-align: center;
 }
 
-/* Short description under the title (Forgot / Reset pages) */
+/* Short description */
 .auth-description {
     margin: 0 0 1rem;
     color: var(--text-secondary);
@@ -114,13 +110,13 @@
 /* ==========================================================================
    4. FORM
    ========================================================================== */
+
 .auth-form {
     display: flex;
     flex-direction: column;
     gap: var(--auth-field-gap);
 }
 
-/* One field = label + input + error message */
 .form-group {
     display: flex;
     flex-direction: column;
@@ -133,7 +129,7 @@
     font-weight: 600;
 }
 
-/* 16px font stops iOS Safari from zooming in when an input is focused. */
+/* 16px prevents automatic zooming on iOS Safari. */
 .form-group input {
     width: 100%;
     min-height: var(--auth-touch-target);
@@ -152,7 +148,7 @@
     opacity: 0.8;
 }
 
-/* Error message under an input */
+/* Validation messages */
 .field-error {
     color: var(--auth-error);
     font-size: 0.875rem;
@@ -160,12 +156,11 @@
     line-height: 1.4;
 }
 
-/* Invalid input */
 .form-group input[aria-invalid='true'] {
     border-color: var(--auth-error);
 }
 
-/* Optional success text */
+/* Success messages */
 .success-message {
     margin: 0.75rem 0;
     color: var(--auth-success);
@@ -174,8 +169,8 @@
 
 /* ==========================================================================
    5. BUTTON
-   The transparent border keeps the button visible in Windows High Contrast.
    ========================================================================== */
+
 .auth-button {
     width: 100%;
     min-height: var(--auth-touch-target);
@@ -198,6 +193,7 @@
 /* ==========================================================================
    6. LINKS
    ========================================================================== */
+
 .auth-links {
     display: flex;
     flex-direction: column;
@@ -212,9 +208,7 @@
     margin: 0;
 }
 
-/* Links have no underline at rest. The underline is a background line that
-   is 0 wide until hover / keyboard focus, then grows across the text.
-   Padding gives a larger tap area; content-box keeps the line under the text. */
+/* Animated underline */
 .auth-links a {
     display: inline-block;
     padding: 0.375rem 0.25rem;
@@ -229,10 +223,10 @@
 }
 
 /* ==========================================================================
-   7. ACCESSIBILITY
-   Keyboard focus uses a real outline (not just a box-shadow) so it also
-   shows in forced-colors / high-contrast modes.
+   7. ACCESSIBILITY AND INTERACTION
    ========================================================================== */
+
+/* Visible keyboard focus */
 .auth-card :is(input, button, a):focus-visible {
     outline: 2px solid var(--auth-focus-ring);
     outline-offset: 2px;
@@ -242,7 +236,7 @@
     outline-color: var(--auth-error);
 }
 
-/* Hover only on devices that really hover (avoids "stuck" hover on touch). */
+/* Hover only on devices that support it. */
 @media (hover: hover) {
     .auth-button:hover:not(:disabled) {
         background: var(--auth-primary-hover);
@@ -253,17 +247,16 @@
     }
 }
 
-/* Keyboard focus shows the underline too. */
+/* Keyboard focus and pressed links */
 .auth-links a:focus-visible {
     background-size: 100% 2px;
 }
 
-/* Click / tap: the underline thickens while pressed. */
 .auth-links a:active {
     background-size: 100% 4px;
 }
 
-/* Smooth changes, but only for people who haven't asked for less motion. */
+/* Smooth transitions */
 @media (prefers-reduced-motion: no-preference) {
     .form-group input,
     .auth-button {
@@ -278,13 +271,12 @@
     }
 }
 
-/* Windows High Contrast: use system colours so nothing disappears. */
+/* Windows High Contrast */
 @media (forced-colors: active) {
     .auth-button {
         border-color: ButtonText;
     }
 
-    /* Background lines are dropped in this mode, so use a normal underline. */
     .auth-links a:hover,
     .auth-links a:focus-visible {
         text-decoration: underline;
@@ -292,5 +284,153 @@
 
     .form-group input[aria-invalid='true'] {
         border-color: Highlight;
+    }
+}
+
+/* ==========================================================================
+   8. RESPONSIVE LAYOUT
+   ========================================================================== */
+
+/* Small mobile screens */
+@media (max-width: 360px) {
+    .auth-screen {
+        padding-right: max(0.5rem, env(safe-area-inset-right));
+        padding-left: max(0.5rem, env(safe-area-inset-left));
+    }
+
+    .auth-card {
+        padding: 1rem;
+        border-radius: 0.625rem;
+    }
+
+    .auth-brand {
+        gap: 0.5rem;
+        font-size: 1.25rem;
+    }
+
+    .auth-brand-logo,
+    .auth-brand-icon {
+        width: 2rem;
+        height: 2rem;
+    }
+
+    .auth-brand-icon {
+        flex-basis: 2rem;
+    }
+
+    .auth-card h1 {
+        font-size: 1.5rem;
+    }
+}
+
+/* Mobile portrait */
+@media (max-width: 600px) and (orientation: portrait) {
+    .auth-screen {
+        align-items: center;
+    }
+
+    .auth-card {
+        width: 100%;
+        max-width: 28rem;
+    }
+}
+
+/* ALL mobile phones in landscape, regardless of screen width */
+@media (orientation: landscape) and (max-height: 600px) {
+    .auth-screen {
+        align-items: flex-start;
+        justify-content: center;
+        height: auto;
+        min-height: 100vh;
+        min-height: 100dvh;
+        overflow: visible;
+    }
+
+    .auth-card {
+        width: 100%;
+        max-width: 28rem;
+        flex-shrink: 0;
+        margin: 0.5rem auto;
+        padding: 0.875rem;
+    }
+
+    .auth-brand {
+        margin-bottom: 0.5rem;
+    }
+
+    .auth-brand-logo,
+    .auth-brand-icon {
+        width: 2rem;
+        height: 2rem;
+    }
+
+    .auth-brand-icon {
+        flex-basis: 2rem;
+    }
+
+    .auth-card h1 {
+        margin-bottom: 0.375rem;
+        font-size: 1.4rem;
+    }
+
+    .auth-description {
+        margin-bottom: 0.625rem;
+    }
+
+    .auth-form {
+        gap: 0.5rem;
+    }
+
+    .form-group {
+        gap: 0.25rem;
+    }
+
+    .form-group input,
+    .auth-button {
+        min-height: 2.5rem;
+        padding: 0.5rem 0.75rem;
+    }
+
+    .auth-links {
+        margin-top: 0.5rem;
+    }
+}
+
+/* Tablet portrait */
+@media (min-width: 601px) and (max-width: 1024px)
+    and (orientation: portrait) {
+    .auth-card {
+        width: 85%;
+        max-width: 28rem;
+        padding: clamp(1.25rem, 3vw, 1.5rem);
+    }
+}
+
+/* Tablet landscape */
+@media (min-width: 768px) and (max-width: 1366px)
+    and (orientation: landscape)
+    and (min-height: 601px) {
+    .auth-card {
+        width: 75%;
+        max-width: 28rem;
+    }
+}
+
+/* Large desktop */
+@media (min-width: 1440px) {
+    .auth-card {
+        max-width: 28rem;
+    }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    .auth-card *,
+    .auth-card *::before,
+    .auth-card *::after {
+        scroll-behavior: auto;
+        transition-duration: 0.01ms;
+        animation-duration: 0.01ms;
+        animation-iteration-count: 1;
     }
 }

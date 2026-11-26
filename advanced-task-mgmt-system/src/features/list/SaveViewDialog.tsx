@@ -57,13 +57,17 @@ export default function SaveViewDialog({
 
     // Open or close the dialog when its visibility changes.
     useEffect(() => {
-        const dialog = dialogRef.current;
+        const dialog = dialogRef.current;   
         if (!dialog) return;
 
-        // Use the native dialog methods to show or hide the modal.
-        // Check dialog.open first to avoid calling the methods unnecessarily.
+        // Open the dialog and focus its container instead of the first input.
         if (isOpen && !dialog.open) {
             dialog.showModal();
+                
+            // Reset the dialog's scroll position when it opens.
+            dialog.scrollTop = 0;
+
+            dialog.focus();
         } else if (!isOpen && dialog.open) {
             dialog.close();
         }
@@ -231,7 +235,6 @@ export default function SaveViewDialog({
                         value={viewName}
                         onChange={(e) => setViewName(e.target.value)}
                         placeholder="Enter view name"
-                        autoFocus
                         required
                     />
                 </div>

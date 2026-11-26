@@ -31,6 +31,20 @@ export default function TeamForm({
     const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([]);
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
+    // Check whether any team details or selected members have changed.
+    const hasChanges =
+        team !== null &&
+        (
+            name.trim() !== team.name ||
+            (description.trim() || null) !== (team.description || null) ||
+            selectedMemberIds.length !== teamMembers.filter((member) => member.id !== currentUserId,).length ||
+            selectedMemberIds.some(
+                (id) => !teamMembers.some(
+                    (member) => member.id === id && member.id !== currentUserId,
+                ),
+            )
+        );
+
     // Fill in the existing team details when editing.
     // Preselect members who already belong to this team, excluding the current user.
     useEffect(() => {
@@ -109,7 +123,7 @@ export default function TeamForm({
             {/* Only the creator can change the team's membership. */}
             {isCreator && (
                 <div className="form-group">
-                    <label>Members (select one or more people)</label>
+                    <p>Members (select one or more people)</p>
 
                     <div className="team-member-options">
                         {users
@@ -144,7 +158,10 @@ export default function TeamForm({
                     Cancel
                 </button>
                 {isCreator && (
-                    <button type="submit" disabled={isSubmitting}>
+                    <button
+                        type="submit"
+                        disabled={isSubmitting || (team !== null && !hasChanges)}
+                    >
                         {isSubmitting ? 'Saving...' : team ? 'Save Changes' : 'Create Team'}
                     </button>
                 )}

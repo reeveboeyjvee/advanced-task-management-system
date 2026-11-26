@@ -16,6 +16,7 @@ import {
 } from '../../logic/checklistRules';
 import { getTaskTagIds, getTagsByIds, saveTaskTagIds } from '../../api/tagApi';
 import type { AuditChange } from '../../types/audit';
+import { addAuditLog } from '../../api/auditApi';
 import { createTaskDependency, deleteTaskDependency } from '../../api/taskDependencyApi';
 import type { TaskScheduleDates } from '../../logic/dependencyRules';
 
@@ -47,6 +48,9 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
 
     // Track comment updates so the comment list can refresh after a new comment is added.
     const [commentsRefreshKey, setCommentsRefreshKey] = useState(0);
+
+    // Refresh the activity history after a dependency change is recorded.
+    const [auditRefreshKey, setAuditRefreshKey] = useState(0);
 
     // Store temporary checklist status changes while they are being saved.
     // This allows the checkbox to reflect the selected status immediately.
@@ -216,6 +220,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
         const dialog = dialogRef.current;
         if (!dialog) return;
 
+        // Get all visible, enabled elements that can receive keyboard focus.
         const focusableElements = Array.from(
             dialog.querySelectorAll<HTMLElement>(
                 'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
@@ -226,6 +231,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                 element.getClientRects().length > 0,
         );
 
+        // Keep focus on the dialog if it has no focusable controls.
         if (focusableElements.length === 0) {
             e.preventDefault();
             dialog.focus();
@@ -237,20 +243,23 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
         const activeElement = document.activeElement;
 
         // Move focus to the last control when Shift + Tab is pressed
-        // on the first control or when focus is outside the dialog.
+        // on the dialog container, the first control, or outside the dialog.
         if (
             e.shiftKey &&
-            (activeElement === firstElement || !dialog.contains(activeElement))
+            (activeElement === dialog ||
+                activeElement === firstElement ||
+                !dialog.contains(activeElement))
         ) {
             e.preventDefault();
             lastElement.focus();
         }
-
-        // Return focus to the first control when Tab is pressed
-        // on the last control or when focus is outside the dialog.
+        // Move focus to the first control when Tab is pressed
+        // on the dialog container, the last control, or outside the dialog.
         else if (
             !e.shiftKey &&
-            (activeElement === lastElement || !dialog.contains(activeElement))
+            (activeElement === dialog ||
+                activeElement === lastElement ||
+                !dialog.contains(activeElement))
         ) {
             e.preventDefault();
             firstElement.focus();
@@ -258,14 +267,28 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
     }
 
     // Open the native dialog when the component is mounted.
-    // Close it during cleanup to prevent the dialog from remaining open after unmounting.
     useEffect(() => {
         const dialog = dialogRef.current;
         if (!dialog) return;
+
+        // Remember the element that opened the task dialog.
+        const previousActiveElement = document.activeElement as HTMLElement;
+
+        // Open the dialog as a modal.
         dialog.showModal();
 
+        // Focus the dialog container instead of automatically selecting a form field.
+        dialog.focus();
+
+        // Close the dialog and restore focus when the component is removed.
         return () => {
-            if (dialog.open) dialog.close();
+            if (dialog.open) {
+                dialog.close();
+            }
+
+            if (previousActiveElement.isConnected) {
+                previousActiveElement.focus();
+            }
         };
     }, []);
 
@@ -276,8 +299,18 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
             return;
         }
 
+        // Retrieve the prerequisite task's title before clearing the selection.
+        const dependencyTitle =
+            tasksById.get(selectedDependencyId)?.title ?? 'Unavailable task';
+
+       // Prevent adding a prerequisite that is already linked to this task.
+        if (existingDependencyIds.has(selectedDependencyId)) {
+            setDependencyError('This task is already a dependency.');
+            return;
+        }
+
         try {
-            // Create the dependency and check the existing relationships for circular dependencies.
+            // Create the dependency and check for circular relationships.
             const newDependency = await createTaskDependency(
                 task.id,
                 selectedDependencyId,
@@ -286,11 +319,38 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
 
             // Update shared state so the new relationship appears immediately.
             addDependencyToState(newDependency);
+
             setSelectedDependencyId('');
             setDependencyError('');
-            showToast('Task dependency added successfully.', 'success');
+
+            try {
+                // Record the newly added dependency in the task's activity history.
+                await addAuditLog({
+                    entity: 'task',
+                    entityId: task.id,
+                    action: 'updated',
+                    changes: {
+                        dependency_added: {
+                            old: null,
+                            new: {
+                                task_id: selectedDependencyId,
+                                title: dependencyTitle,
+                            },
+                        },
+                    },
+                });
+
+                // Refresh the activity history after the audit record is saved.
+                setAuditRefreshKey((previous) => previous + 1);
+
+                showToast('Task dependency added successfully.', 'success');
+            } catch (auditError) {
+                // Keep the dependency even if its activity record could not be saved.
+                console.error('Unable to record added task dependency:', auditError);
+                showToast('Dependency added, but its activity could not be recorded.', 'error');
+            }
         } catch (error) {
-            // Display the specific validation error when the relationship creates a dependency cycle.
+            // Display the specific validation error when a circular dependency is detected.
             if (
                 error instanceof Error &&
                 error.message === 'This dependency would create a circular relationship.'
@@ -299,22 +359,56 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                 return;
             }
 
-            // Log unexpected errors for debugging and inform the user that the operation failed.
+            // Log unexpected errors and inform the user that the operation failed.
             console.error('Unable to add task dependency:', error);
             showToast('Unable to add this task dependency.', 'error');
         }
     }
-
+    
     // Remove an existing prerequisite relationship from the selected task.
     async function handleRemoveDependency(dependencyId: string) {
         // Prevent changes while dependency data is loading or has failed to load.
-        if (isLoadingDependencies || sharedDependencyError) return;
+        if (!task || isLoadingDependencies || sharedDependencyError) return;
+
+        // Retrieve the dependency before deleting it so its task name can be recorded.
+        const dependency = dependencies.find((item) => item.id === dependencyId);
+
+        if (!dependency) return;
+
+        const dependencyTitle =
+            tasksById.get(dependency.depends_on_task_id)?.title ?? 'Unavailable task';
 
         try {
             // Delete the relationship from the database before updating shared state.
             await deleteTaskDependency(dependencyId);
             removeDependencyFromState(dependencyId);
-            showToast('Task dependency removed successfully.', 'success');
+
+            try {
+                // Record the removed dependency in the task's activity history.
+                await addAuditLog({
+                    entity: 'task',
+                    entityId: task.id,
+                    action: 'updated',
+                    changes: {
+                        dependency_removed: {
+                            old: {
+                                task_id: dependency.depends_on_task_id,
+                                title: dependencyTitle,
+                            },
+                            new: null,
+                        },
+                    },
+                });
+
+                // Refresh the activity history after the audit record is saved.
+                setAuditRefreshKey((previous) => previous + 1);
+
+                showToast('Task dependency removed successfully.', 'success');
+            } catch (auditError) {
+                // Keep the dependency removal even if its activity record could not be saved.
+                console.error('Unable to record removed task dependency:', auditError);
+                showToast('Dependency removed, but its activity could not be recorded.', 'error');
+            }
         } catch (error) {
             console.error('Unable to remove task dependency:', error);
             showToast('Unable to remove this task dependency.', 'error');
@@ -1078,7 +1172,11 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
 
                         <section className="task-dialog-history">
                             {/* Display the audit history of changes made to the selected task. */}
-                            <AuditHistoryPanel entity="task" entityId={task.id} />
+                            <AuditHistoryPanel
+                                entity="task"
+                                entityId={task.id}
+                                refreshKey={auditRefreshKey}
+                            />
                         </section>
                     </div>
                 )}

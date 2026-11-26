@@ -697,20 +697,25 @@ export async function duplicateTask(task: Task): Promise<Task> {
 
             if (teamError) throw teamError;
 
-            const { data: membership, error: membershipError } = await supabase
-                .from('team_members')
-                .select('user_id')
-                .eq('team_id', project.team_id)
-                .eq('user_id', task.assignee_id ?? '')
-                .maybeSingle();
+            // Check membership only when the original assignee is not the team creator.
+            let originalAssigneeEligible = task.assignee_id === null;
 
-            if (membershipError) throw membershipError;
+            if (task.assignee_id === team.created_by) {
+                originalAssigneeEligible = true;
+            } else if (task.assignee_id !== null) {
+                const { data: membership, error: membershipError } = await supabase
+                    .from('team_members')
+                    .select('user_id')
+                    .eq('team_id', project.team_id)
+                    .eq('user_id', task.assignee_id)
+                    .maybeSingle();
 
-            const originalAssigneeEligible =
-                task.assignee_id === null ||
-                task.assignee_id === team.created_by ||
-                membership !== null;
+                if (membershipError) throw membershipError;
 
+                originalAssigneeEligible = membership !== null;
+            }
+
+            // Preserve the original assignee when they are eligible.
             if (originalAssigneeEligible) {
                 assigneeId = task.assignee_id;
             }

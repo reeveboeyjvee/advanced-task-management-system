@@ -771,12 +771,15 @@ main,
     top: 50%;
     left: 50%;
     box-sizing: border-box;
-    width: var(--dialog-width);
+    width: min(var(--dialog-width), calc(100vw - 32px));
+    max-width: 100%;
     max-height: calc(100vh - 32px);
     max-height: calc(100dvh - 32px);
+    min-width: 0;
     margin: 0;
     padding: 24px;
     overflow-y: auto;
+    overscroll-behavior: contain;
     border: 1px solid var(--border-color, #cccccc);
     border-radius: var(--card-radius);
     background-color: var(--surface-bg);
@@ -815,6 +818,36 @@ main,
     overscroll-behavior: contain;
 }
 
+/* Keep the Project form appearance consistent on iOS and other browsers. */
+.project-form-dialog .project-form {
+    -webkit-appearance: none;
+    appearance: none;
+    border: none;
+}
+
+.project-form-dialog:focus {
+    outline: none;
+}
+
+/* Keep Project date inputs within the form on iOS Safari. */
+.project-form-dialog .project-form-group input[type='date'] {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: 42px;
+    padding: 10px 12px;
+    font: inherit;
+}
+
+/* Keep the date value properly aligned inside the iOS date control. */
+.project-form-dialog .project-form-group input[type='date']::-webkit-date-and-time-value {
+    text-align: left;
+}
+
 /* Show focus outlines only on fields and buttons inside TaskForm. */
 .task-dialog .task-form :is(
     input,
@@ -825,6 +858,30 @@ main,
     outline: 2px solid var(--accent);
     outline-offset: 2px;
     border-color: var(--accent);
+}
+
+/* Keep Task date inputs within the form on iOS and other browsers. */
+.task-dialog .task-form-group input[type='date'] {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: 42px;
+    padding: 10px 12px;
+    font: inherit;
+}
+
+/* Keep the date value properly aligned inside the iOS date control. */
+.task-dialog .task-form-group input[type='date']::-webkit-date-and-time-value {
+    text-align: left;
+}
+
+/* Prevent the browser's default focus outline around the Task dialog. */
+.task-dialog:focus {
+    outline: none;
 }
 
 .project-form {
@@ -908,6 +965,25 @@ main,
     transition: border-color 0.2s;
 }
 
+.save-view-dialog form,
+.save-view-dialog .save-view-form-group {
+    min-width: 0;
+}
+
+.save-view-dialog .save-view-form-group input,
+.save-view-dialog .save-view-form-group select,
+.save-view-dialog .save-view-form-group textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* Prevent a focus outline around the dialog container itself. */
+.save-view-dialog:focus {
+    outline: none;
+}
+
 .project-form-group textarea,
 .task-form-group textarea {
     min-height: 100px;
@@ -921,6 +997,16 @@ main,
     border: 1px solid var(--border-color, #cccccc);
     border-radius: 7px;
     cursor: pointer;
+}
+
+/* Keep date inputs within the Project form on iOS and other browsers. */
+.project-form-group input[type='date'] {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
 }
 
 /* Show a visible focus outline on every interactive control
@@ -949,7 +1035,7 @@ main,
 .project-form-error,
 .task-form-error {
     margin-bottom: 16px;
-    color: #dc2626;
+    color: var(--danger);
     font-size: 13px;
 }
 
@@ -1476,6 +1562,7 @@ main,
     }
 
     .save-view-dialog {
+        min-width: 0;
         padding: 18px;
     }
 
@@ -3593,4 +3680,102 @@ input[type='week'] {
     .filter-bar .filter-clear-button {
         grid-column: auto;
     }
+}
+
+/* ==============================================================
+   PROJECT FORM CONSISTENCY
+   Makes the Create/Edit Project dialog look and space like the Task
+   dialog. CSS only: ProjectForm.tsx is unchanged.
+
+   Why it looked different: ProjectForm puts ALL of its fields inside ONE
+   ".project-form-group", so every field was only 8px apart. The Task form
+   has one group per field, giving 18px between fields. The rules below
+   recreate that spacing:  label -> field = 8px,  field -> next label = 18px.
+   To undo any fix, delete just that rule.
+================================================================ */
+
+/* One shared spacing value. It shrinks on small phones (14px) and on short
+   landscape screens (12px), the same sizes the Task form already uses. */
+.project-form-group {
+    --form-field-gap: 18px;
+    gap: 0;
+}
+
+.project-form-group > label {
+    margin-top: var(--form-field-gap);
+    margin-bottom: 8px;
+}
+
+/* "Project Type", "Select Team" and "Sections" are label + field pairs that
+   sit inside their own <div>. Same label-to-field gap, same space above. */
+.project-form-group > div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    margin-top: var(--form-field-gap);
+}
+
+/* The very first item in the form needs no extra space above it */
+.project-form-group > :first-child {
+    margin-top: 0;
+}
+
+/* Dropdowns fill the width, like every other field in the form */
+.project-form-group select {
+    width: 100%;
+}
+
+/* The colour picker is the same height as the other fields (it was 40px) */
+.project-form-group input[type='color'] {
+    height: 42px;
+}
+
+/* The Project dialog had its border removed, while the Task dialog keeps one.
+   This puts the same border back so both dialogs match. */
+.project-form-dialog .project-form {
+    border: 1px solid var(--border-color, #cccccc);
+}
+
+@media (max-width: 380px) {
+    .project-form-group {
+        --form-field-gap: 14px;
+    }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+    .project-form-group {
+        --form-field-gap: 12px;
+    }
+}
+
+
+/* ==============================================================
+   CREATE TAG BUTTON = CREATE PROJECT BUTTON
+   Same size, padding, corner radius, font and hover as "Create Project"
+   (the .project-page-header button rule). Before, it was a little smaller
+   (10px 15px, 8px radius) and turned grey on hover instead of fading.
+   To undo, delete this block.
+================================================================ */
+.tag-manager .tag-manager-header button {
+    min-height: 0;
+    padding: 12px 18px;
+    border: 1px solid transparent;
+    border-radius: var(--control-radius);
+    background-color: var(--primary-button-bg);
+    color: var(--primary-button-text);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+
+.tag-manager .tag-manager-header button:hover:not(:disabled) {
+    background-color: var(--primary-button-bg);
+    opacity: 0.85;
+}
+
+.tag-manager .tag-manager-header button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }

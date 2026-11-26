@@ -1093,16 +1093,18 @@
 /* ========================================
    19. Create / Edit Team Dialog
 ======================================== */
+/* Display the dialog above the entire application interface. */
 .team-dialog-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 1000;
+    z-index: 2000;
     display: flex;
     justify-content: center;
     align-items: center;
     padding: 20px;
     background: rgba(0, 0, 0, 0.55);
     overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 .team-dialog {
@@ -1128,13 +1130,40 @@
 /* Smaller screens */
 @media (max-width: 640px) {
     .team-dialog-backdrop {
-        align-items: flex-start;
+        align-items: center;
+        justify-content: center;
         padding: 12px;
+        overflow-y: auto;
+    }
+
+    /* Make Team Overview fill the mobile viewport. */
+    .team-dialog-backdrop:has(.team-overview-dialog) {
+        align-items: stretch;
+        padding: 0;
+        overflow: hidden;
+    }
+
+    .team-overview-dialog {
+        width: 100%;
+        max-width: 850px;
+        height: auto;
+        max-height: calc(100dvh - 24px);
+        padding: 18px;
+        border-radius: 10px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        box-sizing: border-box;
+    }
+
+    .team-overview-dialog-header {
+        align-items: flex-start;
     }
 
     .team-dialog {
+        width: 100%;
+        max-width: 680px;
         max-height: calc(100dvh - 24px);
-        border-radius: 10px;
+        border-radius: 10px;    
     }
 
     .team-dialog .team-form {
@@ -1462,4 +1491,94 @@
         display: grid;
         grid-template-columns: 1fr 1fr;
     }
+}
+
+/* ========================================
+   26. Button Consistency
+======================================== */
+/* All buttons on the Teams page: same corner radius, weight, height and
+   focus ring as the buttons in App.css. Colours and sizes of individual
+   buttons are not touched. */
+.teams-page button {
+    min-height: 44px;
+    border-radius: var(--control-radius);
+    font-weight: 600;
+}
+
+.teams-page button:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+}
+
+.teams-page button:disabled {
+    opacity: 0.5;
+}
+
+/* "Create Team" = "Create Project":
+   padding 12px 18px, transparent border, same radius, 14px / 600, and it
+   fades to 85% on hover (it used to be 88%). */
+.teams-page .team-selection-header > button {
+    min-height: 0;
+    padding: 12px 18px;
+    border: 1px solid transparent;
+    border-radius: var(--control-radius);
+    background: var(--primary-button-bg);
+    color: var(--primary-button-text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.teams-page .team-selection-header > button:hover:not(:disabled) {
+    background: var(--primary-button-bg);
+    opacity: 0.85;
+}
+
+/* Dialog buttons: same size as the Project / Task dialog buttons
+   (44px high, 12px 18px padding, 14px / 600). The main button (Create Team,
+   Save) also keeps its colour on hover instead of turning grey. */
+.team-form-actions button,
+.team-dialog-actions button {
+    min-height: 44px;
+    padding: 12px 18px;
+    border-radius: var(--control-radius);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.team-form-actions button[type='submit'] {
+    border-color: transparent;
+}
+
+.team-form-actions button[type='submit']:hover:not(:disabled) {
+    background: var(--primary-button-bg);
+    opacity: 0.85;
+}
+
+/* Team card buttons (View Team, Edit, Delete): same look as the Project
+   card buttons (44px high, 10px radius, 600 weight). */
+.team-card-actions button {
+    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 14px;
+}
+
+/* On phones the three buttons share one row, so they keep the tighter
+   side padding the design already used. */
+@media (max-width: 640px) {
+    .team-card-actions button {
+        padding: 10px 6px;
+    }
+
+    .team-form-actions button,
+    .team-dialog-actions button {
+        padding-inline: 8px;
+    }
+}
+
+/* ========================================
+   27. Member Checkbox Spacing
+======================================== */
+.team-member-option {
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: 12px;
 }

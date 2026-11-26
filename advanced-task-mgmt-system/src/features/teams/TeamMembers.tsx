@@ -4,6 +4,7 @@ import { usePeopleState } from '../../state/StateContext';
 interface TeamMembersProps {
     members: UserListItem[];
     isCreator: boolean;
+    creatorId: string | null;
     onRemoveMember: (userId: string) => void;
 }
 
@@ -22,7 +23,7 @@ function getAvatarTextColor(hex: string): string {
     return luminance > 0.55 ? '#17181d' : '#ffffff';
 }
 
-export default function TeamMembers({ members, isCreator, onRemoveMember }: TeamMembersProps) {
+export default function TeamMembers({ members, isCreator, creatorId, onRemoveMember }: TeamMembersProps) {
     const { avatarColors, avatarUrls } = usePeopleState();
 
     return (
@@ -69,8 +70,8 @@ export default function TeamMembers({ members, isCreator, onRemoveMember }: Team
                                 </div>
                             </div>
 
-                            {/* Remove only the team membership, not the user account. */}
-                            {isCreator && (
+                            {/* Allow the team creator to remove other members, but not themselves. */}
+                            {isCreator && member.id !== creatorId && (
                                 <button type="button" onClick={() => onRemoveMember(member.id)}>
                                     Remove
                                 </button>
