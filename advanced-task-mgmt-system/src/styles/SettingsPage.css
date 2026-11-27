@@ -298,14 +298,22 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 20px;
+    padding: clamp(8px, 2vw, 24px);
+    box-sizing: border-box;
+    overflow-y: auto;
     background: rgba(0, 0, 0, 0.65);
 }
 
 .avatar-crop-dialog {
-    width: 100%;
-    max-width: 480px;
-    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 520px);
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    padding: clamp(16px, 3vw, 24px);
+    box-sizing: border-box;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     border: 1px solid var(--st-border);
     border-radius: 12px;
     background: var(--st-surface);
@@ -315,19 +323,22 @@
 
 .avatar-crop-dialog h2 {
     margin: 0 0 8px;
-    font-size: 20px;
+    font-size: clamp(18px, 2vw, 20px);
 }
 
 .avatar-crop-dialog p {
-    margin: 0 0 20px;
+    margin: 0 0 16px;
     color: var(--st-muted);
     font-size: 14px;
+    line-height: 1.5;
 }
 
 .avatar-crop-container {
     position: relative;
+    flex: 0 0 auto;
     width: 100%;
-    height: 320px;
+    height: clamp(180px, 42dvh, 360px);
+    min-height: 0;
     overflow: hidden;
     border-radius: 8px;
     background: #1a1a1a;
@@ -336,8 +347,9 @@
 .avatar-crop-zoom {
     display: flex;
     flex-direction: column;
+    flex: 0 0 auto;
     gap: 10px;
-    margin-top: 20px;
+    margin-top: 16px;
 }
 
 .avatar-crop-zoom label {
@@ -348,19 +360,22 @@
 
 .avatar-crop-zoom input {
     width: 100%;
+    min-width: 0;
     accent-color: var(--st-accent);
     cursor: pointer;
 }
 
 .avatar-crop-actions {
     display: flex;
+    flex: 0 0 auto;
     justify-content: flex-end;
+    flex-wrap: wrap;
     gap: 10px;
-    margin-top: 24px;
+    margin-top: 20px;
 }
 
 .avatar-crop-actions button {
-    min-height: 38px;
+    min-height: 40px;
     padding: 8px 16px;
     border: 1px solid var(--st-border);
     border-radius: 6px;
@@ -385,23 +400,103 @@
     cursor: not-allowed;
 }
 
-@media (max-width: 480px) {
+/* --------------------------------------------------------------------------
+   Tablet and smaller screens
+   -------------------------------------------------------------------------- */
+@media (max-width: 768px) {
     .avatar-crop-dialog {
+        width: min(100%, 560px);
+    }
+
+    .avatar-crop-container {
+        height: clamp(190px, 40dvh, 320px);
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Mobile portrait
+   -------------------------------------------------------------------------- */
+@media (max-width: 600px) and (orientation: portrait) {
+    .avatar-crop-overlay {
+        padding: 12px;
+    }
+
+    .avatar-crop-dialog {
+        width: 100%;
         padding: 18px;
     }
 
     .avatar-crop-container {
-        height: 280px;
+        height: clamp(200px, 36dvh, 300px);
     }
 
     .avatar-crop-actions {
         flex-direction: column-reverse;
+        gap: 8px;
+        margin-top: 16px;
     }
 
     .avatar-crop-actions button {
         width: 100%;
     }
 }
+
+/* --------------------------------------------------------------------------
+   Mobile landscape and short-height screens
+   -------------------------------------------------------------------------- */
+@media (max-height: 500px) {
+    .avatar-crop-overlay {
+        align-items: flex-start;
+        padding: 8px 12px;
+    }
+
+    .avatar-crop-dialog {
+        width: min(100%, 560px);
+        max-height: calc(100vh - 16px);
+        max-height: calc(100dvh - 16px);
+        padding: 14px 18px;
+    }
+
+    .avatar-crop-dialog p {
+        margin-bottom: 10px;
+    }
+
+    .avatar-crop-container {
+        height: clamp(120px, 34dvh, 210px);
+    }
+
+    .avatar-crop-zoom {
+        gap: 6px;
+        margin-top: 10px;
+    }
+
+    .avatar-crop-actions {
+        margin-top: 12px;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Mobile landscape
+   -------------------------------------------------------------------------- */
+@media (max-width: 768px) and (orientation: landscape) {
+    .avatar-crop-overlay {
+        align-items: flex-start;
+        padding: 8px;
+    }
+
+    .avatar-crop-dialog {
+        width: min(100%, 560px);
+    }
+
+    .avatar-crop-container {
+        height: clamp(120px, 38dvh, 220px);
+    }
+
+    .avatar-crop-actions {
+        flex-direction: row;
+    }
+}
+
 
 /* --------------------------------------------------------------------------
    Buttons

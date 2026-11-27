@@ -1146,14 +1146,7 @@ export default function SettingsPage() {
 
             {/* Change Password Dialog */}
             {isPasswordDialogOpen && (
-                <div
-                    className="password-dialog-overlay"
-                    onClick={(e) => {
-                        if (e.target === e.currentTarget && !isChangingPassword) {
-                            closePasswordDialog();
-                        }
-                    }}
-                >
+                <div className="password-dialog-overlay">
                     <section
                         ref={passwordDialogRef}
                         className="password-dialog"
@@ -1231,14 +1224,7 @@ export default function SettingsPage() {
 
             {/* Account Deletion Dialog */}
             {isDeleteDialogOpen && (
-                <div
-                    className="password-dialog-overlay"
-                    onClick={(e) => {
-                        if (e.target === e.currentTarget) {
-                            closeDeleteDialog();
-                        }
-                    }}
-                >
+                <div className="password-dialog-overlay">
                     <section
                         ref={deleteDialogRef}
                         className="password-dialog delete-account-dialog"
