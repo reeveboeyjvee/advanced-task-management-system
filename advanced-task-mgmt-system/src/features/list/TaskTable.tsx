@@ -15,7 +15,6 @@ import { formatDateOnly, parseDateOnly } from '../../utils/dateUtils';
 interface TaskTableProps {
     tasks: Task[];
     isArchivedView: boolean;
-    showProjectColumn: boolean;
 
     // Identifies the current user for user-specific row actions.
     currentUserId: string | null;
@@ -70,7 +69,6 @@ function isTaskDueSoon(task: Task, today: Date): boolean {
 function TaskTable({
     tasks,
     isArchivedView,
-    showProjectColumn,
     currentUserId,
     selectedTaskIds,
     onToggleSelect,
@@ -130,7 +128,7 @@ function TaskTable({
             <colgroup>
                 <col className="task-select-column" />
                 <col className="task-title-column" />
-                {showProjectColumn && <col className="task-project-column" />}
+                <col className="task-project-column" />
                 <col className="task-priority-column" />
                 <col className="task-status-column" />
                 <col className="task-assignee-column" />
@@ -144,7 +142,7 @@ function TaskTable({
                         <span className="visually-hidden">Select</span>
                     </th>
                     <th>Task</th>
-                    {showProjectColumn && <th>Project</th>}
+                    <th>Project</th>
                     <th>Priority</th>
                     <th>Status</th>
                     <th>Assignee</th>
@@ -186,13 +184,11 @@ function TaskTable({
                                 {task.description && <p>{task.description}</p>}
                                 <div className="task-tags">{renderTags(task)}</div>
                             </td>
-                            {showProjectColumn && (
-                                <td data-label="Project">
-                                    {task.project_id
-                                        ? (projectNames.get(task.project_id) ?? 'Unknown project')
-                                        : 'No project'}
-                                </td>
-                            )}
+                            <td data-label="Project">
+                                {task.project_id
+                                    ? (projectNames.get(task.project_id) ?? 'Unknown project')
+                                    : 'No project'}
+                            </td>
                             <td data-label="Priority">
                                 {/* Controlled selects display the task's current shared state.
                                     Parent handlers perform the update and persistence. */}

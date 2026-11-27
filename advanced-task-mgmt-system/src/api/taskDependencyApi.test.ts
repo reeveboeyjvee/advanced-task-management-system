@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { supabase } from './supabase';
-import { createTaskDependency } from './taskDependencyApi';
+import { createTaskDependency, deleteTaskDependency } from './taskDependencyApi';
 import type { TaskDependency } from '../types/task';
 
 vi.mock('./supabase', () => ({
@@ -179,5 +179,186 @@ describe('Task dependency API validation', () => {
         await expect(
             createTaskDependency('task-001', 'task-002', []),
         ).rejects.toThrow('This task dependency already exists.');
+    });
+
+    it('creates a valid task dependency through Supabase', async () => {
+        const createdDependency: TaskDependency = {
+            id: 'dependency-001',
+            task_id: 'task-001',
+            depends_on_task_id: 'task-002',
+        };
+
+        const insertSingle = vi.fn().mockResolvedValue({
+            data: createdDependency,
+            error: null,
+        });
+
+        const insertSelect = vi.fn().mockReturnValue({
+            single: insertSingle,
+        });
+
+        const insert = vi.fn().mockReturnValue({
+            select: insertSelect,
+        });
+
+        const maybeSingle = vi.fn().mockResolvedValue({
+            data: null,
+            error: null,
+        });
+
+        const dependencySelect = vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                    maybeSingle,
+                }),
+            }),
+        });
+
+        const taskSelect = vi.fn().mockReturnValue({
+            in: vi.fn().mockResolvedValue({
+                data: existingTasks,
+                error: null,
+            }),
+        });
+
+        vi.mocked(supabase.from).mockImplementation((table) => {
+            if (table === 'tasks') {
+                return {
+                    select: taskSelect,
+                } as never;
+            }
+
+            return {
+                select: dependencySelect,
+                insert,
+            } as never;
+        });
+
+        const result = await createTaskDependency('task-001', 'task-002', []);
+
+        expect(insert).toHaveBeenCalledWith({
+            task_id: 'task-001',
+            depends_on_task_id: 'task-002',
+        });
+
+        expect(insertSelect).toHaveBeenCalledWith('*');
+        expect(insertSingle).toHaveBeenCalled();
+        expect(result).toEqual(createdDependency);
+    });
+
+    it('rejects a dependency that would create a circular relationship', async () => {
+        mockDependencyQueries(existingTasks);
+
+        const existingDependencies: TaskDependency[] = [
+            {
+                id: 'dependency-001',
+                task_id: 'task-002',
+                depends_on_task_id: 'task-001',
+            },
+        ];
+
+        await expect(
+            createTaskDependency('task-001', 'task-002', existingDependencies),
+        ).rejects.toThrow(
+            'This dependency would create a circular relationship.',
+        );
+    });
+
+    it('deletes an existing task dependency through Supabase', async () => {
+        const eq = vi.fn().mockResolvedValue({
+            error: null,
+        });
+
+        const deleteQuery = vi.fn().mockReturnValue({
+            eq,
+        });
+
+        vi.mocked(supabase.from).mockReturnValue({
+            delete: deleteQuery,
+        } as never);
+
+        await expect(
+            deleteTaskDependency('dependency-001'),
+        ).resolves.toBeUndefined();
+
+        expect(supabase.from).toHaveBeenCalledWith('task_dependencies');
+        expect(deleteQuery).toHaveBeenCalled();
+        expect(eq).toHaveBeenCalledWith('id', 'dependency-001');
+    });
+
+    it('throws an error when retrieving task records fails', async () => {
+        const databaseError = new Error('Database connection failed');
+
+        vi.mocked(supabase.from).mockReturnValue({
+            select: vi.fn().mockReturnValue({
+                in: vi.fn().mockResolvedValue({
+                    data: null,
+                    error: databaseError,
+                }),
+            }),
+        } as never);
+
+        await expect(
+            createTaskDependency('task-001', 'task-002', []),
+        ).rejects.toThrow('Database connection failed');
+    });
+
+    it('throws an error when inserting a dependency fails', async () => {
+        const databaseError = new Error('Failed to insert dependency');
+
+        const taskSelect = vi.fn().mockReturnValue({
+            in: vi.fn().mockResolvedValue({
+                data: existingTasks,
+                error: null,
+            }),
+        });
+
+        const maybeSingle = vi.fn().mockResolvedValue({
+            data: null,
+            error: null,
+        });
+
+        const dependencySelect = vi.fn().mockReturnValue({
+            eq: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                    maybeSingle,
+                }),
+            }),
+        });
+
+        const single = vi.fn().mockResolvedValue({
+            data: null,
+            error: databaseError,
+        });
+
+        const select = vi.fn().mockReturnValue({
+            single,
+        });
+
+        const insert = vi.fn().mockReturnValue({
+            select,
+        });
+
+        vi.mocked(supabase.from).mockImplementation((table) => {
+            if (table === 'tasks') {
+                return {
+                    select: taskSelect,
+                } as never;
+            }
+
+            return {
+                select: dependencySelect,
+                insert,
+            } as never;
+        });
+
+        await expect(
+            createTaskDependency('task-001', 'task-002', []),
+        ).rejects.toThrow('Failed to insert dependency');
+
+        expect(insert).toHaveBeenCalledWith({
+            task_id: 'task-001',
+            depends_on_task_id: 'task-002',
+        });
     });
 });

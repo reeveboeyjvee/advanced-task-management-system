@@ -1485,7 +1485,7 @@ main,
 }
 
 .task-dialog-dependencies > .task-form-error {
-    color: #dc2626;
+    color: var(--danger);
 }
 
 .dependency-list {

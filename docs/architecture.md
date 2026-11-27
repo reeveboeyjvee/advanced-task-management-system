@@ -1129,7 +1129,6 @@ src/
 |   ├── ResetPasswordPage.tsx
 │   ├── DashboardPage.tsx
 │   ├── ListPage.tsx
-│   ├── ListPage.test.tsx
 │   ├── BoardPage.tsx
 │   ├── CalendarPage.tsx
 │   ├── TimelinePage.tsx

@@ -284,6 +284,10 @@ export async function createTask(
         throw selectError;
     }
 
+    if (!data) {
+        throw new Error('Unable to retrieve the created task.');
+    }
+
     const createdTask = data as Task;
 
     // Record the successful task creation or duplication.
@@ -356,6 +360,10 @@ export async function updateTask(
         .single();
 
     if (previousError) throw previousError;
+
+    if (!previousData) {
+        throw new Error('Unable to retrieve the existing task.');
+    }
 
     const previousTask = previousData as Task;
 
@@ -488,6 +496,10 @@ export async function updateTask(
 
         if (error) throw error;
 
+        if (!data) {
+            throw new Error('Unable to retrieve the updated task.');
+        }
+
         updatedTask = data as Task;
     } else {
         // Retrieve the task after the assignment function has updated it.
@@ -499,6 +511,10 @@ export async function updateTask(
             .single();
 
         if (error) throw error;
+
+        if (!data) {
+            throw new Error('Unable to retrieve the updated task.');
+        }
 
         updatedTask = data as Task;
     }

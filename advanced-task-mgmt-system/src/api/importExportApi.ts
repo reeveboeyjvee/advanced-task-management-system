@@ -116,6 +116,46 @@ export async function getProjectDataExport(): Promise<ProjectDataExport> {
     const projects = (projectsResult.data ?? []) as Project[];
     const sections = (sectionsResult.data ?? []) as Section[];
     const tasks = (tasksResult.data ?? []) as Task[];
+    const exportedTaskIds = new Set(tasks.map((task) => task.id));
+    const tasksById = new Map(tasks.map((task) => [task.id, task]));
+
+    const getExportLocation = (
+        task: Task,
+    ): Pick<Task, 'project_id' | 'section_id'> => {
+        let currentTask = task;
+        const visitedTaskIds = new Set<string>();
+
+        while (currentTask.parent_task_id) {
+            if (visitedTaskIds.has(currentTask.id)) {
+                break;
+            }
+
+            visitedTaskIds.add(currentTask.id);
+
+            const parentTask = tasksById.get(currentTask.parent_task_id);
+
+            if (!parentTask) {
+                break;
+            }
+
+            currentTask = parentTask;
+        }
+
+        return {
+            project_id: currentTask.project_id,
+            section_id: currentTask.section_id,
+        };
+    };
+
+    const exportTasks = tasks.map((task) => ({
+        ...task,
+        ...getExportLocation(task),
+        recurrence_source_id:
+            task.recurrence_source_id && exportedTaskIds.has(task.recurrence_source_id)
+                ? task.recurrence_source_id
+                : null,
+    }));
+    
     const tags = (tagsResult.data ?? []) as Tag[];
     const dependencies = (dependenciesResult.data ?? []) as TaskDependency[];
 
@@ -137,9 +177,6 @@ export async function getProjectDataExport(): Promise<ProjectDataExport> {
         taskTags = (data ?? []) as TaskTagAssignment[];
     }
 
-    // Keep dependencies only when both related tasks are included.
-    const exportedTaskIds = new Set(taskIds);
-
     const taskDependencies = dependencies.filter(
         (dependency) =>
             exportedTaskIds.has(dependency.task_id) &&
@@ -154,7 +191,7 @@ export async function getProjectDataExport(): Promise<ProjectDataExport> {
         data: {
             projects,
             sections,
-            tasks,
+            tasks: exportTasks,
             tags,
             taskTags,
             taskDependencies,

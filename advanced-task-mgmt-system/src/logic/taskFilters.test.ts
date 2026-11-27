@@ -180,8 +180,17 @@ describe('Task filtering with multiple conditions', () => {
     });
 });
 
-
 describe('Task filtering with invalid combinations', () => {
+    beforeEach(() => {
+        // Keep today's date fixed at 26 November 2026.
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date('2026-11-26T04:00:00.000Z'));
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
     it('returns no tasks when a specific project and no-project condition conflict', () => {
         const tasks = [
             createTask({ id: 'task-1', project_id: 'project-1' }),
