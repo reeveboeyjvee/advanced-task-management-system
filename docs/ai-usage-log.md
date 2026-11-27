@@ -1,4 +1,4 @@
-# AI Usage Log
+# Advanced Task Management System — AI Usage Log
 
 ## 1. Purpose of AI Usage
 
