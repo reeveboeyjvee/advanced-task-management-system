@@ -226,7 +226,7 @@ export default function CalendarView() {
             // Inform the user that the task's due date was successfully changed.
             // Include both the original and new dates for clarity.
             showToast(
-                `${updatedTask.title} due date has been rescheduled from ${format(
+                `Task "${updatedTask.title}" due date has been rescheduled from ${format(
                     originalDueDate!,
                     'dd/MM/yyyy',
                 )} to ${format(parseDateOnly(format(newDueDate, 'yyyy-MM-dd'))!, 'dd/MM/yyyy')}.`,
