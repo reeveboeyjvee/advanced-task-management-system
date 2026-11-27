@@ -62,8 +62,7 @@ export async function createTaskDependency(
     if (
         existingDependencies.some(
             (dependency) =>
-                dependency.task_id === taskId &&
-                dependency.depends_on_task_id === dependsOnTaskId,
+                dependency.task_id === taskId && dependency.depends_on_task_id === dependsOnTaskId,
         )
     ) {
         throw new Error('This task dependency already exists.');

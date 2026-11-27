@@ -641,7 +641,7 @@
 /* --------------------------------------------------------------------------
    Accessibility
    -------------------------------------------------------------------------- */
-   /* Keep the file input accessible to keyboard users while hiding its visual appearance. */
+/* Keep the file input accessible to keyboard users while hiding its visual appearance. */
 .settings-page .visually-hidden {
     position: absolute;
     width: 1px;

@@ -4,6 +4,7 @@ import { createTask, duplicateTask, updateTask, deleteTask } from './taskApi';
 import { addAuditLog } from './auditApi';
 import { getTaskTagIds, saveTaskTagIds } from './tagApi';
 import type { Task } from '../types/task';
+import type { Audit } from '../types/audit';
 
 vi.mock('./supabase', () => ({
     supabase: {
@@ -23,6 +24,16 @@ vi.mock('./tagApi', () => ({
 vi.mock('./auditApi', () => ({
     addAuditLog: vi.fn(),
 }));
+
+const mockAuditLog: Audit = {
+    id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    user_id: null,
+    entity: 'task',
+    entity_id: '11111111-1111-4111-8111-111111111111',
+    action: 'created',
+    changes: null,
+    changed_at: '2026-11-27T00:00:00.000Z',
+};
 
 const originalTask: Task = {
     id: 'task-001',
@@ -136,9 +147,11 @@ describe('Task API creation', () => {
             select,
         } as never);
 
-        vi.spyOn(crypto, 'randomUUID').mockReturnValue(createdTask.id);
+        vi.spyOn(crypto, 'randomUUID').mockReturnValue(
+            '11111111-1111-4111-8111-111111111111',
+        );
 
-        vi.mocked(addAuditLog).mockResolvedValue(undefined);
+        vi.mocked(addAuditLog).mockResolvedValue(mockAuditLog);
 
         const result = await createTask(taskInput);
 
@@ -204,8 +217,10 @@ describe('Task API creation', () => {
                 select,
             } as never);
 
-        vi.spyOn(crypto, 'randomUUID').mockReturnValue(createdTask.id);
-        vi.mocked(addAuditLog).mockResolvedValue(undefined);
+        vi.spyOn(crypto, 'randomUUID').mockReturnValue(
+            '33333333-3333-4333-8333-333333333333',
+        );
+        vi.mocked(addAuditLog).mockResolvedValue(mockAuditLog);
 
         const result = await createTask(taskInput);
 
@@ -218,7 +233,6 @@ describe('Task API creation', () => {
         expect(result.project_id).toBe('project-001');
         expect(result.section_id).toBe('section-001');
     });
-
 
     it('throws an error when inserting a task fails', async () => {
         const databaseError = new Error('Failed to insert task');
@@ -395,7 +409,7 @@ describe('Task API editing', () => {
                 update,
             } as never);
 
-        vi.mocked(addAuditLog).mockResolvedValue(undefined);
+        vi.mocked(addAuditLog).mockResolvedValue(mockAuditLog);
 
         const result = await updateTask(originalTask.id, {
             title: 'Updated report',
@@ -477,7 +491,7 @@ describe('Task API editing', () => {
                 update,
             } as never);
 
-        vi.mocked(addAuditLog).mockResolvedValue(undefined);
+        vi.mocked(addAuditLog).mockResolvedValue(mockAuditLog);
 
         const result = await updateTask(subtask.id, {
             status: 'Done',
@@ -553,7 +567,7 @@ describe('Task API editing', () => {
                 update,
             } as never);
 
-        vi.mocked(addAuditLog).mockResolvedValue(undefined);
+        vi.mocked(addAuditLog).mockResolvedValue(mockAuditLog);
 
         const result = await updateTask(originalTask.id, {
             status: 'Done',
@@ -623,21 +637,18 @@ describe('Task API editing', () => {
             error: null,
         } as never);
 
-        vi.mocked(addAuditLog).mockResolvedValue(undefined);
+        vi.mocked(addAuditLog).mockResolvedValue(mockAuditLog);
 
         const result = await updateTask('task-001', {
             project_id: 'project-001',
             section_id: 'section-001',
         });
 
-        expect(supabase.rpc).toHaveBeenCalledWith(
-            'update_task_project_assignment',
-            {
-                p_task_id: 'task-001',
-                p_project_id: 'project-001',
-                p_section_id: 'section-001',
-            },
-        );
+        expect(supabase.rpc).toHaveBeenCalledWith('update_task_project_assignment', {
+            p_task_id: 'task-001',
+            p_project_id: 'project-001',
+            p_section_id: 'section-001',
+        });
 
         expect(result).toEqual(updatedTask);
         expect(result.project_id).toBe('project-001');
@@ -882,7 +893,7 @@ describe('Task API deletion', () => {
                 update,
             } as never);
 
-        vi.mocked(addAuditLog).mockResolvedValue(undefined);
+        vi.mocked(addAuditLog).mockResolvedValue(mockAuditLog);
 
         const result = await deleteTask(originalTask.id);
 
@@ -925,9 +936,9 @@ describe('Task API deletion', () => {
             select,
         } as never);
 
-        await expect(
-            deleteTask(originalTask.id),
-        ).rejects.toThrow('Failed to retrieve active tasks');
+        await expect(deleteTask(originalTask.id)).rejects.toThrow(
+            'Failed to retrieve active tasks',
+        );
 
         expect(is).toHaveBeenCalledWith('deleted_at', null);
         expect(addAuditLog).not.toHaveBeenCalled();
@@ -970,9 +981,7 @@ describe('Task API deletion', () => {
                 update,
             } as never);
 
-        await expect(
-            deleteTask(originalTask.id),
-        ).rejects.toThrow('Failed to delete task');
+        await expect(deleteTask(originalTask.id)).rejects.toThrow('Failed to delete task');
 
         expect(update).toHaveBeenCalled();
         expect(addAuditLog).not.toHaveBeenCalled();
@@ -1041,8 +1050,10 @@ describe('Task API subtask creation', () => {
                 select,
             } as never);
 
-        vi.spyOn(crypto, 'randomUUID').mockReturnValue(createdSubtask.id);
-        vi.mocked(addAuditLog).mockResolvedValue(undefined);
+        vi.spyOn(crypto, 'randomUUID').mockReturnValue(
+            '22222222-2222-4222-8222-222222222222',
+        );
+        vi.mocked(addAuditLog).mockResolvedValue(mockAuditLog);
 
         const result = await createTask(subtaskInput);
 

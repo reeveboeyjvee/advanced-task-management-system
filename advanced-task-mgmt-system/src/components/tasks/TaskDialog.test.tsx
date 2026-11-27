@@ -61,9 +61,7 @@ vi.mock('../../hooks/useAuth', () => ({
 }));
 
 vi.mock('./TaskForm', () => ({
-    default: ({ children }: { children?: ReactNode }) => (
-        <div>{children}</div>
-    ),
+    default: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
 }));
 
 vi.mock('./CommentForm', () => ({
@@ -164,9 +162,7 @@ describe('TaskDialog subtask interactions', () => {
             name: 'Subtasks',
         }).parentElement!;
 
-        fireEvent.click(
-            within(subtasksSection).getByRole('button', { name: 'Add' }),
-        );
+        fireEvent.click(within(subtasksSection).getByRole('button', { name: 'Add' }));
 
         await waitFor(() => {
             expect(mocks.addTask).toHaveBeenCalledWith({
@@ -274,7 +270,6 @@ describe('TaskDialog subtask interactions', () => {
     });
 });
 
-
 describe('TaskDialog dependency interactions', () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -310,11 +305,7 @@ describe('TaskDialog dependency interactions', () => {
         );
 
         await waitFor(() => {
-            expect(createTaskDependency).toHaveBeenCalledWith(
-                'task-001',
-                'task-002',
-                [],
-            );
+            expect(createTaskDependency).toHaveBeenCalledWith('task-001', 'task-002', []);
 
             expect(mocks.addDependencyToState).toHaveBeenCalledWith({
                 id: 'dependency-001',
@@ -353,9 +344,7 @@ describe('TaskDialog dependency interactions', () => {
             }),
         );
 
-        expect(
-            await within(dependencySection).findByRole('alert'),
-        ).toHaveTextContent(
+        expect(await within(dependencySection).findByRole('alert')).toHaveTextContent(
             'This dependency would create a circular relationship.',
         );
 
@@ -387,9 +376,7 @@ describe('TaskDialog dependency states', () => {
         }).parentElement!;
 
         expect(
-            within(dependencySection).getByText(
-                'Loading task dependencies...',
-            ),
+            within(dependencySection).getByText('Loading task dependencies...'),
         ).toBeInTheDocument();
 
         expect(
@@ -414,9 +401,9 @@ describe('TaskDialog dependency states', () => {
             name: 'Depends On',
         }).parentElement!;
 
-        expect(
-            within(dependencySection).getByRole('alert'),
-        ).toHaveTextContent('Unable to load task dependencies.');
+        expect(within(dependencySection).getByRole('alert')).toHaveTextContent(
+            'Unable to load task dependencies.',
+        );
 
         fireEvent.click(
             within(dependencySection).getByRole('button', {
@@ -455,9 +442,16 @@ describe('TaskDialog keyboard interactions', () => {
 
         // JSDOM does not calculate element layout.
         // Treat rendered elements as visible for focus-trap testing.
-        vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue(
-            [{ length: 1 } as DOMRect],
-        );
+        const rect = new DOMRect(0, 0, 100, 100);
+
+        const rectList: DOMRectList = {
+            0: rect,
+            length: 1,
+            item: (index: number) => (index === 0 ? rect : null),
+            [Symbol.iterator]: () => [rect].values(),
+        };
+
+        vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue(rectList);
     });
 
     it('moves focus to the last control when Shift+Tab is pressed on the first control', () => {
@@ -486,7 +480,7 @@ describe('TaskDialog keyboard interactions', () => {
 
         const dialog = screen.getByRole('dialog');
         const focusableElements = dialog.querySelectorAll<HTMLElement>(
-            'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+            'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
         );
 
         const firstElement = focusableElements[0];

@@ -290,27 +290,27 @@ export default function TaskForm({
     // Compare the current values with the original task to detect unsaved changes.
     const hasChanges = task
         ? (() => {
-            const originalValues = getTaskFormValues(task);
+              const originalValues = getTaskFormValues(task);
 
-            // Sort tag IDs so the comparison checks membership, not selection order.
-            const currentTagIds = [...(formValues.tagIds ?? [])].sort();
-            const originalTags = [...originalTagIds].sort();
+              // Sort tag IDs so the comparison checks membership, not selection order.
+              const currentTagIds = [...(formValues.tagIds ?? [])].sort();
+              const originalTags = [...originalTagIds].sort();
 
-            return (
-                formValues.projectId !== originalValues.projectId ||
-                formValues.sectionId !== originalValues.sectionId ||
-                formValues.assigneeId !== originalValues.assigneeId ||
-                formValues.title.trim() !== originalValues.title ||
-                formValues.description.trim() !== originalValues.description ||
-                formValues.priority !== originalValues.priority ||
-                formValues.status !== originalValues.status ||
-                formValues.startDate !== originalValues.startDate ||
-                formValues.dueDate !== originalValues.dueDate ||
-                formValues.recurrence !== originalValues.recurrence ||
-                currentTagIds.length !== originalTags.length ||
-                currentTagIds.some((id, index) => id !== originalTags[index])
-            );
-        })()
+              return (
+                  formValues.projectId !== originalValues.projectId ||
+                  formValues.sectionId !== originalValues.sectionId ||
+                  formValues.assigneeId !== originalValues.assigneeId ||
+                  formValues.title.trim() !== originalValues.title ||
+                  formValues.description.trim() !== originalValues.description ||
+                  formValues.priority !== originalValues.priority ||
+                  formValues.status !== originalValues.status ||
+                  formValues.startDate !== originalValues.startDate ||
+                  formValues.dueDate !== originalValues.dueDate ||
+                  formValues.recurrence !== originalValues.recurrence ||
+                  currentTagIds.length !== originalTags.length ||
+                  currentTagIds.some((id, index) => id !== originalTags[index])
+              );
+          })()
         : true;
 
     // Discard the saved draft when the user cancels the form.
@@ -508,7 +508,7 @@ export default function TaskForm({
                     value={formValues.title}
                     // Controlled inputs keep the displayed value synchronised with React state.
                     onChange={(e) => updateFormValues({ title: e.target.value })}
-                    required 
+                    required
                 />
                 <label htmlFor="task-description">Description</label>
                 <textarea

@@ -146,14 +146,14 @@ export default function ProjectForm({
 
     const hasChanges = project
         ? name.trim() !== project.name ||
-        description.trim() !== (project.description ?? '') ||
-        color !== project.color ||
-        startDate !== toDateInputValue(project.start_date ?? null) ||
-        endDate !== toDateInputValue(project.end_date ?? null) ||
-        currentSectionNames.length !== originalSectionNames.length ||
-        currentSectionNames.some(
-            (sectionName, index) => sectionName !== originalSectionNames[index],
-        )
+          description.trim() !== (project.description ?? '') ||
+          color !== project.color ||
+          startDate !== toDateInputValue(project.start_date ?? null) ||
+          endDate !== toDateInputValue(project.end_date ?? null) ||
+          currentSectionNames.length !== originalSectionNames.length ||
+          currentSectionNames.some(
+              (sectionName, index) => sectionName !== originalSectionNames[index],
+          )
         : true;
 
     // Save the current form values whenever one of them changes.
@@ -341,17 +341,17 @@ export default function ProjectForm({
             if (failedSectionNames === null) {
                 setError('Unable to save the project. Please try again.');
 
-            // False means the user cancelled a section deletion.
-            // Keep the form open so they do not lose their current input.
+                // False means the user cancelled a section deletion.
+                // Keep the form open so they do not lose their current input.
             } else if (failedSectionNames === false) {
                 return;
 
-            // Some section updates failed, so show an error and keep the form open.
+                // Some section updates failed, so show an error and keep the form open.
             } else if (failedSectionNames.length > 0) {
                 setError('Some section changes could not be saved. Please review and try again.');
 
-            // An empty array means the project and section changes succeeded.
-            // Remove the saved draft because the form data has been submitted.
+                // An empty array means the project and section changes succeeded.
+                // Remove the saved draft because the form data has been submitted.
             } else {
                 clearDrafts();
             }
@@ -510,9 +510,7 @@ export default function ProjectForm({
                     />
 
                     <div className="project-section-manager">
-                        <label htmlFor="section-text">
-                            Sections (one per line, up to 8)
-                        </label>
+                        <label htmlFor="section-text">Sections (one per line, up to 8)</label>
                         <textarea
                             id="section-text"
                             value={sectionText}

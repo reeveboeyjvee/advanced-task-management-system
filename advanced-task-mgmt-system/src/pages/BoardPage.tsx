@@ -11,12 +11,15 @@ export default function BoardPage() {
                 <p>Move tasks across statuses.</p>
 
                 <ul className="board-tips">
-                    <li>Click or tap a task card, or press Enter or Space while focused on it, to edit the task.</li>
                     <li>
-                        To move a task, click and hold or tap and hold the six-dot drag handle. 
-                        Alternatively, focus the handle and press Enter or Space to start moving 
-                        the task, use the arrow keys to choose another status column, then press 
-                        Enter or Space to drop it.
+                        Click or tap a task card, or press Enter or Space while focused on it, to
+                        edit the task.
+                    </li>
+                    <li>
+                        To move a task, click and hold or tap and hold the six-dot drag handle.
+                        Alternatively, focus the handle and press Enter or Space to start moving the
+                        task, use the arrow keys to choose another status column, then press Enter
+                        or Space to drop it.
                     </li>
                 </ul>
             </div>

@@ -397,8 +397,7 @@
 }
 
 /* Tablet portrait */
-@media (min-width: 601px) and (max-width: 1024px)
-    and (orientation: portrait) {
+@media (min-width: 601px) and (max-width: 1024px) and (orientation: portrait) {
     .auth-card {
         width: 85%;
         max-width: 28rem;
@@ -407,9 +406,7 @@
 }
 
 /* Tablet landscape */
-@media (min-width: 768px) and (max-width: 1366px)
-    and (orientation: landscape)
-    and (min-height: 601px) {
+@media (min-width: 768px) and (max-width: 1366px) and (orientation: landscape) and (min-height: 601px) {
     .auth-card {
         width: 75%;
         max-width: 28rem;

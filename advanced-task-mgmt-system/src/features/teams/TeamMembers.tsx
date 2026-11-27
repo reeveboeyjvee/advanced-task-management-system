@@ -23,7 +23,12 @@ function getAvatarTextColor(hex: string): string {
     return luminance > 0.55 ? '#17181d' : '#ffffff';
 }
 
-export default function TeamMembers({ members, isCreator, creatorId, onRemoveMember }: TeamMembersProps) {
+export default function TeamMembers({
+    members,
+    isCreator,
+    creatorId,
+    onRemoveMember,
+}: TeamMembersProps) {
     const { avatarColors, avatarUrls } = usePeopleState();
 
     return (

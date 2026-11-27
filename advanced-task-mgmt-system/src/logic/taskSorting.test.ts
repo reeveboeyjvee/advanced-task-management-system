@@ -38,11 +38,7 @@ describe('Task sorting', () => {
             direction: 'asc',
         });
 
-        expect(result.map((task) => task.title)).toEqual([
-            'Apple',
-            'Mango',
-            'Zebra',
-        ]);
+        expect(result.map((task) => task.title)).toEqual(['Apple', 'Mango', 'Zebra']);
     });
 
     it('sorts task titles in descending order', () => {
@@ -57,11 +53,7 @@ describe('Task sorting', () => {
             direction: 'desc',
         });
 
-        expect(result.map((task) => task.title)).toEqual([
-            'Zebra',
-            'Mango',
-            'Apple',
-        ]);
+        expect(result.map((task) => task.title)).toEqual(['Zebra', 'Mango', 'Apple']);
     });
 
     it('sorts priorities by their defined importance order', () => {
@@ -77,12 +69,7 @@ describe('Task sorting', () => {
             direction: 'asc',
         });
 
-        expect(result.map((task) => task.priority)).toEqual([
-            'Low',
-            'Medium',
-            'High',
-            'Urgent',
-        ]);
+        expect(result.map((task) => task.priority)).toEqual(['Low', 'Medium', 'High', 'Urgent']);
     });
 
     it('sorts statuses by their task workflow order', () => {
@@ -123,10 +110,7 @@ describe('Task sorting', () => {
             projectNames,
         });
 
-        expect(result.map((task) => task.project_id)).toEqual([
-            'project-2',
-            'project-1',
-        ]);
+        expect(result.map((task) => task.project_id)).toEqual(['project-2', 'project-1']);
     });
 
     it('sorts assignees by their names instead of user IDs', () => {
@@ -146,10 +130,7 @@ describe('Task sorting', () => {
             userNames,
         });
 
-        expect(result.map((task) => task.assignee_id)).toEqual([
-            'user-2',
-            'user-1',
-        ]);
+        expect(result.map((task) => task.assignee_id)).toEqual(['user-2', 'user-1']);
     });
 
     it('sorts tasks by due date in ascending order', () => {
@@ -183,11 +164,7 @@ describe('Task sorting', () => {
             direction: 'desc',
         });
 
-        expect(result.map((task) => task.id)).toEqual([
-            'task-3',
-            'task-2',
-            'task-1',
-        ]);
+        expect(result.map((task) => task.id)).toEqual(['task-3', 'task-2', 'task-1']);
     });
 
     it('does not modify the original task array when sorting', () => {
@@ -222,9 +199,6 @@ describe('Task sorting', () => {
             direction: 'asc',
         });
 
-        expect(result.map((task) => task.id)).toEqual([
-            'task-2',
-            'task-1',
-        ]);
+        expect(result.map((task) => task.id)).toEqual(['task-2', 'task-1']);
     });
 });

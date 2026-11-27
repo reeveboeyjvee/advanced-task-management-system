@@ -859,9 +859,9 @@ export default function TeamsPage() {
 
                                 <p className="team-delete-dialog-message">
                                     The team will be removed from the Teams section. Its{' '}
-                                    {membersByTeam[teamToDelete.id]?.length ?? 0} members keep
-                                    their accounts and every task assigned to them. Their accounts
-                                    and assigned tasks will not be deleted.
+                                    {membersByTeam[teamToDelete.id]?.length ?? 0} members keep their
+                                    accounts and every task assigned to them. Their accounts and
+                                    assigned tasks will not be deleted.
                                 </p>
 
                                 <div className="team-dialog-actions">
@@ -902,10 +902,7 @@ export default function TeamsPage() {
                                 <div className="team-overview-dialog-header">
                                     <h2>Team Overview</h2>
 
-                                    <button
-                                        type="button"
-                                        onClick={() => setSelectedTeamId(null)}
-                                    >
+                                    <button type="button" onClick={() => setSelectedTeamId(null)}>
                                         Close
                                     </button>
                                 </div>

@@ -210,7 +210,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 }
 
 // Custom hook that allows components to access the shared theme settings.
- // eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components
 export function useTheme(): ThemeContextType {
     const context = useContext(ThemeContext);
 

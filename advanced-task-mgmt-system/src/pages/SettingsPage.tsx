@@ -421,7 +421,7 @@ export default function SettingsPage() {
             if (event.shiftKey && document.activeElement === firstElement) {
                 event.preventDefault();
                 lastElement.focus();
-            // If Tab is pressed on the last element, move focus back to the first element.
+                // If Tab is pressed on the last element, move focus back to the first element.
             } else if (!event.shiftKey && document.activeElement === lastElement) {
                 event.preventDefault();
                 firstElement.focus();
@@ -537,7 +537,7 @@ export default function SettingsPage() {
             if (event.shiftKey && document.activeElement === firstElement) {
                 event.preventDefault();
                 lastElement.focus();
-            // Wrap keyboard focus from the last element to the first when Tab is pressed.
+                // Wrap keyboard focus from the last element to the first when Tab is pressed.
             } else if (!event.shiftKey && document.activeElement === lastElement) {
                 event.preventDefault();
                 firstElement.focus();
@@ -783,9 +783,7 @@ export default function SettingsPage() {
     // This helps keyboard users continue from the button they used to open the cropper.
     useEffect(() => {
         if (isCropOpen) {
-            cropDialogRef.current
-                ?.querySelector<HTMLButtonElement>('.avatar-crop-cancel')
-                ?.focus();
+            cropDialogRef.current?.querySelector<HTMLButtonElement>('.avatar-crop-cancel')?.focus();
 
             wasCropOpenRef.current = true;
         } else if (wasCropOpenRef.current) {
@@ -831,7 +829,7 @@ export default function SettingsPage() {
             if (event.shiftKey && document.activeElement === firstElement) {
                 event.preventDefault();
                 lastElement.focus();
-            // Move focus to the first element when Tab is pressed on the last element.
+                // Move focus to the first element when Tab is pressed on the last element.
             } else if (!event.shiftKey && document.activeElement === lastElement) {
                 event.preventDefault();
                 firstElement.focus();
@@ -1027,8 +1025,8 @@ export default function SettingsPage() {
                                 {avatarColorSaveStatus === 'saving'
                                     ? 'Saving avatar colour...'
                                     : avatarColorSaveStatus === 'saved'
-                                        ? 'Avatar colour saved successfully.'
-                                        : ''}
+                                      ? 'Avatar colour saved successfully.'
+                                      : ''}
                             </span>
                             {avatarColorSaveStatus === 'error' && (
                                 <span className="field-help" role="alert">
@@ -1052,8 +1050,8 @@ export default function SettingsPage() {
                                 {themeSaveStatus === 'saving'
                                     ? 'Saving theme preference...'
                                     : themeSaveStatus === 'saved'
-                                    ? 'Theme preference saved successfully.'
-                                    : ''}
+                                      ? 'Theme preference saved successfully.'
+                                      : ''}
                             </span>
                             {themeSaveStatus === 'error' && (
                                 <span className="field-help" role="alert">
@@ -1132,8 +1130,8 @@ export default function SettingsPage() {
                                     {isSavingStartupView
                                         ? 'Saving startup page preference...'
                                         : startupViewSaveStatus === 'saved'
-                                            ? 'Startup page preference saved successfully.'
-                                            : ''}
+                                          ? 'Startup page preference saved successfully.'
+                                          : ''}
                                 </span>
                                 {startupViewSaveStatus === 'error' && (
                                     <span className="field-help" role="alert">

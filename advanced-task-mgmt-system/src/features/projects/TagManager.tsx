@@ -73,7 +73,7 @@ export default function TagManager() {
     }
 
     function handleCancel() {
-    // Reset the form state so the next time it opens, it does not contain old values.
+        // Reset the form state so the next time it opens, it does not contain old values.
         setShowForm(false);
         setEditingTag(null);
         setName('');

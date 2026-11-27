@@ -1163,7 +1163,7 @@
         width: 100%;
         max-width: 680px;
         max-height: calc(100dvh - 24px);
-        border-radius: 10px;    
+        border-radius: 10px;
     }
 
     .team-dialog .team-form {

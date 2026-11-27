@@ -37,9 +37,7 @@ export default function DeleteConfirmMenu({
 
         // Get all enabled buttons inside the menu so keyboard focus
         // can move between the confirmation and cancellation actions.
-        const buttons = menu.querySelectorAll<HTMLButtonElement>(
-            'button:not(:disabled)',
-        );
+        const buttons = menu.querySelectorAll<HTMLButtonElement>('button:not(:disabled)');
 
         const firstButton = buttons[0];
         const lastButton = buttons[buttons.length - 1];
@@ -123,11 +121,7 @@ export default function DeleteConfirmMenu({
                 >
                     {confirmLabel}
                 </button>
-                <button
-                    type="button"
-                    className="dropdown-item"
-                    onClick={onCancel}
-                >
+                <button type="button" className="dropdown-item" onClick={onCancel}>
                     Cancel
                 </button>
             </div>

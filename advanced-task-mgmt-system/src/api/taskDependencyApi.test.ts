@@ -69,10 +69,7 @@ function mockDependencyQueries(
     return { maybeSingle, insert };
 }
 
-const existingTasks = [
-    createTaskRecord('task-001'),
-    createTaskRecord('task-002'),
-];
+const existingTasks = [createTaskRecord('task-001'), createTaskRecord('task-002')];
 
 describe('Task dependency API validation', () => {
     beforeEach(() => {
@@ -80,9 +77,9 @@ describe('Task dependency API validation', () => {
     });
 
     it('rejects a task depending on itself', async () => {
-        await expect(
-            createTaskDependency('task-001', 'task-001', []),
-        ).rejects.toThrow('A task cannot depend on itself.');
+        await expect(createTaskDependency('task-001', 'task-001', [])).rejects.toThrow(
+            'A task cannot depend on itself.',
+        );
 
         expect(supabase.from).not.toHaveBeenCalled();
     });
@@ -90,9 +87,9 @@ describe('Task dependency API validation', () => {
     it('rejects a dependency when either task cannot be found', async () => {
         mockDependencyQueries([existingTasks[0]]);
 
-        await expect(
-            createTaskDependency('task-001', 'task-002', []),
-        ).rejects.toThrow('Unable to find both tasks for this dependency.');
+        await expect(createTaskDependency('task-001', 'task-002', [])).rejects.toThrow(
+            'Unable to find both tasks for this dependency.',
+        );
     });
 
     it('rejects dependencies involving subtasks', async () => {
@@ -103,9 +100,7 @@ describe('Task dependency API validation', () => {
             existingTasks[1],
         ]);
 
-        await expect(
-            createTaskDependency('task-001', 'task-002', []),
-        ).rejects.toThrow(
+        await expect(createTaskDependency('task-001', 'task-002', [])).rejects.toThrow(
             'Dependencies can only be created between active main tasks.',
         );
     });
@@ -118,9 +113,7 @@ describe('Task dependency API validation', () => {
             }),
         ]);
 
-        await expect(
-            createTaskDependency('task-001', 'task-002', []),
-        ).rejects.toThrow(
+        await expect(createTaskDependency('task-001', 'task-002', [])).rejects.toThrow(
             'Dependencies can only be created between active main tasks.',
         );
     });
@@ -133,9 +126,7 @@ describe('Task dependency API validation', () => {
             existingTasks[1],
         ]);
 
-        await expect(
-            createTaskDependency('task-001', 'task-002', []),
-        ).rejects.toThrow(
+        await expect(createTaskDependency('task-001', 'task-002', [])).rejects.toThrow(
             'Dependencies can only be created between active main tasks.',
         );
     });
@@ -148,9 +139,7 @@ describe('Task dependency API validation', () => {
             }),
         ]);
 
-        await expect(
-            createTaskDependency('task-001', 'task-002', []),
-        ).rejects.toThrow(
+        await expect(createTaskDependency('task-001', 'task-002', [])).rejects.toThrow(
             'Tasks must belong to the same project to create a dependency.',
         );
     });
@@ -176,9 +165,9 @@ describe('Task dependency API validation', () => {
     it('rejects duplicate dependencies already in the database', async () => {
         mockDependencyQueries(existingTasks, { id: 'dependency-001' });
 
-        await expect(
-            createTaskDependency('task-001', 'task-002', []),
-        ).rejects.toThrow('This task dependency already exists.');
+        await expect(createTaskDependency('task-001', 'task-002', [])).rejects.toThrow(
+            'This task dependency already exists.',
+        );
     });
 
     it('creates a valid task dependency through Supabase', async () => {
@@ -259,9 +248,7 @@ describe('Task dependency API validation', () => {
 
         await expect(
             createTaskDependency('task-001', 'task-002', existingDependencies),
-        ).rejects.toThrow(
-            'This dependency would create a circular relationship.',
-        );
+        ).rejects.toThrow('This dependency would create a circular relationship.');
     });
 
     it('deletes an existing task dependency through Supabase', async () => {
@@ -277,9 +264,7 @@ describe('Task dependency API validation', () => {
             delete: deleteQuery,
         } as never);
 
-        await expect(
-            deleteTaskDependency('dependency-001'),
-        ).resolves.toBeUndefined();
+        await expect(deleteTaskDependency('dependency-001')).resolves.toBeUndefined();
 
         expect(supabase.from).toHaveBeenCalledWith('task_dependencies');
         expect(deleteQuery).toHaveBeenCalled();
@@ -298,9 +283,9 @@ describe('Task dependency API validation', () => {
             }),
         } as never);
 
-        await expect(
-            createTaskDependency('task-001', 'task-002', []),
-        ).rejects.toThrow('Database connection failed');
+        await expect(createTaskDependency('task-001', 'task-002', [])).rejects.toThrow(
+            'Database connection failed',
+        );
     });
 
     it('throws an error when inserting a dependency fails', async () => {
@@ -352,9 +337,9 @@ describe('Task dependency API validation', () => {
             } as never;
         });
 
-        await expect(
-            createTaskDependency('task-001', 'task-002', []),
-        ).rejects.toThrow('Failed to insert dependency');
+        await expect(createTaskDependency('task-001', 'task-002', [])).rejects.toThrow(
+            'Failed to insert dependency',
+        );
 
         expect(insert).toHaveBeenCalledWith({
             task_id: 'task-001',

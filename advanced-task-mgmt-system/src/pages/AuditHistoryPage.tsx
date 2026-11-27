@@ -515,33 +515,29 @@ function describeLog(
                 };
 
                 const addedDependencies = log.changes?.dependency_added?.new as
-                    | DependencyAudit
-                    | DependencyAudit[]
-                    | null
-                    | undefined;
+                    DependencyAudit | DependencyAudit[] | null | undefined;
 
                 const removedDependencies = log.changes?.dependency_removed?.old as
-                    | DependencyAudit
-                    | DependencyAudit[]
-                    | null
-                    | undefined;
+                    DependencyAudit | DependencyAudit[] | null | undefined;
 
                 // Normalise a single dependency or an array of dependencies into an array.
                 // This allows the same mapping logic to handle both possible data shapes.
-                const addedTitles = (Array.isArray(addedDependencies)
-                    ? addedDependencies
-                    : addedDependencies
-                    ? [addedDependencies]
-                    : []
+                const addedTitles = (
+                    Array.isArray(addedDependencies)
+                        ? addedDependencies
+                        : addedDependencies
+                          ? [addedDependencies]
+                          : []
                 )
                     .map((dependency) => dependency.title)
                     .filter((title): title is string => typeof title === 'string');
 
-                const removedTitles = (Array.isArray(removedDependencies)
-                    ? removedDependencies
-                    : removedDependencies
-                    ? [removedDependencies]
-                    : []
+                const removedTitles = (
+                    Array.isArray(removedDependencies)
+                        ? removedDependencies
+                        : removedDependencies
+                          ? [removedDependencies]
+                          : []
                 )
                     .map((dependency) => dependency.title)
                     .filter((title): title is string => typeof title === 'string');
@@ -1132,7 +1128,7 @@ export default function AuditHistoryPage() {
                                                 <span
                                                     className="audit-history-avatar"
                                                     style={{
-                                                        // Use a transparent background when a profile 
+                                                        // Use a transparent background when a profile
                                                         // picture is available.
                                                         backgroundColor: avatarUrl
                                                             ? 'transparent'
@@ -1142,11 +1138,11 @@ export default function AuditHistoryPage() {
                                                     aria-hidden="true"
                                                 >
                                                     {avatarUrl ? (
-                                                        // Show the user's uploaded profile picture when 
+                                                        // Show the user's uploaded profile picture when
                                                         // available.
                                                         <img src={avatarUrl} alt="" />
                                                     ) : (
-                                                        // Otherwise, display initials as the avatar 
+                                                        // Otherwise, display initials as the avatar
                                                         // fallback.
                                                         getInitials(name)
                                                     )}

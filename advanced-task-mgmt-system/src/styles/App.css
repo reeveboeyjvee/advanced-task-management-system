@@ -849,12 +849,7 @@ main,
 }
 
 /* Show focus outlines only on fields and buttons inside TaskForm. */
-.task-dialog .task-form :is(
-    input,
-    textarea,
-    select,
-    button
-):focus-visible {
+.task-dialog .task-form :is(input, textarea, select, button):focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
     border-color: var(--accent);
@@ -1011,24 +1006,13 @@ main,
 
 /* Show a visible focus outline on every interactive control
    inside the Create/Edit Task dialog. */
-.task-dialog :is(
-    input,
-    textarea,
-    select,
-    button,
-    a[href],
-    [tabindex]
-):focus-visible {
+.task-dialog :is(input, textarea, select, button, a[href], [tabindex]):focus-visible {
     outline: var(--focus-ring);
     outline-offset: 2px;
 }
 
 /* Highlight the borders of focused form fields. */
-.task-dialog :is(
-    input,
-    textarea,
-    select
-):focus-visible {
+.task-dialog :is(input, textarea, select):focus-visible {
     border-color: var(--accent);
 }
 
@@ -2315,7 +2299,6 @@ main,
     flex-direction: row;
     gap: 8px;
 }
-
 
 .task-delete-menu .dropdown-item {
     display: block;
@@ -3748,7 +3731,6 @@ input[type='week'] {
         --form-field-gap: 12px;
     }
 }
-
 
 /* ==============================================================
    CREATE TAG BUTTON = CREATE PROJECT BUTTON

@@ -60,9 +60,7 @@ export default function BulkActionBar({
                         name="bulk-update-priority"
                         aria-label="Bulk update priority"
                         defaultValue=""
-                        onChange={(e) =>
-                            onPriorityChange(e.target.value as TaskPriority)
-                        }
+                        onChange={(e) => onPriorityChange(e.target.value as TaskPriority)}
                     >
                         <option value="" disabled>
                             Change priority
@@ -78,9 +76,7 @@ export default function BulkActionBar({
                         name="bulk-update-status"
                         aria-label="Bulk update status"
                         defaultValue=""
-                        onChange={(e) =>
-                            onStatusChange(e.target.value as TaskStatus)
-                        }
+                        onChange={(e) => onStatusChange(e.target.value as TaskStatus)}
                     >
                         <option value="" disabled>
                             Change status
@@ -103,8 +99,8 @@ export default function BulkActionBar({
                             {isLoadingUsers
                                 ? 'Loading assignees...'
                                 : userLoadError
-                                ? 'Assignees unavailable'
-                                : 'Change assignee'}
+                                  ? 'Assignees unavailable'
+                                  : 'Change assignee'}
                         </option>
                         <option value="unassigned">Unassigned</option>
                         {users.map((user) => (
@@ -128,5 +124,5 @@ export default function BulkActionBar({
                 </>
             )}
         </div>
-    );   
+    );
 }

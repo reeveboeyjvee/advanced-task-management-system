@@ -324,10 +324,7 @@ export default function CommandPalette() {
             const activeElement = document.activeElement;
 
             // Move backwards to the last control when Shift + Tab reaches the beginning.
-            if (
-                e.shiftKey &&
-                (activeElement === firstElement || !dialog.contains(activeElement))
-            ) {
+            if (e.shiftKey && (activeElement === firstElement || !dialog.contains(activeElement))) {
                 e.preventDefault();
                 lastElement.focus();
             }
@@ -502,10 +499,7 @@ export default function CommandPalette() {
             if (taskSelectionAction && !taskPendingDelete) {
                 // Allow focused buttons to handle their own Enter key activation.
                 // This ensures Back to Commands works when reached using Tab.
-                if (
-                    e.key === 'Enter' &&
-                    e.target instanceof HTMLButtonElement
-                ) {
+                if (e.key === 'Enter' && e.target instanceof HTMLButtonElement) {
                     return;
                 }
 

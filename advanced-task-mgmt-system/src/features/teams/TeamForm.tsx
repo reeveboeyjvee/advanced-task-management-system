@@ -34,16 +34,14 @@ export default function TeamForm({
     // Check whether any team details or selected members have changed.
     const hasChanges =
         team !== null &&
-        (
-            name.trim() !== team.name ||
+        (name.trim() !== team.name ||
             (description.trim() || null) !== (team.description || null) ||
-            selectedMemberIds.length !== teamMembers.filter((member) => member.id !== currentUserId,).length ||
+            selectedMemberIds.length !==
+                teamMembers.filter((member) => member.id !== currentUserId).length ||
             selectedMemberIds.some(
-                (id) => !teamMembers.some(
-                    (member) => member.id === id && member.id !== currentUserId,
-                ),
-            )
-        );
+                (id) =>
+                    !teamMembers.some((member) => member.id === id && member.id !== currentUserId),
+            ));
 
     // Fill in the existing team details when editing.
     // Preselect members who already belong to this team, excluding the current user.
@@ -158,10 +156,7 @@ export default function TeamForm({
                     Cancel
                 </button>
                 {isCreator && (
-                    <button
-                        type="submit"
-                        disabled={isSubmitting || (team !== null && !hasChanges)}
-                    >
+                    <button type="submit" disabled={isSubmitting || (team !== null && !hasChanges)}>
                         {isSubmitting ? 'Saving...' : team ? 'Save Changes' : 'Create Team'}
                     </button>
                 )}

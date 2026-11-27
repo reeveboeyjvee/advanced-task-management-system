@@ -80,10 +80,7 @@ function TaskDeletionHarness() {
 
     return (
         <>
-            <button
-                type="button"
-                onClick={() => setIsDeleteMenuOpen(true)}
-            >
+            <button type="button" onClick={() => setIsDeleteMenuOpen(true)}>
                 Delete task
             </button>
 
@@ -164,9 +161,7 @@ describe('Task deletion and Undo interactions', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Delete task' }));
 
         // Confirm deletion.
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Confirm Delete' }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'Confirm Delete' }));
 
         await waitFor(() => {
             expect(mocks.deleteTask).toHaveBeenCalledWith('task-001');
@@ -178,9 +173,7 @@ describe('Task deletion and Undo interactions', () => {
         });
 
         // Verify that the success notification and Undo action are displayed.
-        expect(
-            await screen.findByText('Task "Prepare report" deleted.'),
-        ).toBeInTheDocument();
+        expect(await screen.findByText('Task "Prepare report" deleted.')).toBeInTheDocument();
 
         // Click the actual Undo button rendered by Toast.
         fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
@@ -195,9 +188,7 @@ describe('Task deletion and Undo interactions', () => {
         });
 
         expect(
-            await screen.findByText(
-                'Task "Prepare report" restored successfully.',
-            ),
+            await screen.findByText('Task "Prepare report" restored successfully.'),
         ).toBeInTheDocument();
     });
 });

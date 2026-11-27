@@ -11,14 +11,10 @@ const defaultProps = {
     onPriorityChange: vi.fn(),
     projectId: 'all',
     onProjectChange: vi.fn(),
-    projects: [
-        { id: 'project-001', name: 'Website Redesign' },
-    ],
+    projects: [{ id: 'project-001', name: 'Website Redesign' }],
     assigneeId: 'all',
     onAssigneeChange: vi.fn(),
-    users: [
-        { id: 'user-001', name: 'Alex' },
-    ],
+    users: [{ id: 'user-001', name: 'Alex' }],
     isLoadingUsers: false,
     tagId: '',
     onTagChange: vi.fn(),
@@ -166,13 +162,7 @@ describe('FilterBar UI interactions', () => {
     });
 
     it('disables assignee and tag filters while their data is loading', () => {
-        render(
-            <FilterBar
-                {...defaultProps}
-                isLoadingUsers
-                isLoadingTags
-            />,
-        );
+        render(<FilterBar {...defaultProps} isLoadingUsers isLoadingTags />);
 
         expect(
             screen.getByRole('combobox', {

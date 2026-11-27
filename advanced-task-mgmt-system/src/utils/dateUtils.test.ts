@@ -10,15 +10,11 @@ import {
 describe('Date boundary handling', () => {
     describe('dateInputToUtcTimestamp', () => {
         it('converts a start date to midnight Malaysia time', () => {
-            expect(dateInputToUtcTimestamp('2026-11-26')).toBe(
-                '2026-11-25T16:00:00.000Z',
-            );
+            expect(dateInputToUtcTimestamp('2026-11-26')).toBe('2026-11-25T16:00:00.000Z');
         });
 
         it('converts a due date to 11:59 PM Malaysia time', () => {
-            expect(dateInputToUtcTimestamp('2026-11-26', true)).toBe(
-                '2026-11-26T15:59:00.000Z',
-            );
+            expect(dateInputToUtcTimestamp('2026-11-26', true)).toBe('2026-11-26T15:59:00.000Z');
         });
 
         it('returns null when the date is empty', () => {
@@ -56,9 +52,7 @@ describe('Date boundary handling', () => {
 
     describe('toDateInputValue', () => {
         it('returns the Malaysia calendar date from a UTC timestamp', () => {
-            expect(toDateInputValue('2026-11-25T16:00:00.000Z')).toBe(
-                '2026-11-26',
-            );
+            expect(toDateInputValue('2026-11-25T16:00:00.000Z')).toBe('2026-11-26');
         });
     });
 

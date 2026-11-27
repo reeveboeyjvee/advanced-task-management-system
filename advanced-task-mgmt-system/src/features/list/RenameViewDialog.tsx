@@ -81,10 +81,7 @@ export default function RenameViewDialog({
 
         // Shift + Tab moves backwards. Wrap focus to the last element
         // when the user tries to move backwards from the first element.
-        if (
-            e.shiftKey &&
-            (activeElement === firstElement || !dialog.contains(activeElement))
-        ) {
+        if (e.shiftKey && (activeElement === firstElement || !dialog.contains(activeElement))) {
             e.preventDefault();
             lastElement.focus();
         } else if (
@@ -155,11 +152,7 @@ export default function RenameViewDialog({
                 </div>
 
                 <div className="save-view-form-actions">
-                    <button
-                        type="button"
-                        className="save-view-cancel"
-                        onClick={onClose}
-                    >
+                    <button type="button" className="save-view-cancel" onClick={onClose}>
                         Cancel
                     </button>
                     <button

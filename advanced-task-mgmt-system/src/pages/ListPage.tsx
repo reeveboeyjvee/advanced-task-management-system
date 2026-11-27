@@ -206,15 +206,9 @@ export default function ListPage() {
     const taskTagAssignmentRequestId = useRef(0);
 
     // ----- Filters -----
-    const [searchText, setSearchText] = useState(
-        () => searchParams.get('search') ?? '',
-    );
-    const [selectedTagId, setSelectedTagId] = useState(
-        () => searchParams.get('tagId') ?? '',
-    );
-    const [selectedStatus, setSelectedStatus] = useState(
-        () => searchParams.get('status') ?? 'all',
-    );
+    const [searchText, setSearchText] = useState(() => searchParams.get('search') ?? '');
+    const [selectedTagId, setSelectedTagId] = useState(() => searchParams.get('tagId') ?? '');
+    const [selectedStatus, setSelectedStatus] = useState(() => searchParams.get('status') ?? 'all');
     const [selectedPriority, setSelectedPriority] = useState(
         () => searchParams.get('priority') ?? 'all',
     );
@@ -227,12 +221,8 @@ export default function ListPage() {
     const [selectedDatePreset, setSelectedDatePreset] = useState<TaskDatePreset>(
         () => (searchParams.get('datePreset') as TaskDatePreset) ?? 'all',
     );
-    const [dateFrom, setDateFrom] = useState(
-        () => searchParams.get('dateFrom') ?? '',
-    );
-    const [dateTo, setDateTo] = useState(
-        () => searchParams.get('dateTo') ?? '',
-    );
+    const [dateFrom, setDateFrom] = useState(() => searchParams.get('dateFrom') ?? '');
+    const [dateTo, setDateTo] = useState(() => searchParams.get('dateTo') ?? '');
 
     // ----- Grouping, sorting and pagination -----
     const [groupBy, setGroupBy] = useState<TaskGroupBy>(
@@ -1462,7 +1452,6 @@ export default function ListPage() {
                                         tasks={group.tasks}
                                         currentUserId={user?.id ?? null}
                                         isArchivedView={showArchivedTasks}
-                                        showProjectColumn={!projectId}
                                         selectedTaskIds={selectedTaskIds}
                                         onToggleSelect={handleTaskSelection}
                                         projectNames={projectNames}

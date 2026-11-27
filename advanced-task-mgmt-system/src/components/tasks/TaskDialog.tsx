@@ -300,10 +300,9 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
         }
 
         // Retrieve the prerequisite task's title before clearing the selection.
-        const dependencyTitle =
-            tasksById.get(selectedDependencyId)?.title ?? 'Unavailable task';
+        const dependencyTitle = tasksById.get(selectedDependencyId)?.title ?? 'Unavailable task';
 
-       // Prevent adding a prerequisite that is already linked to this task.
+        // Prevent adding a prerequisite that is already linked to this task.
         if (existingDependencyIds.has(selectedDependencyId)) {
             setDependencyError('This task is already a dependency.');
             return;
@@ -364,7 +363,7 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
             showToast('Unable to add this task dependency.', 'error');
         }
     }
-    
+
     // Remove an existing prerequisite relationship from the selected task.
     async function handleRemoveDependency(dependencyId: string) {
         // Prevent changes while dependency data is loading or has failed to load.
@@ -1100,9 +1099,10 @@ export default function TaskDialog({ task, initialProjectId, onClose }: TaskDial
                                                         {dependencyTask
                                                             ? dependencyTask.status === 'Done'
                                                                 ? 'Completed'
-                                                                : dependencyTask.archived_at !== null
-                                                                    ? `Archived and incomplete - ${dependencyTask.status}`
-                                                                    : `Incomplete - ${dependencyTask.status}`
+                                                                : dependencyTask.archived_at !==
+                                                                    null
+                                                                  ? `Archived and incomplete - ${dependencyTask.status}`
+                                                                  : `Incomplete - ${dependencyTask.status}`
                                                             : 'This task is unavailable'}
                                                     </span>
                                                 </div>

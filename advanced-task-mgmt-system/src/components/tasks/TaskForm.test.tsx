@@ -93,9 +93,7 @@ describe('TaskForm validation', () => {
 
         await submitForm();
 
-        expect(screen.getByRole('alert')).toHaveTextContent(
-            'Task title is required.',
-        );
+        expect(screen.getByRole('alert')).toHaveTextContent('Task title is required.');
         expect(onSubmit).not.toHaveBeenCalled();
     });
 
@@ -108,9 +106,7 @@ describe('TaskForm validation', () => {
 
         await submitForm();
 
-        expect(screen.getByRole('alert')).toHaveTextContent(
-            'Task title is required.',
-        );
+        expect(screen.getByRole('alert')).toHaveTextContent('Task title is required.');
         expect(onSubmit).not.toHaveBeenCalled();
     });
 
@@ -173,9 +169,7 @@ describe('TaskForm validation', () => {
 
         await submitForm();
 
-        expect(screen.getByRole('alert')).toHaveTextContent(
-            'Task title is required.',
-        );
+        expect(screen.getByRole('alert')).toHaveTextContent('Task title is required.');
         expect(onSubmit).not.toHaveBeenCalled();
     });
 
@@ -221,9 +215,7 @@ describe('TaskForm validation', () => {
             .flat()
             .find(
                 (value): value is Record<string, unknown> =>
-                    typeof value === 'object' &&
-                    value !== null &&
-                    'title' in value,
+                    typeof value === 'object' && value !== null && 'title' in value,
             );
 
         expect(submittedTaskData).toEqual(

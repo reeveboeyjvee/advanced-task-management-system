@@ -11,7 +11,8 @@ export default function TimelinePage() {
                 <h2>Keyboard Accessibility</h2>
                 <ul>
                     <li>
-                        <strong>Tab / Shift + Tab:</strong> Navigate between timeline controls and task bars.
+                        <strong>Tab / Shift + Tab:</strong> Navigate between timeline controls and
+                        task bars.
                     </li>
                     <li>
                         <strong>Enter / Space:</strong> Open the selected task's details.
@@ -23,7 +24,8 @@ export default function TimelinePage() {
                         <strong>Shift + Left / Right:</strong> Move a task one day earlier or later.
                     </li>
                     <li>
-                        <strong>Ctrl + Left / Right:</strong> Extend a task's start or due date by one day.
+                        <strong>Ctrl + Left / Right:</strong> Extend a task's start or due date by
+                        one day.
                     </li>
                     <li>
                         <strong>Ctrl + Shift + Left / Right:</strong> Shorten a task by one day.

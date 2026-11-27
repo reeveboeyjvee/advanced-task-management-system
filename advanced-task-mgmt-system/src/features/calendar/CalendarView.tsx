@@ -44,9 +44,7 @@ export default function CalendarView() {
     // Restore the previously selected calendar view from the URL.
     // Only the supported month and week views are accepted.
     const initialView =
-        searchParams.get('calendarView') === 'dayGridWeek'
-            ? 'dayGridWeek'
-            : 'dayGridMonth';
+        searchParams.get('calendarView') === 'dayGridWeek' ? 'dayGridWeek' : 'dayGridMonth';
 
     // Retrieve the current tasks and dispatch function from shared task state.
     // The dispatch function is used to update the application state after
@@ -180,10 +178,7 @@ export default function CalendarView() {
         // Convert the selected calendar date into a database timestamp
         // representing 11:59 PM in Malaysia time.
         // This follows the application's convention for storing due dates.
-        const newDueDateTimestamp = dateInputToUtcTimestamp(
-            format(newDueDate, 'yyyy-MM-dd'),
-            true,
-        );
+        const newDueDateTimestamp = dateInputToUtcTimestamp(format(newDueDate, 'yyyy-MM-dd'), true);
 
         // Validate the converted timestamp before attempting to save it.
         // Invalid dates must not be sent to the database.

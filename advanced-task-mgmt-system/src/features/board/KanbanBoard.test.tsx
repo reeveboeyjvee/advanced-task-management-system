@@ -72,16 +72,8 @@ vi.mock('./TaskCard', () => ({
 }));
 
 vi.mock('./KanbanColumn', () => ({
-    default: ({
-        status,
-        children,
-    }: {
-        status: TaskStatus;
-        children: ReactNode;
-    }) => (
-        <div data-testid={`column-${status}`}>
-            {children}
-        </div>
+    default: ({ status, children }: { status: TaskStatus; children: ReactNode }) => (
+        <div data-testid={`column-${status}`}>{children}</div>
     ),
 }));
 

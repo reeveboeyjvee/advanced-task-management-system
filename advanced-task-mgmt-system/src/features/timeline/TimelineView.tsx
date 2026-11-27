@@ -18,7 +18,11 @@ import {
 } from '../../state/StateContext';
 import { getDatedTimelineTasks, mapTasksToGanttTasks } from './timelineMapper';
 import { getTimelineScheduleConflicts } from './timelineConflictChecker';
-import { dateInputToUtcTimestamp, parseUtcDateTime, getNextUtcStartTimestamp } from '../../utils/dateUtils';
+import {
+    dateInputToUtcTimestamp,
+    parseUtcDateTime,
+    getNextUtcStartTimestamp,
+} from '../../utils/dateUtils';
 import {
     getTaskScheduleConflicts,
     getDependentTaskScheduleConflicts,
@@ -181,9 +185,7 @@ export default function TimelineView() {
 
     // Prefer the URL value so the selected scale can be shared through a link.
     // Fall back to localStorage when the URL does not contain a saved scale.
-    const savedScale =
-        searchParams.get('timelineScale') ??
-        localStorage.getItem('timelineScale');
+    const savedScale = searchParams.get('timelineScale') ?? localStorage.getItem('timelineScale');
 
     // Accept only supported Gantt scales; otherwise, use the monthly view.
     // This prevents an invalid URL or stored value from being passed to the chart.
@@ -375,14 +377,7 @@ export default function TimelineView() {
                 };
             },
         );
-    }, [
-        visibleTasks,
-        visibleDependencies,
-        conflictTaskIds,
-        activeTasksById,
-        projectsById,
-        now,
-    ]);
+    }, [visibleTasks, visibleDependencies, conflictTaskIds, activeTasksById, projectsById, now]);
 
     // Generate per-task CSS rules for the Gantt chart. These rules add the assignee
     // name to the task list, colour the project bullet and keep bar text readable.
@@ -519,150 +514,143 @@ export default function TimelineView() {
     // useCallback keeps the same function reference between renders
     // unless one of its dependencies changes. This is important because
     // the keyboard-accessibility useEffect also depends on this callback.
-    const handleTasksChange = useCallback(async (updatedTasks: GanttTask[]) => {
-        // Index the original Gantt tasks so each updated task can be checked in constant time.
-        // This avoids repeatedly searching the original array for every updated task.
-        const originalTasksById = new Map(ganttTasks.map((task) => [task.id, task]));
+    const handleTasksChange = useCallback(
+        async (updatedTasks: GanttTask[]) => {
+            // Index the original Gantt tasks so each updated task can be checked in constant time.
+            // This avoids repeatedly searching the original array for every updated task.
+            const originalTasksById = new Map(ganttTasks.map((task) => [task.id, task]));
 
-        const changedTask = updatedTasks.find((updatedTask) => {
-            const originalTask = originalTasksById.get(updatedTask.id);
+            const changedTask = updatedTasks.find((updatedTask) => {
+                const originalTask = originalTasksById.get(updatedTask.id);
 
-            if (!originalTask) return false;
+                if (!originalTask) return false;
 
-            // Compare calendar dates rather than raw strings because
-            // the Gantt chart may convert date-only strings into ISO timestamps.
-            const originalStartDate = getMalaysiaDateInput(originalTask.startDate);
-            const updatedStartDate = getMalaysiaDateInput(updatedTask.startDate);
-            const originalEndDate = getMalaysiaDateInput(originalTask.endDate);
-            const updatedEndDate = getMalaysiaDateInput(updatedTask.endDate);
+                // Compare calendar dates rather than raw strings because
+                // the Gantt chart may convert date-only strings into ISO timestamps.
+                const originalStartDate = getMalaysiaDateInput(originalTask.startDate);
+                const updatedStartDate = getMalaysiaDateInput(updatedTask.startDate);
+                const originalEndDate = getMalaysiaDateInput(originalTask.endDate);
+                const updatedEndDate = getMalaysiaDateInput(updatedTask.endDate);
 
-            // Return true when either the start date or end date has changed.
-            return (
-                originalStartDate !== updatedStartDate ||
-                originalEndDate !== updatedEndDate
-            );
-        });
+                // Return true when either the start date or end date has changed.
+                return originalStartDate !== updatedStartDate || originalEndDate !== updatedEndDate;
+            });
 
-        // Do nothing when the callback contains no actual date changes.
-        if (!changedTask) return;
+            // Do nothing when the callback contains no actual date changes.
+            if (!changedTask) return;
 
-        const taskId = changedTask.id;
+            const taskId = changedTask.id;
 
-        // Avoid saving the same task more than once simultaneously.
-        if (savingTaskIds.current.has(taskId)) return;
+            // Avoid saving the same task more than once simultaneously.
+            if (savingTaskIds.current.has(taskId)) return;
 
-        const currentTask = activeTasksById.get(taskId);
+            const currentTask = activeTasksById.get(taskId);
 
-        if (!currentTask) {
-            // The task may have been removed from shared state before the chart finished updating.
-            // Remount the chart to restore the latest available application data.
-            setChartVersion((previous) => previous + 1);
-            return;
-        }
-
-        // Convert the Gantt dates into Malaysia calendar dates.
-        const startDateInput = getMalaysiaDateInput(changedTask.startDate);
-        const dueDateInput = getMalaysiaDateInput(changedTask.endDate);
-
-        if (!startDateInput || !dueDateInput) {
-            showToast('Invalid task dates. The schedule was not saved.', 'error');
-            setChartVersion((previous) => previous + 1);
-            return;
-        }
-
-        // Maintain the application's Malaysia date convention:
-        // task start dates use midnight Malaysia time and due dates use 23:59 Malaysia time.
-        const startTimestamp = dateInputToUtcTimestamp(startDateInput);
-        const dueTimestamp = dateInputToUtcTimestamp(dueDateInput, true);
-
-        if (!startTimestamp || !dueTimestamp) {
-            showToast('Unable to process the selected task dates.', 'error');
-            setChartVersion((previous) => previous + 1);
-            return;
-        }
-
-        // A task must not finish before it starts.
-        // Compare timestamps so the validation checks the actual scheduled dates.
-        if (new Date(dueTimestamp).getTime() < new Date(startTimestamp).getTime()) {
-            showToast('The task due date cannot be before its start date.', 'error');
-            setChartVersion((previous) => previous + 1);
-            return;
-        }
-
-        // Check whether the proposed start date violates prerequisite schedules.
-        const prerequisiteConflicts = getTaskScheduleConflicts(
-            taskId,
-            startTimestamp,
-            activeTasks,
-            dependencies,
-        );
-
-        // Check whether the proposed due date creates conflicts for dependent tasks.
-        const dependentConflicts = getDependentTaskScheduleConflicts(
-            taskId,
-            dueTimestamp,
-            activeTasks,
-            dependencies,
-        );
-
-        // Reject the update if either side of the dependency relationship becomes invalid.
-        if (prerequisiteConflicts.length > 0 || dependentConflicts.length > 0) {
-            showToast(
-                'This schedule conflicts with task dependencies. The changes were not saved.',
-                'error',
-            );
-            setChartVersion((previous) => previous + 1);
-            return;
-        }
-
-        // Mark the task as saving before making the database request.
-        savingTaskIds.current.add(taskId);
-
-        try {
-            // Reuse the existing task update workflow to save both dates.
-            // Shared application state is updated when the database operation succeeds.
-            const success = await editTask(
-                taskId,
-                {
-                    start_date: startTimestamp,
-                    due_date: dueTimestamp,
-                },
-                {
-                    // Avoid an additional full refresh because the existing shared state
-                    // update workflow already handles the successful task update.
-                    refresh: false,
-                    showToast: false,
-                },
-            );
-
-            if (success) {
-                showToast('Task schedule updated successfully.', 'success');
-            } else {
-                showToast('Unable to update the task schedule.', 'error');
-
-                // Remount the chart to discard the unsaved date changes.
+            if (!currentTask) {
+                // The task may have been removed from shared state before the chart finished updating.
+                // Remount the chart to restore the latest available application data.
                 setChartVersion((previous) => previous + 1);
+                return;
             }
-        } catch (saveError) {
-            // Log the technical error for debugging while displaying a simpler message to the user.
-            console.error('Unable to reschedule task:', saveError);
 
-            showToast('An error occurred while updating the task schedule.', 'error');
+            // Convert the Gantt dates into Malaysia calendar dates.
+            const startDateInput = getMalaysiaDateInput(changedTask.startDate);
+            const dueDateInput = getMalaysiaDateInput(changedTask.endDate);
 
-            // Restore the chart using the latest dates from shared application state.
-            setChartVersion((previous) => previous + 1);
-        } finally {
-            // Release the saving lock regardless of whether the update succeeded or failed.
-            savingTaskIds.current.delete(taskId);
-        }
-    }, [
-        ganttTasks,
-        activeTasksById,
-        activeTasks,
-        dependencies,
-        editTask,
-        showToast,
-    ]);
+            if (!startDateInput || !dueDateInput) {
+                showToast('Invalid task dates. The schedule was not saved.', 'error');
+                setChartVersion((previous) => previous + 1);
+                return;
+            }
+
+            // Maintain the application's Malaysia date convention:
+            // task start dates use midnight Malaysia time and due dates use 23:59 Malaysia time.
+            const startTimestamp = dateInputToUtcTimestamp(startDateInput);
+            const dueTimestamp = dateInputToUtcTimestamp(dueDateInput, true);
+
+            if (!startTimestamp || !dueTimestamp) {
+                showToast('Unable to process the selected task dates.', 'error');
+                setChartVersion((previous) => previous + 1);
+                return;
+            }
+
+            // A task must not finish before it starts.
+            // Compare timestamps so the validation checks the actual scheduled dates.
+            if (new Date(dueTimestamp).getTime() < new Date(startTimestamp).getTime()) {
+                showToast('The task due date cannot be before its start date.', 'error');
+                setChartVersion((previous) => previous + 1);
+                return;
+            }
+
+            // Check whether the proposed start date violates prerequisite schedules.
+            const prerequisiteConflicts = getTaskScheduleConflicts(
+                taskId,
+                startTimestamp,
+                activeTasks,
+                dependencies,
+            );
+
+            // Check whether the proposed due date creates conflicts for dependent tasks.
+            const dependentConflicts = getDependentTaskScheduleConflicts(
+                taskId,
+                dueTimestamp,
+                activeTasks,
+                dependencies,
+            );
+
+            // Reject the update if either side of the dependency relationship becomes invalid.
+            if (prerequisiteConflicts.length > 0 || dependentConflicts.length > 0) {
+                showToast(
+                    'This schedule conflicts with task dependencies. The changes were not saved.',
+                    'error',
+                );
+                setChartVersion((previous) => previous + 1);
+                return;
+            }
+
+            // Mark the task as saving before making the database request.
+            savingTaskIds.current.add(taskId);
+
+            try {
+                // Reuse the existing task update workflow to save both dates.
+                // Shared application state is updated when the database operation succeeds.
+                const success = await editTask(
+                    taskId,
+                    {
+                        start_date: startTimestamp,
+                        due_date: dueTimestamp,
+                    },
+                    {
+                        // Avoid an additional full refresh because the existing shared state
+                        // update workflow already handles the successful task update.
+                        refresh: false,
+                        showToast: false,
+                    },
+                );
+
+                if (success) {
+                    showToast('Task schedule updated successfully.', 'success');
+                } else {
+                    showToast('Unable to update the task schedule.', 'error');
+
+                    // Remount the chart to discard the unsaved date changes.
+                    setChartVersion((previous) => previous + 1);
+                }
+            } catch (saveError) {
+                // Log the technical error for debugging while displaying a simpler message to the user.
+                console.error('Unable to reschedule task:', saveError);
+
+                showToast('An error occurred while updating the task schedule.', 'error');
+
+                // Restore the chart using the latest dates from shared application state.
+                setChartVersion((previous) => previous + 1);
+            } finally {
+                // Release the saving lock regardless of whether the update succeeded or failed.
+                savingTaskIds.current.delete(taskId);
+            }
+        },
+        [ganttTasks, activeTasksById, activeTasks, dependencies, editTask, showToast],
+    );
 
     // Make Gantt task bars accessible to keyboard users.
     // The chart may render task bars dynamically, so observe it for new elements.
@@ -675,9 +663,8 @@ export default function TimelineView() {
             const taskBars = container!.querySelectorAll<HTMLElement>('.gantt-task-bar');
 
             // Make the timeline scroll area keyboard-focusable and identifiable to screen readers.
-            const scrollContainer = container!.querySelector<HTMLElement>(
-                '.gantt-scroll-container',
-            );
+            const scrollContainer =
+                container!.querySelector<HTMLElement>('.gantt-scroll-container');
 
             if (scrollContainer) {
                 // tabIndex allows users to focus the scroll area using the keyboard.
@@ -703,11 +690,11 @@ export default function TimelineView() {
                 // Prepare readable date values for the screen reader description.
                 // Fallback text is used when a date is missing or invalid.
                 const startDate = task.start_date
-                    ? getMalaysiaDateInput(task.start_date) ?? 'Unavailable'
+                    ? (getMalaysiaDateInput(task.start_date) ?? 'Unavailable')
                     : 'Not scheduled';
 
                 const dueDate = task.due_date
-                    ? getMalaysiaDateInput(task.due_date) ?? 'Unavailable'
+                    ? (getMalaysiaDateInput(task.due_date) ?? 'Unavailable')
                     : 'Not scheduled';
 
                 // Resolve the assignee ID into a readable user name.
@@ -746,9 +733,8 @@ export default function TimelineView() {
             const target = event.target as HTMLElement;
             const bar = target.closest<HTMLElement>('.gantt-task-bar');
 
-            const scrollContainer = container!.querySelector<HTMLElement>(
-                '.gantt-scroll-container',
-            );
+            const scrollContainer =
+                container!.querySelector<HTMLElement>('.gantt-scroll-container');
 
             // Do not intercept arrow keys when users are interacting with form controls.
             // Inputs and text areas need their normal keyboard behaviour.
@@ -760,10 +746,7 @@ export default function TimelineView() {
 
             // Check that no modifier keys are pressed before handling normal scrolling.
             const isPlainArrowKey =
-                !event.shiftKey &&
-                !event.ctrlKey &&
-                !event.altKey &&
-                !event.metaKey;
+                !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey;
 
             // Use the arrow keys to navigate the timeline without changing task dates.
             // This works when either a task bar or the scroll area has keyboard focus.
@@ -805,17 +788,11 @@ export default function TimelineView() {
 
             // Date-editing shortcuts are available only when a task bar has focus.
             // Do not apply these shortcuts when users are interacting with another element.
-            if (
-                !bar ||
-                !container!.contains(bar) ||
-                event.altKey ||
-                event.metaKey
-            ) {
+            if (!bar || !container!.contains(bar) || event.altKey || event.metaKey) {
                 return;
             }
 
-            const isHorizontalArrow =
-                event.key === 'ArrowLeft' || event.key === 'ArrowRight';
+            const isHorizontalArrow = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
 
             // Shift and Ctrl are used as modifiers for task date editing.
             if ((event.shiftKey || event.ctrlKey) && isHorizontalArrow) {
@@ -870,10 +847,7 @@ export default function TimelineView() {
                         // Ctrl + Shift + Right moves its due date earlier.
                         return {
                             ...task,
-                            endDate: shiftCalendarDate(
-                                task.endDate,
-                                event.shiftKey ? -1 : 1,
-                            ),
+                            endDate: shiftCalendarDate(task.endDate, event.shiftKey ? -1 : 1),
                         };
                     }
 

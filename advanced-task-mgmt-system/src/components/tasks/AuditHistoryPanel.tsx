@@ -565,8 +565,8 @@ export default function AuditHistoryPanel({
                                 const dependencyTitle = log.changes?.dependency_added
                                     ? getDependencyTaskTitle(log.changes.dependency_added.new)
                                     : log.changes?.dependency_removed
-                                        ? getDependencyTaskTitle(log.changes.dependency_removed.old)
-                                        : null;
+                                      ? getDependencyTaskTitle(log.changes.dependency_removed.old)
+                                      : null;
 
                                 return (
                                     <article key={log.id} className="audit-panel-entry">

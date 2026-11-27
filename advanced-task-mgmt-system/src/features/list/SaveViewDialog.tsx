@@ -57,13 +57,13 @@ export default function SaveViewDialog({
 
     // Open or close the dialog when its visibility changes.
     useEffect(() => {
-        const dialog = dialogRef.current;   
+        const dialog = dialogRef.current;
         if (!dialog) return;
 
         // Open the dialog and focus its container instead of the first input.
         if (isOpen && !dialog.open) {
             dialog.showModal();
-                
+
             // Reset the dialog's scroll position when it opens.
             dialog.scrollTop = 0;
 
@@ -138,10 +138,7 @@ export default function SaveViewDialog({
 
         // Move focus to the last control when Shift + Tab is pressed
         // on the first control or when focus is outside the dialog.
-        if (
-            e.shiftKey &&
-            (activeElement === firstElement || !dialog.contains(activeElement))
-        ) {
+        if (e.shiftKey && (activeElement === firstElement || !dialog.contains(activeElement))) {
             e.preventDefault();
             lastElement.focus();
         }
@@ -454,11 +451,7 @@ export default function SaveViewDialog({
                 </div>
 
                 <div className="save-view-form-actions">
-                    <button
-                        type="button"
-                        className="save-view-cancel"
-                        onClick={onClose}
-                    >
+                    <button type="button" className="save-view-cancel" onClick={onClose}>
                         Cancel
                     </button>
                     <button type="submit" className="save-view-submit">

@@ -3,9 +3,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 // Define the headers required to allow the frontend to communicate with this Edge Function.
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers':
-        'authorization, x-client-info, apikey, content-type',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS'
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
 Deno.serve(async (req: Request) => {
@@ -16,16 +15,13 @@ Deno.serve(async (req: Request) => {
 
     // Only allow POST requests to prevent unsupported HTTP methods.
     if (req.method !== 'POST') {
-        return new Response(
-            JSON.stringify({ error: 'Method not allowed.' }),
-            {
-                status: 405,
-                headers: {
-                    ...corsHeaders,
-                    'Content-Type': 'application/json'
-                }
-            }
-        );
+        return new Response(JSON.stringify({ error: 'Method not allowed.' }), {
+            status: 405,
+            headers: {
+                ...corsHeaders,
+                'Content-Type': 'application/json',
+            },
+        });
     }
 
     try {
@@ -34,16 +30,13 @@ Deno.serve(async (req: Request) => {
 
         // Ensure the request contains a Bearer token before continuing.
         if (!authorization?.startsWith('Bearer ')) {
-            return new Response(
-                JSON.stringify({ error: 'Unauthorized.' }),
-                {
-                    status: 401,
-                    headers: {
-                        ...corsHeaders,
-                        'Content-Type': 'application/json'
-                    }
-                }
-            );
+            return new Response(JSON.stringify({ error: 'Unauthorized.' }), {
+                status: 401,
+                headers: {
+                    ...corsHeaders,
+                    'Content-Type': 'application/json',
+                },
+            });
         }
 
         // Extract the access token from the authorization header.
@@ -60,59 +53,49 @@ Deno.serve(async (req: Request) => {
         // Verify the token and retrieve the authenticated user's information.
         const {
             data: { user },
-            error: userError
+            error: userError,
         } = await supabase.auth.getUser(token);
 
         // Reject the request if the token is invalid or the user cannot be identified.
         if (userError || !user) {
-            return new Response(
-                JSON.stringify({ error: 'Invalid user session.' }),
-                {
-                    status: 401,
-                    headers: {
-                        ...corsHeaders,
-                        'Content-Type': 'application/json'
-                    }
-                }
-            );
+            return new Response(JSON.stringify({ error: 'Invalid user session.' }), {
+                status: 401,
+                headers: {
+                    ...corsHeaders,
+                    'Content-Type': 'application/json',
+                },
+            });
         }
 
         // Create an admin client to perform account deletion using elevated permissions.
         const adminClient = createClient(supabaseUrl, serviceRoleKey);
 
-        // Delete the account belonging to the authenticated user instead of accepting a 
+        // Delete the account belonging to the authenticated user instead of accepting a
         // user ID from the request.
-        const { error: deleteError } =
-            await adminClient.auth.admin.deleteUser(user.id);
+        const { error: deleteError } = await adminClient.auth.admin.deleteUser(user.id);
 
         // Stop processing if Supabase returns an error during account deletion.
         if (deleteError) throw deleteError;
 
         // Return a success response after the account has been deleted.
-        return new Response(
-            JSON.stringify({ success: true }),
-            {
-                status: 200,
-                headers: {
-                    ...corsHeaders,
-                    'Content-Type': 'application/json'
-                }
-            }
-        );
+        return new Response(JSON.stringify({ success: true }), {
+            status: 200,
+            headers: {
+                ...corsHeaders,
+                'Content-Type': 'application/json',
+            },
+        });
     } catch (error) {
         // Log the error for debugging while keeping internal details out of the frontend response.
         console.error('Account deletion failed:', error);
 
         // Return a generic error message if account deletion fails.
-        return new Response(
-            JSON.stringify({ error: 'Unable to delete account.' }),
-            {
-                status: 500,
-                headers: {
-                    ...corsHeaders,
-                    'Content-Type': 'application/json'
-                }
-            }
-        );
+        return new Response(JSON.stringify({ error: 'Unable to delete account.' }), {
+            status: 500,
+            headers: {
+                ...corsHeaders,
+                'Content-Type': 'application/json',
+            },
+        });
     }
 });

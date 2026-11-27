@@ -238,7 +238,10 @@ export default function NotificationBell() {
     }
 
     return (
-        <div className={`notification-bell-container${isOpen ? ' is-open' : ''}`} ref={notificationRef}>
+        <div
+            className={`notification-bell-container${isOpen ? ' is-open' : ''}`}
+            ref={notificationRef}
+        >
             <button
                 ref={bellRef}
                 type="button"

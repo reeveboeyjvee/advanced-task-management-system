@@ -119,11 +119,7 @@ describe('useTasks task completion', () => {
         });
 
         expect(success).toBe(true);
-        expect(mocks.updateTask).toHaveBeenCalledWith(
-            'task-001',
-            { status: 'Done' },
-            undefined,
-        );
+        expect(mocks.updateTask).toHaveBeenCalledWith('task-001', { status: 'Done' }, undefined);
         expect(mocks.dispatch).toHaveBeenCalledWith({
             type: 'UPDATE_TASK',
             payload: expect.objectContaining({ status: 'Done' }),
@@ -312,7 +308,6 @@ describe('useTasks subtask creation', () => {
                 section_id: null,
                 parent_task_id: 'task-001',
                 assignee_id: null,
-                created_by: 'user-001',
                 description: null,
                 priority: 'Medium',
                 status: 'To Do',
@@ -351,7 +346,6 @@ describe('useTasks subtask creation', () => {
                 section_id: null,
                 parent_task_id: 'missing-task',
                 assignee_id: null,
-                created_by: 'user-001',
                 description: null,
                 priority: 'Medium',
                 status: 'To Do',
@@ -390,7 +384,6 @@ describe('useTasks subtask creation', () => {
                 section_id: null,
                 parent_task_id: 'task-001',
                 assignee_id: null,
-                created_by: 'user-001',
                 description: null,
                 priority: 'Medium',
                 status: 'To Do',
@@ -424,7 +417,6 @@ describe('useTasks subtask creation', () => {
                 section_id: null,
                 parent_task_id: 'task-001',
                 assignee_id: null,
-                created_by: 'user-001',
                 description: null,
                 priority: 'Medium',
                 status: 'To Do',
@@ -451,7 +443,6 @@ describe('useTasks subtask creation', () => {
                 section_id: null,
                 parent_task_id: 'task-001',
                 assignee_id: null,
-                created_by: 'user-001',
                 description: null,
                 priority: 'Medium',
                 status: 'To Do',
@@ -464,10 +455,7 @@ describe('useTasks subtask creation', () => {
 
         expect(createdTask).toBeNull();
         expect(mocks.createTask).not.toHaveBeenCalled();
-        expect(mocks.showToast).toHaveBeenCalledWith(
-            'Subtask title cannot be empty.',
-            'error',
-        );
+        expect(mocks.showToast).toHaveBeenCalledWith('Subtask title cannot be empty.', 'error');
     });
 
     it('rejects checklist creation beyond the maximum nesting depth', async () => {
@@ -498,7 +486,6 @@ describe('useTasks subtask creation', () => {
                 section_id: null,
                 parent_task_id: 'checklist-001',
                 assignee_id: null,
-                created_by: 'user-001',
                 description: null,
                 priority: 'Medium',
                 status: 'To Do',
@@ -526,9 +513,7 @@ describe('useTasks subtask completion', () => {
         mocks.getTaskDependencies.mockResolvedValue([]);
         mocks.getTasks.mockResolvedValue([currentTask, subtaskTask]);
         mocks.updateTask.mockImplementation(async (taskId, updates) => {
-            const task = [currentTask, subtaskTask].find(
-                (item) => item.id === taskId,
-            );
+            const task = [currentTask, subtaskTask].find((item) => item.id === taskId);
 
             if (!task) {
                 throw new Error('Task not found');
@@ -554,11 +539,7 @@ describe('useTasks subtask completion', () => {
         });
 
         expect(success).toBe(true);
-        expect(mocks.updateTask).toHaveBeenCalledWith(
-            'subtask-001',
-            { status: 'Done' },
-            undefined,
-        );
+        expect(mocks.updateTask).toHaveBeenCalledWith('subtask-001', { status: 'Done' }, undefined);
         expect(mocks.dispatch).toHaveBeenCalledWith({
             type: 'UPDATE_TASK',
             payload: expect.objectContaining({

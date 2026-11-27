@@ -119,9 +119,7 @@ export async function getProjectDataExport(): Promise<ProjectDataExport> {
     const exportedTaskIds = new Set(tasks.map((task) => task.id));
     const tasksById = new Map(tasks.map((task) => [task.id, task]));
 
-    const getExportLocation = (
-        task: Task,
-    ): Pick<Task, 'project_id' | 'section_id'> => {
+    const getExportLocation = (task: Task): Pick<Task, 'project_id' | 'section_id'> => {
         let currentTask = task;
         const visitedTaskIds = new Set<string>();
 
@@ -155,7 +153,7 @@ export async function getProjectDataExport(): Promise<ProjectDataExport> {
                 ? task.recurrence_source_id
                 : null,
     }));
-    
+
     const tags = (tagsResult.data ?? []) as Tag[];
     const dependencies = (dependenciesResult.data ?? []) as TaskDependency[];
 
