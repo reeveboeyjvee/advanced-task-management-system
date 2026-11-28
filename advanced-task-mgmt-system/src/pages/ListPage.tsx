@@ -135,8 +135,20 @@ export default function ListPage() {
     // is also used by the task table and the create-task dialog.
     const projectId = getViewProjectId(selectedProjectId);
 
+    // Remember a project change made by code (saved view / clear filters) so the
+    // URL-sync effect below cannot overwrite it with an older URL value.
+    const pendingProjectId = useRef<string | null>(null);
+
+    // Clear the remembered project once the URL has caught up with it.
+    useEffect(() => {
+        if (pendingProjectId.current === selectedProjectId) {
+            pendingProjectId.current = null;
+        }
+    }, [selectedProjectId]);
+
     // Change only the project parameter so the other filters in the URL are kept.
     function setSelectedProjectId(value: string) {
+        if (value !== selectedProjectId) pendingProjectId.current = value;
         setSearchParams(
             (currentParams) => {
                 // Start with the existing parameters instead of replacing the whole query string.
@@ -671,6 +683,16 @@ export default function ListPage() {
                 updateParam('pageSize', String(tasksPerPage), String(DEFAULT_TASKS_PER_PAGE));
                 updateParam('taskView', showArchivedTasks ? 'archived' : 'active', 'active');
 
+                // Apply a project change made by code so it is never overwritten.
+                if (pendingProjectId.current !== null) {
+                    if (pendingProjectId.current === 'all') {
+                        updatedParams.delete('projectId');
+                    } else {
+                        updatedParams.set('projectId', pendingProjectId.current);
+                    }
+                    pendingProjectId.current = null;
+                }
+
                 return updatedParams;
             },
             { replace: true },
@@ -853,17 +875,8 @@ export default function ListPage() {
         setDateFrom('');
         setDateTo('');
 
-        // Remove both URL parameters in one update so one navigation update
-        // does not overwrite the other.
-        setSearchParams(
-            (currentParams) => {
-                const updatedParams = new URLSearchParams(currentParams);
-                updatedParams.delete('projectId');
-                updatedParams.delete('assigneeId');
-                return updatedParams;
-            },
-            { replace: true },
-        );
+        // The project lives in the URL; the URL-sync effect already clears assigneeId.
+        setSelectedProjectId('all');
     }
 
     // Toggle one task in the selection while keeping the other selected tasks unchanged.
@@ -1150,28 +1163,9 @@ export default function ListPage() {
         setDateFrom(filters.dateFrom);
         setDateTo(filters.dateTo);
 
-        // Update the project and assignee URL parameters together so both values
-        // are applied in the same navigation update.
-        setSearchParams(
-            (currentParams) => {
-                const updatedParams = new URLSearchParams(currentParams);
-
-                if (filters.selectedProjectId === 'all') {
-                    updatedParams.delete('projectId');
-                } else {
-                    updatedParams.set('projectId', filters.selectedProjectId);
-                }
-
-                if (filters.selectedAssigneeId === 'all') {
-                    updatedParams.delete('assigneeId');
-                } else {
-                    updatedParams.set('assigneeId', filters.selectedAssigneeId);
-                }
-
-                return updatedParams;
-            },
-            { replace: true },
-        );
+        // Apply the saved project through the same handler as the dropdown.
+        // The URL-sync effect already writes assigneeId from state.
+        setSelectedProjectId(filters.selectedProjectId);
 
         // Apply the saved sorting and grouping choices to the list.
         setSortField(sorting.sortField);
@@ -1186,7 +1180,14 @@ export default function ListPage() {
 
         // Navigate only when this handler was called with navigation enabled.
         if (shouldNavigate) {
-            navigate(LAYOUT_ROUTES[savedLayout]);
+            // Carry the saved project to the next page so navigating does not erase it.
+            navigate({
+                pathname: LAYOUT_ROUTES[savedLayout],
+                search:
+                    filters.selectedProjectId === 'all'
+                        ? ''
+                        : `?projectId=${encodeURIComponent(filters.selectedProjectId)}`,
+            });
         }
     }
 

@@ -1,9 +1,11 @@
 # Advanced Task Management System — Implementation Plan
 
 ## 1. Development Approach
+
 The application will be developed incrementally, starting with the project foundation and core task management functionality before progressing to advanced features.
 
 The development process will follow these principles:
+
 - Implement one manageable feature at a time.
 - Complete and test each stage before moving to the next.
 - Establish reliable data models and business rules before building complex views.
@@ -12,10 +14,13 @@ The development process will follow these principles:
 - Avoid introducing unnecessary libraries or advanced techniques before they are needed.
 
 ## 2. Initial Scope and MVP
+
 ### 2.1 Minimum Viable Product (MVP)
+
 The initial development stage focuses on establishing a functional task management foundation with persistent data, reliable task operations, basic project organization, and a usable interface.
 
 The initial MVP foundation includes:
+
 - React, TypeScript, Vite, and React Router setup.
 - Supabase database integration and persistent data storage.
 - Project management, including creation, editing, archiving and restoration.
@@ -34,9 +39,11 @@ The initial foundation is considered established when users can manage projects,
 Additional features beyond the initial MVP, including Calendar, Dashboard, Timeline/Gantt, import and export, notifications, command-palette functionality, and expanded automated test coverage, are implemented progressively in subsequent stages.
 
 ### 2.2 Subsequent Development Stages
+
 After the MVP is working reliably, additional features will be implemented in stages.
 
 **Stage 2: Task Organization and Multiple Views**
+
 - Subtasks, nested checklists, comments, assignments, and activity history.
 - Kanban Board and Calendar views.
 - Combined filters, grouping, and saved views.
@@ -45,12 +52,14 @@ After the MVP is working reliably, additional features will be implemented in st
 - Timeline or Gantt view.
 
 **Stage 3: Advanced Features**
+
 - Import and export of validated project data.
 - Audit history and in-app notifications.
 - Keyboard command palette.
 - Additional undo functionality and advanced scheduling interactions.
 
 **Stage 4: Quality Assurance and Finalization**
+
 - Complete the required automated tests.
 - Improve responsive design, accessibility, and interface consistency.
 - Verify database security and access policies.
@@ -58,12 +67,15 @@ After the MVP is working reliably, additional features will be implemented in st
 - Finalize setup instructions and technical documentation.
 
 ### 2.3 Scope Management
+
 - The MVP defines the initial implementation priority rather than removing requirements from the overall project.
 - All required features will remain tracked in the implementation plan. Features will be implemented progressively according to their dependencies, complexity, and importance.
 - Each feature must satisfy its acceptance criteria and relevant tests before it is considered complete. The implementation plan may be refined when technical decisions or edge cases require further clarification.
 
 ## 3. Technology and Project Setup
+
 ### Step 1: Initialize the Project
+
 1. Set up the React and TypeScript project using Vite.
 2. Enable TypeScript strict mode and verify that the initial project builds successfully.
 3. Install and configure React Router for application navigation.
@@ -71,9 +83,10 @@ After the MVP is working reliably, additional features will be implemented in st
 5. Configure Git for version control and create an initial project checkpoint.
 6. Establish a basic application layout with navigation and a main content area.
 7. Configure initial testing and code-quality tools.
-**Completion criteria:** The application runs locally, routes load correctly, and the project structure supports further development.
+   **Completion criteria:** The application runs locally, routes load correctly, and the project structure supports further development.
 
 **Implementation and Verification:**
+
 - Initialized the React and TypeScript application using Vite.
 - Configured TypeScript strict checking and React Router.
 - Established the application folder structure for pages, components, API operations, hooks, state, types, logic, utilities, styles, and tests.
@@ -86,6 +99,7 @@ After the MVP is working reliably, additional features will be implemented in st
 **Outcome:** The application foundation is established and supports the subsequent feature implementation.
 
 ### Step 2: Establish the Development Conventions
+
 1. Define naming conventions and component responsibilities.
 2. Decide how API requests, loading states, errors, and notifications will be handled.
 3. Define the initial TypeScript types for core entities.
@@ -93,9 +107,10 @@ After the MVP is working reliably, additional features will be implemented in st
 5. Establish a consistent approach to environment variables and configuration.
 6. Configure ESLint for code-quality checks and Prettier for consistent code formatting.
 7. Establish automated testing conventions using Vitest and React Testing Library.
-**Completion criteria:** The project has clear development conventions that can be followed throughout implementation.
+   **Completion criteria:** The project has clear development conventions that can be followed throughout implementation.
 
 **Implementation and Verification:**
+
 - Established consistent naming conventions and component responsibilities.
 - Separated API operations, shared types, application state, reusable components, hooks, and business logic.
 - Configured environment variables for application and Supabase configuration.
@@ -107,9 +122,12 @@ After the MVP is working reliably, additional features will be implemented in st
 **Outcome:** Development conventions and code-quality tools are established and used throughout the project.
 
 ## 4. Database Design and Backend Integration
+
 ### Step 3: Design the Database
+
 Use Supabase as the managed backend and PostgreSQL as the database.
 Design the initial database schema to support:
+
 - Users and user-related settings.
 - Projects and project sections.
 - Tasks and subtasks.
@@ -127,6 +145,7 @@ Determine how task deletion, project archiving, dependent tasks, and historical 
 **Completion criteria:** The database schema supports the required relationships and has documented rules for important data operations.
 
 **Implementation and Verification:**
+
 - Designed the Supabase PostgreSQL database with 12 tables for the application's core entities and relationships.
 - Established relationships for users, projects, sections, tasks, tags, assignments, dependencies, comments, saved views, and related records.
 - Configured the required primary keys, foreign keys, constraints, and supporting database structure.
@@ -138,6 +157,7 @@ Determine how task deletion, project archiving, dependent tasks, and historical 
 **Outcome:** The database structure and documented business rules provide the data foundation used by the application.
 
 ### Step 4: Configure Supabase
+
 1. Create the Supabase project.
 2. Create and apply database schema migrations.
 3. Configure Row Level Security (RLS) and appropriate access policies.
@@ -153,6 +173,7 @@ Never expose secret or service-role keys in frontend code.
 **Completion criteria:** The application can securely access the database, retrieve sample data, create records, and retain data beyond a single browser session.
 
 **Implementation and Verification:**
+
 - Created and configured the Supabase project and database schema.
 - Configured Row Level Security (RLS) and database access policies.
 - Integrated the Supabase client into the React application using environment variables.
@@ -166,8 +187,11 @@ Never expose secret or service-role keys in frontend code.
 **Outcome:** The application is connected to Supabase, authentication is configured, and the database supports persistent application data.
 
 ## 5. Core Task Management
+
 ### Step 5: Implement Basic Task Operations
+
 Begin with the essential task workflow before adding advanced functionality.
+
 1. Define the TypeScript task model and required fields.
 2. Build a task list that displays records retrieved from Supabase.
 3. Implement task creation using a form.
@@ -176,10 +200,11 @@ Begin with the essential task workflow before adding advanced functionality.
 6. Implement task duplication and archiving.
 7. Allow users to change task status and priority.
 8. Add loading indicators, empty states, success feedback, and error handling.
-Task fields should include a title, description, status, priority, start date, due date, project, section, assignee, and other relevant relationships.
-**Completion criteria:** Users can create, view, edit, duplicate, archive, and delete tasks, with changes persisted correctly.
+   Task fields should include a title, description, status, priority, start date, due date, project, section, assignee, and other relevant relationships.
+   **Completion criteria:** Users can create, view, edit, duplicate, archive, and delete tasks, with changes persisted correctly.
 
 **Implementation and Verification:**
+
 - Implemented project creation, editing, archiving, and restoration.
 - Implemented section creation, editing, and deletion within projects.
 - Implemented task creation, viewing, editing, duplication, archiving, restoration, and deletion.
@@ -193,15 +218,17 @@ Task fields should include a title, description, status, priority, start date, d
 **Outcome:** The core project, section, and task workflow is implemented and connected to persistent database operations.
 
 ### Step 6: Implement Task Validation
+
 1. Define the required and optional task fields.
 2. Implement reusable TypeScript validation functions for task forms.
 3. Validate required fields, supported statuses, priority values, and date constraints.
 4. Display useful validation messages near the relevant fields.
 5. Prevent invalid submissions from reaching the database.
 6. Ensure that important business rules are also enforced where necessary by the backend.
-**Completion criteria:** Invalid task data is rejected with clear feedback, and valid data can be saved successfully.
+   **Completion criteria:** Invalid task data is rejected with clear feedback, and valid data can be saved successfully.
 
 **Implementation and Verification:**
+
 - Implemented reusable TypeScript validation functions for task-related business rules.
 - Validated required task information and supported status and priority values.
 - Added date validation, including preventing a due date from preceding the start date.
@@ -215,31 +242,37 @@ Task fields should include a title, description, status, priority, start date, d
 **Outcome:** Task validation is handled through reusable TypeScript logic and form-level feedback.
 
 ### 5.1 First End-to-End Workflow — Completed
+
 The first end-to-end workflow was implemented to verify that the frontend, application logic, Supabase integration, and database work together correctly.
 
 The completed workflow covers:
 **Project Management**
+
 - Create, edit, archive, and restore projects.
 - Configure project information and dates.
 - Persist project records.
 
 **Section Management**
+
 - Create, edit, and delete sections.
 - Associate sections with the correct projects.
 - Preserve tasks when their assigned section is deleted.
 
 **Task Management**
+
 - Create, edit, duplicate, archive, restore, and delete tasks.
 - Manage task titles, descriptions, statuses, priorities, and dates.
 - Assign tasks to projects and sections.
 - Update task status and priority directly from the List view.
 
 **Database Integration**
+
 - Retrieve and save task, project, and section records through Supabase.
 - Maintain the correct project and section relationships.
 - Verify that changes persist after refreshing the application.
 
 **Verification**
+
 - Verify multiple projects and their respective sections.
 - Verify task creation and assignment.
 - Verify editing and database relationships.
@@ -252,7 +285,9 @@ The completed workflow covers:
 **Outcome:** The initial project, section, and task management workflow was implemented and manually verified. Subsequent development expanded this foundation with additional task-management features and views, as recorded in the later implementation steps.
 
 ### 5.2 Significant Problems and Solutions
+
 **Issue: React Maximum Update Depth Exceeded**
+
 - **Problem:** The browser console displayed a React `Maximum update depth exceeded` error in `ListPage.tsx`.
 - **Cause:** A `useEffect` depended on `deleteMenuPosition`, while calling `updateDeleteMenuPosition()`, which updated that same state. This caused the effect to run repeatedly.
 - **Attempted solution:** Reviewed the affected `useEffect` and its dependencies to identify the repeated state update.
@@ -262,6 +297,7 @@ The completed workflow covers:
 **Outcome:** The repeated state update was resolved, and the List view no longer produced the React maximum update depth error.
 
 ### 5.3 Lessons Learned
+
 - **React state and effects:** Understand how state updates trigger re-renders and how `useEffect` dependencies affect execution.
 - **Debugging:** Investigate the cause of an error instead of only changing code until it disappears.
 - **Database relationships:** Verify that projects, sections, and tasks maintain the correct relationships when records are created, edited, or deleted.
@@ -274,7 +310,9 @@ The completed workflow covers:
 - **Test verification:** Run automated tests regularly to verify expected component behavior and catch regressions.
 
 ### 5.4 Assumptions and Known Limitations
+
 **Current Assumptions**
+
 - Each task belongs to a project.
 - A task may be assigned to a section within its project.
 - Deleting a section does not delete its tasks; the affected tasks remain available without their previous section assignment.
@@ -283,6 +321,7 @@ The completed workflow covers:
 - Destructive task operations support undo where implemented.
 
 **Current Limitations**
+
 - Task assignment, tags, subtasks, comments, and task activity history have been implemented; additional verification and automated test coverage may still be expanded.
 - List View functionality, including search, sorting, filtering, grouping, pagination or efficient rendering, and saved views, has been implemented.
 - The Kanban Board has been implemented and manually verified. Calendar, Dashboard, and Timeline/Gantt views remain pending.
@@ -294,7 +333,9 @@ The completed workflow covers:
 These limitations will be addressed progressively in the subsequent development stages.
 
 ## 6. Task Organization and Business Rules
+
 ### Step 7: Implement Projects, Sections, and Tags
+
 1. Create and manage multiple projects.
 2. Support project descriptions, colors, and dates.
 3. Create and manage sections within projects.
@@ -303,9 +344,10 @@ These limitations will be addressed progressively in the subsequent development 
 6. Display project-level completion progress.
 7. Support project archiving without losing historical records.
 8. Preserve relevant interface state when switching between projects.
-**Completion criteria:** Tasks can be organized and retrieved consistently across projects, sections, and tags.
+   **Completion criteria:** Tasks can be organized and retrieved consistently across projects, sections, and tags.
 
 **Implementation and Verification:**
+
 - Implemented multiple project management, including project details, colors, dates, archiving, and restoration.
 - Implemented section management within projects, including create, edit, and delete operations.
 - Preserved tasks when their assigned section is deleted.
@@ -316,14 +358,16 @@ These limitations will be addressed progressively in the subsequent development 
 **Outcome:** Projects, sections, and tags provide the organizational structure used by task-related views.
 
 ### Step 8: Implement Task Status, Priority, and Assignment
+
 1. Support Backlog, To Do, In Progress, In Review, and Done statuses.
 2. Support Low, Medium, High, and Urgent priorities.
 3. Implement task assignment to users or team members.
 4. Define valid status transitions and any restrictions.
 5. Ensure status, priority, and assignment changes persist correctly.
-**Completion criteria:** Task attributes can be updated reliably, and invalid transitions are handled appropriately.
+   **Completion criteria:** Task attributes can be updated reliably, and invalid transitions are handled appropriately.
 
 **Implementation and Verification:**
+
 - Implemented the five supported task statuses: Backlog, To Do, In Progress, In Review, and Done.
 - Implemented the four supported priority levels: Low, Medium, High, and Urgent.
 - Implemented task assignment to users.
@@ -334,14 +378,16 @@ These limitations will be addressed progressively in the subsequent development 
 **Outcome:** Task status, priority, and assignment information can be managed using shared task data and business rules.
 
 ### Step 9: Implement Subtasks, Comments, and Progress
+
 1. Allow users to create subtasks and nested checklists.
 2. Define how parent and child task completion should interact.
 3. Calculate task completion percentages using consistent rules.
 4. Allow users to add comments to tasks.
 5. Record important task activities, including creation, updates, completion, and deletion where appropriate.
-**Completion criteria:** Subtasks, comments, progress indicators, and activity records reflect the underlying data accurately.
+   **Completion criteria:** Subtasks, comments, progress indicators, and activity records reflect the underlying data accurately.
 
 **Implementation and Verification:**
+
 - Implemented parent-task and subtask relationships.
 - Implemented task checklist items, including creating, editing, toggling, and deleting checklist items.
 - Added task progress calculations based on completed subtasks or checklist items where applicable.
@@ -352,14 +398,16 @@ These limitations will be addressed progressively in the subsequent development 
 **Outcome:** Tasks support additional collaboration and progress information through subtasks, checklists, comments, and activity records.
 
 ### Step 10: Implement Deadlines and Recurring Tasks
+
 1. Identify overdue tasks and tasks approaching their deadlines.
 2. Implement recurring-task rules for daily, weekly, and monthly schedules.
 3. Define when the next occurrence is generated and how completed occurrences are handled.
 4. Handle missing dates, invalid date ranges, month-end schedules, and date boundaries.
 5. Apply consistent date and time handling throughout the application.
-**Completion criteria:** Deadlines, overdue indicators, and recurring schedules behave consistently across relevant views.
+   **Completion criteria:** Deadlines, overdue indicators, and recurring schedules behave consistently across relevant views.
 
 **Implementation and Verification:**
+
 - Implemented task start-date and due-date fields and date-related validation.
 - Added date display and handling in relevant task interfaces.
 - Implemented recurrence selection and reusable recurrence-rule logic.
@@ -368,16 +416,20 @@ These limitations will be addressed progressively in the subsequent development 
 **Outcome:** Task date handling and recurrence configuration are implemented. Full recurring-task scheduling behavior remains subject to further verification.
 
 ## 7. Multiple Views
+
 All views must use the same underlying task data and business rules. Changes made in one view must be reflected in the others.
+
 ### Step 11: Implement List View
+
 1. Display tasks in a structured list.
 2. Add sortable columns and filtering by project, status, priority, assignee, tag, and date.
 3. Implement search by task title and description.
 4. Support grouping by status, priority, project, or assignee.
 5. Add pagination or another suitable approach for larger task lists.
-**Completion criteria:** Users can find, sort, group, filter, and manage tasks efficiently.
+   **Completion criteria:** Users can find, sort, group, filter, and manage tasks efficiently.
 
 **Implementation and Verification:**
+
 - Implemented the structured List View with sortable columns.
 - Implemented task search by title and description.
 - Implemented filtering by relevant task attributes, including project, status, priority, assignee, tag, and date.
@@ -390,14 +442,16 @@ All views must use the same underlying task data and business rules. Changes mad
 **Outcome:** The List View supports task discovery, organization, and reusable saved configurations.
 
 ### Step 12: Implement Kanban Board
+
 1. Display tasks in columns based on their status.
 2. Allow users to move tasks between columns using drag and drop.
 3. Persist status changes to Supabase.
 4. Update relevant views when a task changes.
 5. Handle invalid status transitions and unresolved dependencies.
-**Completion criteria:** Tasks can be managed visually, and status changes remain consistent across the application.
+   **Completion criteria:** Tasks can be managed visually, and status changes remain consistent across the application.
 
 **Implementation and Verification:**
+
 - Created the Board page and connected it to the application route.
 - Implemented five status-based columns: Backlog, To Do, In Progress, In Review, and Done.
 - Displayed active tasks in their corresponding status columns using the shared Task type and application state.
@@ -415,14 +469,16 @@ All views must use the same underlying task data and business rules. Changes mad
 **Outcome:** The Kanban Board is implemented and manually verified. Task status changes are persisted and synchronized with other relevant views. The production build reports a bundle-size warning for a JavaScript chunk larger than 500 kB; the build itself completes successfully.
 
 ### Step 13: Implement Calendar View
+
 1. Display tasks according to their due dates.
 2. Support month and week navigation.
 3. Highlight overdue tasks and upcoming deadlines.
 4. Allow users to open tasks and modify their dates.
 5. Handle date changes and invalid date ranges appropriately.
-**Completion criteria:** Calendar entries reflect saved task dates and remain synchronized with other views.
+   **Completion criteria:** Calendar entries reflect saved task dates and remain synchronized with other views.
 
 **Implementation and Verification:**
+
 - Created the Calendar page and connected it to the application route.
 - Installed and configured FullCalendar for React.
 - Connected Calendar View to the existing shared application state.
@@ -451,14 +507,16 @@ All views must use the same underlying task data and business rules. Changes mad
 **Outcome**: The Calendar View is implemented and manually verified. Users can view tasks by month or week, open and edit tasks, and reschedule tasks using drag-and-drop. Date changes are persisted in Supabase and synchronized with the shared application state. Failed updates restore the original calendar position without changing the selected theme.
 
 ### Step 14: Implement Dashboard
+
 1. Display total tasks and completion statistics.
 2. Show overdue tasks and upcoming deadlines.
 3. Visualize task distribution by status and priority.
 4. Display meaningful project progress indicators.
 5. Handle empty datasets and loading or error states.
-**Completion criteria:** Dashboard summaries accurately reflect the underlying task data.
+   **Completion criteria:** Dashboard summaries accurately reflect the underlying task data.
 
 **Implementation and Verification:**
+
 - Reviewed the Dashboard requirements in the internship assignment booklet.
 - Reviewed the existing Dashboard implementation and shared application state before making changes.
 - Implemented task statistics to display total tasks and completion information.
@@ -488,19 +546,20 @@ All views must use the same underlying task data and business rules. Changes mad
 - Reviewed the production build output and confirmed that the application built successfully despite a JavaScript bundle-size warning.
 - Completed all parts of the Dashboard implementation and integration verification checklist.
 
-
 **Outcome**: The Dashboard is implemented and manually verified. It displays task and completion statistics, overdue and upcoming deadlines, task distributions by status and priority, and project progress indicators. The charts support Bar Chart and Donut Chart presentations with consistent category colours and displayed values. Dashboard information uses the shared application state and remains synchronized with relevant views. Empty, loading and error states, themes, responsive layouts and realistic task data were also checked. TypeScript compilation, linting and the production build completed successfully. The production build reported a bundle-size warning, but no build failure occurred.
 
 ### Step 15: Implement Timeline or Gantt View
+
 1. Display tasks according to their start and end dates.
 2. Visualize task durations and dependency relationships.
 3. Identify overlapping schedules and scheduling conflicts.
 4. Support reasonable timeline navigation.
 5. Allow users to reschedule tasks through appropriate interactions.
 6. Update relevant views after changes.
-**Completion criteria:** Users can understand task schedules, identify conflicts, and make changes without creating inconsistent data.
+   **Completion criteria:** Users can understand task schedules, identify conflicts, and make changes without creating inconsistent data.
 
 **Implementation and Verification:**
+
 - Reviewed the Timeline or Gantt View requirements in the internship assignment booklet.
 - Reviewed the existing task management architecture, shared application state and task dependency implementation before making changes.
 - Integrated `@jaeungkim/gantt-chart` to provide the Timeline or Gantt View.
@@ -547,7 +606,9 @@ All views must use the same underlying task data and business rules. Changes mad
 **Outcome**: The Timeline or Gantt View is implemented and manually verified. It displays task durations, start and end dates, and Finish-to-Start dependency relationships. It identifies overlapping schedules and dependency scheduling conflicts through visual indicators and workload summaries. Users can navigate the timeline using Today, Fit and different time-scale controls, and reschedule tasks through dragging, resizing and keyboard interactions. Scheduling changes are validated, persisted through the existing application state and synchronized with List View, Board View, Calendar View and Dashboard. Light and dark themes, responsive layouts, error handling, dependency validation and persistence after refreshing were also checked. TypeScript compilation and the production build completed successfully. The production build reported a JavaScript bundle-size warning, but no build failure occurred.
 
 ## 8. Search, Filters, and Advanced Task Operations
+
 ### Step 16: Implement Global Search and Saved Views
+
 1. Provide global task search.
 2. Allow multiple filters to be combined.
 3. Support sorting and grouping.
@@ -555,9 +616,10 @@ All views must use the same underlying task data and business rules. Changes mad
 5. Allow saved views to be renamed, edited, and deleted.
 6. Preserve relevant view state when navigating between pages.
 7. Handle empty results and invalid filter combinations gracefully.
-**Completion criteria:** Users can create, save, retrieve, and manage custom task views reliably.
+   **Completion criteria:** Users can create, save, retrieve, and manage custom task views reliably.
 
 **Implementation and Verification:**
+
 1. Implemented global task search to allow users to find tasks across the application.
 2. Implemented combined task filters to narrow down results using multiple criteria.
 3. Implemented task sorting and grouping to organize task lists.
@@ -572,6 +634,7 @@ All views must use the same underlying task data and business rules. Changes mad
 **Outcome:** Successfully implemented and verified global task search, combined filtering, sorting, grouping, and saved views. Users can create and manage custom task views, preserve their preferred configurations, and retrieve previously saved views reliably.
 
 ### Step 17: Implement Task Dependencies and Scheduling Rules
+
 1. Allow one task to depend on another.
 2. Display dependency relationships clearly.
 3. Prevent circular dependencies.
@@ -580,9 +643,10 @@ All views must use the same underlying task data and business rules. Changes mad
 6. Handle rescheduling and related date updates.
 7. Define what happens when a task with dependents is deleted or archived.
 8. Test dependency changes, missing dates, and conflicting schedules.
-**Completion criteria:** Dependency relationships remain valid, scheduling conflicts are handled consistently, and invalid dependency chains cannot be saved.
+   **Completion criteria:** Dependency relationships remain valid, scheduling conflicts are handled consistently, and invalid dependency chains cannot be saved.
 
 **Implementation and Verification:**
+
 1. Implemented task dependency management to establish relationships between prerequisite tasks and dependent tasks.
 2. Integrated dependency information with the existing task management system.
 3. Implemented dependency validation to prevent invalid dependency relationships and circular dependency chains.
@@ -598,15 +662,17 @@ All views must use the same underlying task data and business rules. Changes mad
 **Outcome:** Successfully implemented and verified task dependency management and scheduling rules. Task relationships are maintained consistently, invalid dependency chains are prevented, and scheduling conflicts are handled according to the defined rules.
 
 ### Step 18: Implement Bulk Operations
+
 1. Allow users to select multiple tasks.
 2. Support bulk updates for appropriate task fields.
 3. Validate selected records before applying changes.
 4. Provide confirmation for destructive operations.
 5. Handle partial failures and report which operations succeeded or failed.
 6. Provide undo functionality where practical, with clear rules for reversible actions.
-**Completion criteria:** Bulk operations work reliably without silently losing data or leaving records in inconsistent states.
+   **Completion criteria:** Bulk operations work reliably without silently losing data or leaving records in inconsistent states.
 
 **Implementation and Verification:**
+
 1. Implemented multiple task selection to allow users to perform operations on several tasks simultaneously.
 2. Implemented bulk task updates for supported task fields.
 3. Integrated bulk operations with the existing task management functions and application state.
@@ -622,7 +688,9 @@ All views must use the same underlying task data and business rules. Changes mad
 **Outcome:** Successfully implemented and verified bulk task operations. Users can select multiple tasks, apply supported changes efficiently, and receive appropriate feedback when operations succeed or fail. Validation, confirmation, and undo functionality help maintain data consistency and prevent unintended changes.
 
 ## 9. User Experience and Interface Quality
+
 ### Step 19: Improve the Interface
+
 1. Establish a consistent design system with reusable components.
 2. Implement responsive layouts for desktop, tablet, and mobile.
 3. Add light and dark themes.
@@ -632,9 +700,10 @@ All views must use the same underlying task data and business rules. Changes mad
 7. Handle long task titles, missing data, and large task lists.
 8. Replace browser alerts with appropriate dialogs, inline feedback, or toast notifications.
 9. Verify that every visible control has a working purpose.
-**Completion criteria:** The interface is consistent, responsive, accessible, and provides clear feedback during user interactions.
+   **Completion criteria:** The interface is consistent, responsive, accessible, and provides clear feedback during user interactions.
 
 **Implementation and Verification:**
+
 1. Established consistent interface styling using reusable components, shared CSS variables, typography, spacing, and theme-related styling.
 2. Implemented responsive layouts to support desktop, tablet, and mobile screen sizes.
 3. Implemented light and dark themes with consistent styling across the application.
@@ -650,15 +719,18 @@ All views must use the same underlying task data and business rules. Changes mad
 **Outcome:** Successfully improved the overall application interface by establishing consistent styling, responsive layouts, light and dark themes, accessible interactions, and standardized feedback. The application provides a more consistent and user-friendly experience across its main pages and interactive components.
 
 ## 10. Advanced Requirements
+
 ### Step 20: Implement Keyboard Command Palette
+
 1. Define the supported keyboard shortcut for opening the command palette.
 2. Provide searchable commands for navigation and task operations.
 3. Support keyboard-based selection and execution.
 4. Validate commands before performing operations.
 5. Handle unavailable actions and provide clear feedback.
-**Completion criteria:** Users can find and execute supported commands through the keyboard without relying entirely on mouse navigation.
+   **Completion criteria:** Users can find and execute supported commands through the keyboard without relying entirely on mouse navigation.
 
 **Implementation and Verification:**
+
 1. Implemented `CommandPalette.tsx` with `Ctrl + K` to open and `Escape` to close the command palette.
 2. Integrated the global command palette overlay into `App.tsx`.
 3. Defined searchable navigation commands for Dashboard, List, Board, Calendar, Timeline, Projects, and Team.
@@ -675,15 +747,17 @@ All views must use the same underlying task data and business rules. Changes mad
 **Outcome:** Successfully implemented and verified a keyboard-accessible command palette that allows users to search for navigation and task operation commands, select and execute supported actions using the keyboard, and receive appropriate feedback when actions are unavailable or operations fail. The command palette integrates with the existing application functionality without relying entirely on mouse navigation.
 
 ### Step 21: Implement Import and Export
+
 1. Export relevant project and task data in JSON or CSV format.
 2. Define supported import formats and required fields.
 3. Validate imported data before modifying existing records.
 4. Detect invalid relationships, duplicate records, and unsupported values.
 5. Provide useful import error messages.
 6. Ensure failed imports do not corrupt existing data.
-**Completion criteria:** Valid data can be exported and imported, while invalid data is rejected safely without corruping existing records.
+   **Completion criteria:** Valid data can be exported and imported, while invalid data is rejected safely without corruping existing records.
 
 **Implementation and Verification:**
+
 1. Implemented a dedicated Import/Export page with JSON and CSV export controls and file-import areas.
 2. Integrated the Import/Export page into the application through TopBar navigation and a protected route.
 3. Implemented JSON export for project data and related records, including sections, tasks, tags, tag assignments and dependencies.
@@ -704,6 +778,7 @@ All views must use the same underlying task data and business rules. Changes mad
 **Outcome:** Successfully implemented and verified the Import and Export feature, supporting JSON and CSV formats. The feature validates imported data and its relationships before modifying the database, rejects invalid or duplicate records, and uses atomic database operations to prevent partial imports when an operation fails. Successful imports provide clear feedback and refresh the application's shared state. Both export formats were also tested successfully.
 
 ### Step 22: Implement Notifications
+
 1. Implement in-app notifications for deadlines, assignments and relevant task changes.
 2. Define notification triggers for the supported events.
 3. Prevent unnecessary duplicate notifications.
@@ -713,6 +788,7 @@ All views must use the same underlying task data and business rules. Changes mad
 **Completion criteria:** Relevant notifications are generated, displayed, and managed correctly without unnecessary duplicates.
 
 **Implementation and Verification:**
+
 1. Implemented a dedicated in-app notification system with a notification bell, unread badge and notification dropdown panel.
 2. Integrated the notification interface into the application's TopBar and connected it to the notification state hook.
 3. Implemented notification generation for task assignments, reassignment, status changes and due-date changes using Supabase database triggers.
@@ -735,13 +811,15 @@ All views must use the same underlying task data and business rules. Changes mad
 **Outcome:** Successfully implemented and verified the Notifications feature. The system generates in-app notifications for task assignments, reassignment, status changes and due-date changes. Automated deadline processing generates upcoming deadline reminders and overdue notifications, with duplicate prevention to avoid unnecessary notifications. Users can view and manage their notifications through the notification panel, including marking individual or all notifications as read, dismissing individual notifications and clearing all notifications. The interface also supports unread filtering, accurate unread counts, loading, empty and error states, dropdown dismissal and light and dark themes. Supabase RLS policies were inspected to verify user-specific notification access restrictions. All 10 automated component tests passed, ESLint completed without errors or warnings, notification-related formatting checks passed, and the production build completed successfully. The production build displayed a bundle-size warning, but this did not prevent a successful build.
 
 ### Step 23: Implement Audit History
+
 1. Record important changes with the relevant user, action, timestamp, and affected record.
 2. Provide a way to inspect task activity and audit history.
 3. Allow users to identify who changed what and when.
 4. Ensure audit records are stored and retrieved correctly.
-**Completion criteria:** Important changes can be traced, and users can inspect who performed each action, what was changed, and when it happened.
+   **Completion criteria:** Important changes can be traced, and users can inspect who performed each action, what was changed, and when it happened.
 
 **Implementation and Verification:**
+
 1. Implemented a dedicated Audit History page to display recorded changes made within the application.
 2. Integrated Audit History into the application's navigation so users can access historical activity.
 3. Implemented audit logging for important operations involving tasks, projects, tags, teams, imports and exports.
@@ -768,16 +846,19 @@ All views must use the same underlying task data and business rules. Changes mad
 **Outcome:** Successfully implemented and verified the Audit History feature. Users can inspect recorded application activities and identify who performed an action, what record was affected, what changed and when the activity occurred. The page supports user, action and entity filters, searching, clearing filters and pagination. Audit descriptions were improved to display readable information for task assignee changes and team-related activities, including team creation, updates, bulk membership changes and deletion. Pagination and the relevant audit descriptions were tested successfully.
 
 ## 11. Additional Feature
+
 ### Step 24: Implement Teams Management
+
 1. Create and manage teams within the application.
 2. Allow users to create new teams and view existing teams.
 3. Allow existing users to be added to and removed from teams.
 4. Display team information and its associated members.
 5. Ensure team and membership data are stored and retrieved correctly.
 6. Handle team creation, membership changes, and deletion appropriately.
-**Completion criteria:** Users can create and manage teams, add or remove existing users as team members, and view team information and membership details. Team data is stored and retrieved correctly.
+   **Completion criteria:** Users can create and manage teams, add or remove existing users as team members, and view team information and membership details. Team data is stored and retrieved correctly.
 
 **Implementation and Verification:**
+
 1. Implemented a dedicated Teams Management page to manage teams and view registered users.
 2. Implemented team creation with team information such as name and description.
 3. Implemented team editing to update existing team information.
@@ -806,6 +887,7 @@ All views must use the same underlying task data and business rules. Changes mad
 **Outcome:** Successfully implemented and verified the Teams Management feature. Users can create, view, edit and delete teams, as well as add and remove existing application users as team members. The Team Overview displays team information, membership details and overall workload statistics, together with individual member task progress. Team deletion uses soft deletion and does not delete members' accounts or assigned tasks. Dialog behaviour was tested to ensure that clicking outside does not close dialogs, while the Escape key and relevant Close/Cancel buttons continue to work correctly. Team-related activities are also recorded in Audit History.
 
 ## 12. Performance Optimization
+
 1. Optimize application performance when handling large numbers of tasks.
 2. Review task filtering, sorting, grouping and rendering to reduce unnecessary processing.
 3. Optimize Dashboard calculations and data processing to avoid repeated computations.
@@ -820,6 +902,7 @@ All views must use the same underlying task data and business rules. Changes mad
 **Completion criteria:** The application handles task collections and related data efficiently, avoids unnecessary calculations, database requests and component re-renders, and maintains existing functionality across its views. Performance bottlenecks are reviewed and justified optimizations are implemented. The production build completes successfully.
 
 **Implementation and Verification:**
+
 1. Reviewed List View filtering, sorting, grouping and task rendering to identify potential performance bottlenecks.
 2. Optimized List View data processing and rendering to support larger task lists efficiently.
 3. Consolidated Dashboard statistics into a memoized calculation to avoid unnecessary repeated processing.
@@ -855,16 +938,20 @@ All views must use the same underlying task data and business rules. Changes mad
 Successfully completed the performance optimization review and implemented justified improvements across List View, Dashboard, Timeline View, Supabase operations, React rendering and Calendar View. Reduced unnecessary calculations, repeated data lookups, dependency retrievals and component updates through memoization, efficient data structures and focused application contexts. Reviewed database indexing and component-level optimization opportunities, applying changes only where they were justified by the existing implementation and query patterns. Relevant feature interactions were verified, and the production build completed successfully.
 
 ## 13. Testing and Quality Assurance
-### 13.1 Testing and Code-Quality Foundation 
+
+### 13.1 Testing and Code-Quality Foundation
+
 The initial testing and code-quality environment has been established.
 
 **Code Quality**
+
 - TypeScript strict type checking through the production build.
 - ESLint configured with TypeScript, React Hooks and React Refresh rules.
 - Prettier configured for consistent formatting.
 - Formatting and lint checks verified successfully.
 
 **Automated Testing**
+
 - Vitest configured as the test runner.
 - jsdom configured as the browser testing environment.
 - React Testing Library configured for component testing.
@@ -872,12 +959,14 @@ The initial testing and code-quality environment has been established.
 - user-event installed for simulating user interactions.
 
 **Initial Test Verification**
+
 - Created a basic test to verify the testing environment.
 - Implemented five component tests for Toast.
 - Verified notification rendering, accessibility role, close action, conditional action button rendering and undo action.
 - All six tests passed.
 
 **Verification Commands**
+
 - `npm run build`
 - `npm run lint`
 - `npm run format:check`
@@ -886,7 +975,9 @@ The initial testing and code-quality environment has been established.
 **Outcome:** The initial testing and code-quality foundation is configured and verified. Further automated tests will be added progressively during feature development.
 
 ### Step 25: Implement Automated Tests
+
 Write tests throughout development instead of postponing all testing until the end.
+
 1. Use unit tests for task validation, date calculations, completion percentages, and dependency rules.
 2. Use component tests for forms, task lists, dialogs, filters, and other important interactions.
 3. Use integration tests for database operations, persistence, and error handling.
@@ -896,10 +987,12 @@ Write tests throughout development instead of postponing all testing until the e
 7. Test refreshing the application without losing persisted data.
 8. Test invalid imports and conflicting changes where applicable.
 9. Run TypeScript checks, linting, automated tests, and production builds regularly.
-**Completion criteria:** Core functionality and important edge cases pass automated tests, TypeScript checks, and production builds.
+   **Completion criteria:** Core functionality and important edge cases pass automated tests, TypeScript checks, and production builds.
 
 ## 14. Additional Improvement - Settings Page
+
 ### Step 26: Enhance Profile Settings with Profile Picture Management
+
 1. Allow users to select and upload a profile picture.
 2. Display a preview of the selected picture before uploading.
 3. Validate the image file type and size.
@@ -910,10 +1003,12 @@ Write tests throughout development instead of postponing all testing until the e
 8. Display user initials and assigned avatar colours when no profile picture is available.
 9. Store profile pictures securely using Supabase Storage and manage signed URL expiry and refresh.
 10. Verify profile picture upload, replacement, removal, persistence, access permissions, and display across the application.
-**Completion criteria:** Users can upload, preview, crop, edit, replace, and remove their profile pictures. Profile pictures are securely stored and displayed consistently throughout the application, with appropriate initials and avatar-colour fallbacks when no picture is available.
+    **Completion criteria:** Users can upload, preview, crop, edit, replace, and remove their profile pictures. Profile pictures are securely stored and displayed consistently throughout the application, with appropriate initials and avatar-colour fallbacks when no picture is available.
 
 ## 14. Final Verification and Documentation
+
 ### Step 27: Prepare the Application for Evaluation
+
 1. Review all functional and technical requirements against the implemented features.
 2. Verify database initialization, migrations, sample data, and environment configuration.
 3. Confirm that sensitive credentials are not exposed.
@@ -922,10 +1017,12 @@ Write tests throughout development instead of postponing all testing until the e
 6. Resolve important bugs and verify the final production build.
 7. Document installation, environment variables, database setup, seed data, testing commands, and application startup instructions.
 8. Document important architecture decisions and explain the purpose of selected libraries.
-**Completion criteria:** The application can be set up and evaluated using the documented instructions, and the implemented features have been verified.
+   **Completion criteria:** The application can be set up and evaluated using the documented instructions, and the implemented features have been verified.
 
 ## 15. Independent, AI-Assisted Development Workflow
+
 For each implementation task, follow this workflow:
+
 1. Review the requirement and identify the expected behavior.
 2. Break the task into smaller implementation steps.
 3. Identify the relevant files, components, data models, and business rules.
@@ -941,6 +1038,7 @@ New technologies, including Supabase and database relationships, should be learn
 The objective is to build a reliable application while developing the ability to understand, implement, debug, and maintain the code independently.
 
 ## 16. Implementation Priority
+
 Development should follow this order:<br>
 **First:** Project setup, initial database design, Supabase integration, and core task operations.<br>
 **Second:** Task validation, projects, sections, tags, assignments, subtasks, comments, and deadline handling.<br>

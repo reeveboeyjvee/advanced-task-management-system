@@ -1,14 +1,19 @@
 # Data Model Design
+
 ## 1. Tasks Entity
+
 The `tasks` entity stores information about tasks and subtasks in the Advanced Task Management System.
 
 ### 1.1 Fields and Decisions
+
 #### Primary Key (PK)
+
 - **`id`**
   - **Decision:** Required.
   - **Reason:** Every task needs a unique identifier.
 
 #### Foreign Keys (FK)
+
 - **`project_id`**
   - **Decision:** Required.
   - **Reason:** Every task belongs to exactly one project.
@@ -20,7 +25,7 @@ The `tasks` entity stores information about tasks and subtasks in the Advanced T
   - **Reason:** Supports subtasks. `NULL` means the task has no parent.
 - **`assignee_id`**
   - **Decision:** Include as an optional foreign key referencing `users.id`.
-  - **Reason:**  
+  - **Reason:**
     - Identifies the user assigned to the task.
     - A `NULL` value means the task is currently unassigned.
 - **`created_by`**
@@ -28,6 +33,7 @@ The `tasks` entity stores information about tasks and subtasks in the Advanced T
   - **Reason:** Securely supporting standalone tasks.
 
 #### Attributes
+
 - **`title`**
   - **Decision:** Required.
   - **Reason:** Every task needs a title.
@@ -65,12 +71,15 @@ The `tasks` entity stores information about tasks and subtasks in the Advanced T
   - **Reason:** Could support soft deletion and recovery if this approach is selected.
 
 ### 1.2 Additional Field Notes
+
 #### `parent_task_id`
+
 - References `tasks.id` in the same entity.
 - Allows `NULL` for a task that has no parent.
 - A task must not be its own parent.
 
 #### Task and Subtask Relationship
+
 - The `tasks` entity represents both main tasks and subtasks.
 - The `parent_task_id` field references `tasks.id` within the same entity.
 - A `NULL` value indicates that the task has no parent.
@@ -79,7 +88,9 @@ The `tasks` entity stores information about tasks and subtasks in the Advanced T
 - A task must not be its own parent, the application should also prevent invalid parent-child relationships.
 
 #### `status`
+
 The task status indicates the current stage of a task:
+
 - Backlog
 - To Do
 - In Progress
@@ -87,33 +98,41 @@ The task status indicates the current stage of a task:
 - Done
 
 #### `priority`
+
 The task priority indicates the importance or urgency of a task:
+
 - Low
 - Medium
 - High
 - Urgent
 
 ### 1.3 Decisions Made
+
 - Task still can exist without a section.
 - Tasks still can remain unassigned.
 - Start dates aren't mandatory for any task to input.
 - An archived task remains stored and can be restored.
 
 ### 1.4 Decisions Still to Investigate
+
 - How recurring schedules will be stored.
 - How task archiving will be implemented and archived tasks appear in views.
 - Whether soft deletion is appropriate for the application's delete and recovery requirements.
 
 ## 2. Projects Entity
+
 The `projects` entity stores information about projects in the Advanced Task Management System.
 
 ### 2.1 Fields and Decisions
+
 #### Primary key (PK)
+
 - **`id`**
   - **Decision:** Required.
   - **Reason:** Every project needs a unique identifier.
 
 #### Foreign key (FK)
+
 - **`owner_id`**
   - **Decision:** Required.
   - **Reason:** Identify personal project owners.
@@ -122,6 +141,7 @@ The `projects` entity stores information about projects in the Advanced Task Man
   - **Reason:** Identify shared team projects.
 
 #### Attributes
+
 - **`name`**
   - **Decision:** Required.
   - **Reason:** Every project needs a name.
@@ -142,31 +162,38 @@ The `projects` entity stores information about projects in the Advanced Task Man
   - **Reason:** One possible way to record when a project was archived.
 
 ### 2.2 Decisions Made
+
 - Use `archived_at` to record when a project is archived.
 - An `archived_at` value of `NULL` means the project is not archived.
-- A non-`NULL` value means the project has been archived. 
+- A non-`NULL` value means the project has been archived.
 - Archiving a project must preserve its historical data.
 - Archived projects should remain accessible through an appropriate archived-project view or filter.
 
 ### 2.3 Decisions Still to Investigate
+
 - How project progress will be calculated and displayed using task completion information.
 - What should happen to related records if a project is permanently deleted.
 
 ## 3. Sections Entity
+
 The `sections` entity stores the sections used to organize tasks within each project.
 
 ### 3.1 Fields and Decisions
+
 #### Primary key (PK)
+
 - **`id`**
   - **Decision:** Required.
   - **Reason:** Every section needs a unique identifier.
 
 #### Foreign key (FK)
+
 - **`project_id`**
   - **Decision:** Required.
   - **Reason:** Every section belongs to a specific project. This relationship allows sections to be organized within their respective projects.
 
 #### Attributes
+
 - **`name`**
   - **Decision:** Required.
   - **Reason:** Every section needs a name so users can identify it.
@@ -175,15 +202,19 @@ The `sections` entity stores the sections used to organize tasks within each pro
   - **Reason:** Determines the display order of sections within a project. The system can assign this value automatically when a section is created or reordered.
 
 ## 4. Users Entity
+
 The `users` entity stores information about users in the Advanced Task Management System.
 
 ### 4.1 Fields and Decisions
+
 #### Primary key (PK)
-- **`id`** 
+
+- **`id`**
   - **Decision:** Required.
   - **Reason:** Every user needs a unique identifier.
 
 #### Attributes
+
 - **`name`**
   - **Decision:** Required.
   - **Reason:** Each user needs a display name so they can be identified within the application.
@@ -196,13 +227,17 @@ The `users` entity stores information about users in the Advanced Task Managemen
   - **Possible values:** `Light`, `Dark`
 
 ### 4.2 Additional Field Notes
+
 #### `theme`
+
 The theme indicates the user preferences:
+
 - Light
 - Dark
-The application should apply the saved preference when displaying the interface.
+  The application should apply the saved preference when displaying the interface.
 
 ### 4.3 Decisions Made
+
 - Use 'Supabase Auth' for account creation, sign-in and authentication.
 - Store application-specific information, such as display name and theme, in the `users` table.
 - Link the application user's ID to the corresponding authenticated user's ID.
@@ -210,20 +245,25 @@ The application should apply the saved preference when displaying the interface.
 - Use unique email addresses for user accounts, subject to the chosen 'Supabase Auth' and database setup.
 
 ## 5. Teams Entity
+
 The `teams` entity stores teams that users can create and manage within the application.
 
 ### 5.1 Fields and Decisions
+
 #### Primary Key (PK)
+
 - **`id`**
   - **Decision:** Required.
   - **Reason:** Every team needs a unique identifier.
 
 #### Foreign key (FK)
+
 - **`created_by`**
   - **Decision:** Required.
   - **Reason:** Enforce creator-only team deletion.
 
 #### Attributes
+
 - **`name`**
   - **Decision:** Required.
   - **Reason:** Each team needs a name so users can identify it.
@@ -238,6 +278,7 @@ The `teams` entity stores teams that users can create and manage within the appl
   - **Reason:** Records when the team was deleted while keeping the team record available for recovery, auditing and historical tracking.
 
 ### 5.2 Additional Field Notes
+
 - A team can have multiple members.
 - Team members are existing users stored in the `users` entity.
 - The relationship between teams and users is managed through the `team_members` entity.
@@ -249,16 +290,20 @@ The `teams` entity stores teams that users can create and manage within the appl
 - Deleting a team never deletes the users who belonged to it.
 
 ### 5.3 Decisions Made
+
 - Teams can be created, viewed, updated and soft-deleted.
 - Existing users can be added to and removed from teams.
 - Soft-deleting a team retains its membership records so they remain available if the team is restored.
 - Permanently deleting a team removes its membership records but does not delete the users who belonged to it.
 
 ## 6. Team_Members Entity
+
 The `team_members` entity connects teams with existing users and records which users belong to each team.
 
 ### 6.1 Fields and Decisions
+
 #### Foreign Keys (FK)
+
 - **`team_id`**
   - **Decision:** Required; references `teams.id`.
   - **Reason:** Identifies the team to which the user belongs.
@@ -267,11 +312,13 @@ The `team_members` entity connects teams with existing users and records which u
   - **Reason:** Identifies the existing user who is a member of the team.
 
 #### Primary Key (PK)
+
 - **`team_id` + `user_id`**
   - **Decision:** Use both fields as a composite primary key.
   - **Reason:** Prevents the same user from being added to the same team more than once.
 
 ### 6.2 Additional Field Notes
+
 - A team can have multiple users.
 - A user can be associated with teams through separate membership records.
 - Soft-deleting a team does not remove its associated `team_members` records.
@@ -281,34 +328,40 @@ The `team_members` entity connects teams with existing users and records which u
 - Permanently deleting a user removes their associated membership records through `ON DELETE CASCADE`.
 
 ### 6.3 Decisions Made
+
 - Use `team_id` and `user_id` as the composite primary key.
 - Use cascading deletion for membership records when a team or user is permanently deleted.
 - Team membership is separate from task assignment. The task's `assignee_id` continues to reference one individual user.
 
 ## 7. Checklist_Items Entity
+
 The `checklist_items` entity stores checklist items associated with tasks and supports nested checklist structures.
 
 ### 7.1 Fields and Decisions
+
 #### Primary key (PK)
+
 - **`id`**
   - **Decision:** Required
   - **Reason:** Every checklist item needs a unique identifier.
 
 #### Foreign keys (FK)
+
 - **`task_id`**
   - **Decision:** Required
   - **Reason:** Each checklist item belongs to one task. The task may be a main task or a subtask, both of which are stored in the tasks entity.
 - **`parent_item_id`**
   - **Decision:** Include; nullable, referencing `checklist_items.id` within the same entity.
-  - **Reason:** 
+  - **Reason:**
     - Allows checklist items to have nested child items.
     - `NULL` indicates a top-level checklist item.
     - A non-`NULL` value identifies the parent checklist item.
-  - **Constraints:** 
+  - **Constraints:**
     - The parent must exist, an item cannot be its own parent and parent-child relationships must not create circular chains.
     - Parent and child items should belong to the same task.
 
 #### Attributes
+
 - **`text`**
   - **Decision:** Required
   - **Reason:** Every checklist item needs text describing the item.
@@ -321,6 +374,7 @@ The `checklist_items` entity stores checklist items associated with tasks and su
   - **Reason:** Determines the display order of checklist items among items belonging to the same parent or task. The application can assign this value automatically when items are created or reordered.
 
 ### 7.2 Additional Field Notes
+
 - Nested checklist items are supported through the `parent_item_id` self-referencing foreign key.
 - A checklist item may have zero or more child checklist items.
 - Top-level checklist items have `parent_item_id` = `NULL`.
@@ -330,6 +384,7 @@ The `checklist_items` entity stores checklist items associated with tasks and su
 - Task completion percentage may use checklist completion information, depending on the completion calculation adopted by the application.
 
 ### 7.3 Decisions Made
+
 - A parent checklist item with child items is considered complete only when all its child items are complete.
   - **Reason:** This keeps the parent's completion state consistent with its nested items.
   - **Implementation note:** When a parent has child items, its completion state must be determined by the completion state of all its children. The application must keep the stored `is_completed` value consistent with this rule or calculate the value when displaying the item.
@@ -338,19 +393,24 @@ The `checklist_items` entity stores checklist items associated with tasks and su
 - The deletion behavior must be enforced and tested so that no orphaned checklist items remain.
 
 ### 7.4 Decisions Still to Investigate
+
 - Whether there is a maximum nesting depth.
 - Which events create notifications and how deleted related records are displayed.
 
 ## 8. Tags Entity
+
 The `tags` entity stores labels that users can apply to tasks to categorize and organize them.
 
 ### 8.1 Fields and Decisions
+
 #### Primary Key (PK)
+
 - **`id`**
   - **Decision:** Required.
   - **Reason:** Every tag needs a unique identifier.
 
 #### Attributes
+
 - **`name`**
   - **Decision:** Required.
   - **Reason:** Every tag needs a name so users can identify and apply it to tasks.
@@ -361,6 +421,7 @@ The `tags` entity stores labels that users can apply to tasks to categorize and 
   - **Possible values:** A predefined set of colors or valid color codes, depending on the implementation.
 
 ### 8.2 Additional Field Notes
+
 - A tag can be associated with multiple tasks.
 - A task can have multiple tags.
 - The relationship between tasks and tags is many-to-many.
@@ -370,16 +431,20 @@ The `tags` entity stores labels that users can apply to tasks to categorize and 
 - Tag colors should be validated to ensure that only supported color values are stored.
 
 ### 8.3 Decisions Made
+
 - Tag names can be unique across the application
 - Delete the related `task_tags` rows when a tag is deleted, while keeping the tasks themselves.
 - Users are allowed to customize tag colors
 - Tags can be shared across all projects
 
 ## 9. Task_Tags Entity
+
 The `task_tags` entity connects tasks and tags.
 
 ### 9.1 Fields and Decisions
+
 #### Foreign Keys (FK)
+
 - **`task_id`**
   - **Decision:** Required; references `tasks.id`.
   - **Reason:** Identifies the task associated with the tag.
@@ -388,11 +453,13 @@ The `task_tags` entity connects tasks and tags.
   - **Reason:** Identifies the tag assigned to the task.
 
 #### Primary Key (PK)
+
 - **`task_id` + `tag_id`**
   - **Decision:** Use both fields as a composite primary key.
   - **Reason:** Prevents the same tag from being assigned to the same task more than once.
 
 ### 9.2 Additional Field Notes
+
 - A task can have multiple tags and a tag can belong to multiple tasks.
 - Deleting a task or tag should remove its associated `task_tags` records.
 - **Why a separate entity?**
@@ -401,19 +468,24 @@ The `task_tags` entity connects tasks and tags.
   - The combination of `task_id` and `tag_id` uniquely identifies each task-tag association.
 
 ### 9.3 Decisions Made
+
 - When a task / tag is deleted, remove its associated `task_tags` records.
 - Deleting a task-tag association must not delete the task or tag itself.
 
 ## 10. Task_Dependencies Entity
+
 The `task_dependencies` entity records relationships between tasks that depend on one another.
 
 ### 10.1 Fields and Decisions
+
 #### Primary Key (PK)
+
 - **`id`**
   - **Decision:** Required.
   - **Reason:** Gives each dependency relationship a unique identifier.
 
 #### Foreign Keys (FK)
+
 - **`task_id`**
   - **Decision:** Required; references `tasks.id`.
   - **Reason:** Identifies the task that depends on another task.
@@ -425,6 +497,7 @@ The `task_dependencies` entity records relationships between tasks that depend o
   - Task B must be completed before Task A can be completed.
 
 ### 10.2 Additional Field Notes
+
 - Both foreign keys reference the `tasks` entity.
 - A task may depend on multiple tasks.
 - A task must not depend on itself.
@@ -436,19 +509,24 @@ The `task_dependencies` entity records relationships between tasks that depend o
   - If Task A depends on Task B and Task B depends on Task A, neither can be completed first.
 
 ### 10.3 Decisions Still to Investigate
+
 - What should happen to dependencies when a related task is deleted?
 - Should a task be prevented from being completed while its dependencies remain unresolved?
 
 ## 11. Comments Entity
+
 The `comments` entity stores comments added to tasks.
 
 ### 11.1 Fields and Decisions
+
 #### Primary Key (PK)
+
 - **`id`**
   - **Decision:** Required.
   - **Reason:** Every comment needs a unique identifier.
 
 #### Foreign Keys (FK)
+
 - **`task_id`**
   - **Decision:** Required; references `tasks.id`.
   - **Reason:** Identifies the task that the comment belongs to.
@@ -457,6 +535,7 @@ The `comments` entity stores comments added to tasks.
   - **Reason:** Identifies the user who wrote the comment.
 
 #### Attributes
+
 - **`text`**
   - **Decision:** Required.
   - **Reason:** Stores the comment text.
@@ -468,6 +547,7 @@ The `comments` entity stores comments added to tasks.
   - **Reason:** Records the last edit time if the comment is edited.
 
 ### 11.2 Additional Field Notes
+
 - Each comment belongs to one task.
 - Each comment is written by one user.
 - A task can have multiple comments.
@@ -476,27 +556,34 @@ The `comments` entity stores comments added to tasks.
 - When a task is deleted, its associated comments are also deleted.
 
 ### 11.3 Decisions Made
+
 - The exact database deletion rule for automatically deleting comments when their task is deleted.
 
 ### 11.4 Decisions Still to Investigate
+
 - Whether deleted comments need to be retained for activity history or permanently removed.
 
 ## 12. Audit_Logs Entity
+
 The `audit_logs` entity records important changes made within the task management system. It allows users to inspect who performed an action, which record was affected, what happened and when the change occurred.
 
 ### 12.1 Fields and Decisions
+
 #### Primary Key (PK)
+
 - **`id`**
   - **Decision:** Required.
   - **Reason:** Gives each audit log entry a unique identifier.
 
 #### Foreign Keys (FK)
+
 - **`user_id`**
   - **Decision:** Required; references `users.id`. The deletion behavior must be decided before implementation.
   - **Reason:** Identifies the user who performed the action.
   - **Additional note:** If deleted users must remain identifiable in the audit history, either preserve/deactivate the user record, or make the `user_id` to become `NULL` when a user is deleted.
 
 #### Attributes
+
 - **`entity`**
   - **Decision:** Required.
   - **Reason:** Identifies the type of record affected, such as a task or project.
@@ -523,6 +610,7 @@ The `audit_logs` entity records important changes made within the task managemen
   - **Additional note:** The database can automatically assign the timestamp when the audit entry is created.
 
 ### 12.2 Additional Field Notes
+
 - Each audit log entry records an action performed by a user.
 - A user can have multiple audit log entries.
 - The `entity` and `entity_id` attributes identify the affected record.
@@ -533,28 +621,33 @@ The `audit_logs` entity records important changes made within the task managemen
 - Display `Deleted User` only when the original user's information is genuinely unavailable.
 
 ### 12.3 Decisions Made
+
 - **Which actions should be recorded in the audit history?**
   - **Decision**: Record `create`, `update`, `duplicate`, `archive`, `restore` and `delete` actions.
 - **Should users be allowed to edit or delete audit log entries?**
   - **Decision**: No. Users can inspect audit history but cannot edit or delete its entries through ordinary application functions.
 - **How should audit logs be retained when a user or affected record is deleted?**
-  - **Decision**: 
-    - Retain audit history where appropriate. 
+  - **Decision**:
+    - Retain audit history where appropriate.
     - Users are deactivated instead of permanently deleted, so their identities remain available in audit history.
     - If an affected record has been deleted, display `Deleted (record)` rather than linking to a record that no longer exists.
 - **What format should be used to store the details in `changes`?**
   - **Decision**: Store details of what changed, including the previous and new values when applicable. The exact storage format will be decided during implementation.
 
 ## 13. Notifications Entity
+
 The `notifications` entity stores notifications received by users, such as task assignments, comments, upcoming deadlines and other relevant task or project updates.
 
 ### 13.1 Fields and Decisions
+
 #### Primary Key (PK)
+
 - **`id`**
   - **Decision:** Required.
   - **Reason:** Gives each notification a unique identifier.
 
 #### Foreign Keys (FK)
+
 - **`user_id`**
   - **Decision:** Required; references `users.id`.
   - **Reason:** Identifies the user who receives the notification.
@@ -563,6 +656,7 @@ The `notifications` entity stores notifications received by users, such as task 
   - **Reason:** Identifies the user who triggered the notification, if applicable. System-generated notifications may not have an actor.
 
 #### Attributes
+
 - **`type`**
   - **Decision:** Required.
   - **Reason:** Identifies the notification category, such as `task_assigned`, `comment_added`, or `deadline_reminder`.
@@ -589,6 +683,7 @@ The `notifications` entity stores notifications received by users, such as task 
   - **Reason:** Records when the notification was marked as read.
 
 ### 13.2 Additional Field Notes
+
 - A user can receive multiple notifications.
 - Each notification belongs to one recipient.
 - Notifications can be marked as read.
@@ -596,6 +691,7 @@ The `notifications` entity stores notifications received by users, such as task 
 - The related record may no longer exist when a notification is viewed.
 
 ### 13.3 Decisions Made
+
 - **Which events should generate notifications?**
   - **Decision:** Generate notifications for deadlines, task assignments and relevant task changes, as required by the assignment.
 - **Should users be able to delete notifications, or only mark them as read?**
@@ -606,25 +702,30 @@ The `notifications` entity stores notifications received by users, such as task 
   - **Decision:** Keep the notification history and display a message indicating that the related record has been deleted, without linking to the unavailable record.
 
 ## 14. Saved_Views Entity
+
 The `saved_views` entity stores users' customized task views so they can return to their preferred filters, sorting, grouping and layout.
 
 ### 14.1 Fields and Decisions
+
 #### Primary Key (PK)
+
 - **`id`**
   - **Decision:** Required.
   - **Reason:** Gives each saved view a unique identifier.
 
 #### Foreign Keys (FK)
+
 - **`user_id`**
   - **Decision:** Required; references `users.id`.
   - **Reason:** Identifies the user who owns the saved view.
 - **`project_id`**
   - **Decision:** Optional; references `projects.id`.
-  - **Reason:** 
+  - **Reason:**
     - A non-`NULL` `project_id` associates the view with a specific project.
     - `project_id = NULL` means the saved view is not restricted to one project.
 
 #### Attributes
+
 - **`name`**
   - **Decision:** Required.
   - **Reason:** Stores the name chosen by the user, such as `My Overdue Tasks`.
@@ -644,6 +745,7 @@ The `saved_views` entity stores users' customized task views so they can return 
   - **Reason:** Records when the saved view was last modified.
 
 ### 14.2 Additional Field Notes
+
 - A user can create multiple saved views.
 - Each saved view belongs to one user.
 - Users can rename, edit and delete their saved views.
@@ -651,12 +753,14 @@ The `saved_views` entity stores users' customized task views so they can return 
 - The database can use a JSON-compatible column type, such as PostgreSQL `JSONB`, for `configuration`.
 
 ### 14.3 Decisions Still to Investigate
+
 - Can a saved view apply to all projects, or must it belong to a specific project?
 - Should users be able to share saved views with other users?
 - Should users be able to set a default saved view?
 - What should happen to saved views when their owner or associated project is deleted?
 
 ### 14.4 Short Example
+
 <pre><code>{  
   "filters": {
     "status": ["In Progress"],
@@ -668,14 +772,18 @@ The `saved_views` entity stores users' customized task views so they can return 
   },
   "groupBy": "status"
 }
-</code></pre> 
+</code></pre>
 
 ## DATABASE DESIGN
+
 ### 1. Purpose
+
 This document describes the initial database design for the Advanced Task Management System. It identifies the entities, their relationships and the main data-integrity rules.
 
 ### 2. ERD
+
 The ERD contains 14 entities:
+
 1. `projects`
 2. `sections`
 3. `tasks`
@@ -692,6 +800,7 @@ The ERD contains 14 entities:
 14. `saved_views`
 
 ### 3. Main Relationships
+
 - One project can contain zero or many tasks. Each task belongs to exactly one project.
 - One project can contain zero or many sections. Each section belongs to exactly one project.
 - A section can contain zero or many tasks. A task may have no section.
@@ -708,6 +817,7 @@ The ERD contains 14 entities:
 - Users can create and manage saved views. A saved view may optionally be associated with a project.
 
 ### 4. Data Integrity Rules
+
 - Primary keys uniquely identify records.
 - Foreign keys maintain valid relationships between records.
 - A task cannot be its own parent or depend on itself.
@@ -719,6 +829,7 @@ The ERD contains 14 entities:
 - Required fields must be validated before data is saved.
 
 ### 5. Design Decisions and Assumptions
+
 - `parent_task_id` represents the parent task; a `NULL` value indicates a main task.
 - `section_id` is optional in the current design.
 - `archived_at` represents archiving. `deleted_at`, if implemented, represents soft deletion.
@@ -729,25 +840,30 @@ The ERD contains 14 entities:
 - The ERD and constraints will be reviewed and tested during implementation.
 
 ### 6. Deletion Policy
-| Record being deleted | Decision and documentation |
-|---|---|
-| Task | Deleting a task removes its associated comments, checklist items, dependency records and subtasks according to the chosen deletion rules. Relevant audit history and notification history should be retained where appropriate. References to a deleted task must not lead to users to a record that no longer exists. |
-| Tag | Remove the related `task_tags` associations. |
-| Team | Soft deletion sets `teams.deleted_at` and retains the team record and its `team_members` records. Restoring the team makes its previous membership available again. Permanent deletion is separate and cascades to its membership records; users are never deleted as a result of deleting a team. |
-| Project | Archiving a project must preserve its historical data. Permanent deletion is a separate operation and is irreversible under the current design. Before implementation, define how permanent deletion affects related tasks, sections, saved views and retained audit history. |
-| User | Users are deactivated instead of permanently deleted. Deactivated users remain identifiable in audit history. The application should distinguish deactivated accounts from records whose user information is genuinely unavailable. |
-| Parent checklist item | nested children are deleted too. |
+
+| Record being deleted  | Decision and documentation                                                                                                                                                                                                                                                                                             |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Task                  | Deleting a task removes its associated comments, checklist items, dependency records and subtasks according to the chosen deletion rules. Relevant audit history and notification history should be retained where appropriate. References to a deleted task must not lead to users to a record that no longer exists. |
+| Tag                   | Remove the related `task_tags` associations.                                                                                                                                                                                                                                                                           |
+| Team                  | Soft deletion sets `teams.deleted_at` and retains the team record and its `team_members` records. Restoring the team makes its previous membership available again. Permanent deletion is separate and cascades to its membership records; users are never deleted as a result of deleting a team.                     |
+| Project               | Archiving a project must preserve its historical data. Permanent deletion is a separate operation and is irreversible under the current design. Before implementation, define how permanent deletion affects related tasks, sections, saved views and retained audit history.                                          |
+| User                  | Users are deactivated instead of permanently deleted. Deactivated users remain identifiable in audit history. The application should distinguish deactivated accounts from records whose user information is genuinely unavailable.                                                                                    |
+| Parent checklist item | nested children are deleted too.                                                                                                                                                                                                                                                                                       |
 
 ### 7. Status
+
 Initial data model and ERD designed. Further validation and implementation testing are required.
 
-### 8. Entity Relationship Diagram 
+### 8. Entity Relationship Diagram
+
 The existing ERD image still needs to be updated to include the `teams` and `team_members` entities. Update the diagram after the database structure is finalized during implementation.
 
 ![Entity Relationship Diagram](../img/advanced_task_mgmt_system_erd.jpg)
 
 # Application Architecture
+
 ## 1. Frontend
+
 - React
 - TypeScript (Strict Mode)
 - Vite
@@ -758,12 +874,13 @@ The existing ERD image still needs to be updated to include the `teams` and `tea
 - Error Handling: Error states and messages
 
 ### 1.1 Clear Component Architecture
+
 ```
 App
 ├─ Providers (wrap the whole app)
 │   ├─ AuthProvider            who is logged in (Supabase Auth)
 │   ├─ StateProvider           one shared copy of tasks/projects (Context + useReducer)
-│   ├─ ThemeProvider           light/dark theme 
+│   ├─ ThemeProvider           light/dark theme
 │   └─ ToastProvider           success/error messages
 │
 ├── Authentication
@@ -869,14 +986,17 @@ App
 ```
 
 ### 1.2 Libraries
+
 a. Drag and Drop
+
 - **Library:** @dnd-kit
-- **Reasons:** 
+- **Reasons:**
   - Provides ready-made drag-and-drop functionality for React.
   - Supports sortable and moving items between containers, which is useful for features such as reordering and moving tasks between project sections.
   - Reduces the amount of custom drag-and-drop logic that needs to be developed.
 
 b. Calendars
+
 - **Library:** FullCalendar
 - **Reasons:**
   - Provides ready-made calendar interface that integrates with React.
@@ -884,6 +1004,7 @@ b. Calendars
   - Reduces the need to build calendar layouts and navigation from scratch, allowing more development time to be spent on integrating calendar events with the task management features.
 
 c. Charts
+
 - **Library:** Recharts
 - **Reasons:**
   - Integrates with React and provides various chart types for visualizing task and project statistics.
@@ -891,29 +1012,33 @@ c. Charts
   - Its reusable chart components and customization options also make it easier to maintain and adapt charts to the app's requirements.
 
 d. Date Handling
+
 - **Library:** date-fns
 - **Reasons:**
   - Provides reusable functions for formatting, comparing and calculating dates.
   - Useful to handle task due dates, identifying overdue tasks and displaying dates consistently throughout the app.
   - Supports TypeScript and allows individual functions to be imported as needed by reducing the need to implement common date operations from scratch.
 
-e. State Management 
+e. State Management
+
 - **Library:** React Hooks (Context + useReducer)
 - **Reasons:**
   - Manage shared application state without introducing an additional state-management library.
-  - Context allows different components, such as task list, dashboard and calendar to access shared data without passing props through multiple component layers. 
+  - Context allows different components, such as task list, dashboard and calendar to access shared data without passing props through multiple component layers.
   - useReducer provides a centralized approach to handling state updates, such as creating, editing, deleting and completing tasks.
   - Combining these Hooks helps organize state management as the application grows.
 
 f. Timeline/Gantt
+
 - **Library:** @jaeungkim/gantt-chart
-- **Reasons:** 
+- **Reasons:**
   - Provides an interactive Gantt Chart that can display task durations, completion progress and dependencies along a lifetime.
   - Users can adjust task dates and durations through drag-and-drop interactions, reducing the need to implement chart features from scratch.
   - Supports React and TypeScript which is more suitable for the application's technology stack.
   - Additional scheduling rules are provided such as dependency validation and conflict warnings which will be handled by the application logic.
 
 g. Profile Picture Cropper
+
 - **Library:** React Easy Crop
 - **Reasons:**
   - Provides an interactive cropping interface that allows users to adjust the position and zoom level of their profile picture.
@@ -922,8 +1047,10 @@ g. Profile Picture Cropper
   - Supports a better user experience by allowing users to preview and adjust their profile picture before saving it.
   - Reduces the need to implement image cropping functionality manually, saving development time while keeping the implementation manageable.
 
-## 2. Backend & Database 
+## 2. Backend & Database
+
 Supabase with Auth
+
 - **Supabase:** Provides a PostgreSQL database for storing application data, which includes:
   1. `tasks`
   2. `projects`
@@ -944,6 +1071,7 @@ Supabase with Auth
 - As a result of database, authentication and RLS, it reduces the need to build a separate backend and authentication system from scratch.
 
 ## 3. Folder Structure
+
 ```
 src/
 ├── api/
@@ -1068,7 +1196,7 @@ src/
 │   │   ├── TeamList.tsx
 │   │   ├── TeamForm.tsx
 │   │   └── TeamMembers.tsx
-│   │ 
+│   │
 │   └── projects/
 │       ├── ProjectForm.tsx
 │       ├── TagManager.tsx
@@ -1174,46 +1302,55 @@ src/
 ```
 
 ## 4. Application Architecture with Explanation
+
 ### a. The diagram of OVERALL APPLICATION ARCHITECTURE
+
 ![Application Architecture](../img/app_architect_advanced_task_mgmt_system.jpg)
 
 ### b. Explanation
+
 i. **The BIG Picture**<br>
 **Advanced Task Management System** is a Web-based Application which is implemented with React and TypeScript and runs in the user's browser. The 4 Layers are provided in the Application Architecture. However, the backend server aren't separated because, the app communicates directly to Supabase which gives us a PostgreSQL database containing 14 tables, user login (Supabase Auth) and Row Level Security (RLS).
 
 ii. **The 4 Layers**
+
 - **User Interface**: Show pages and components on what user interacting with in the application with the React libraries implemented, but it never communicated with Supabase.
 - **State:** Keeps one shared copy of tasks, projects and tags with the usage of React Hooks, such as Context and useReducer. Every view (List, Kanban Board, Calendar, Dashboard, Timeline/Gantt) reads from it, so a change in one view appears in all of them.
 - **Business Logic:** Plain TypeScript functions with zero implementation of React. They handle the rules which are validation, circular dependency check, overdue/due soon, completion % and import validation.
 - **API:** Only code that calls Supabase which load and saves data and turns failures into clear error messages.
-- *Each layer only talks to its neighbour.*
+- _Each layer only talks to its neighbour._
 
 iii. **Example: When a user drags a task to 'Done'**<br>
 **How it works:**
-  1. UI reports the drop.
-  2. Business logic checks whether the task's dependencies are finished.
-  3. If the task's dependencies are finished, the API layer saves the new status and writes an audit log entry.
-  4. Otherwise, the UI shows a warning and the task returns to its column.
-  5. State updates its copy of the task.
-  6. All views redraw and a success toast appears.
+
+1. UI reports the drop.
+2. Business logic checks whether the task's dependencies are finished.
+3. If the task's dependencies are finished, the API layer saves the new status and writes an audit log entry.
+4. Otherwise, the UI shows a warning and the task returns to its column.
+5. State updates its copy of the task.
+6. All views redraw and a success toast appears.
 
 iv. **Advanced Feature Integration**
-| Feature | How it works across the layers |
-|---|---|
-| Command palette | A UI overlay (Ctrl+K) that triggers navigation and task actions through the same State |
-| Import/export | Export builds JSON from State. Import is validated by `importValidation.ts` and only saved through the API layer if valid |
-| Notifications | Business logic decides when one is needed (due soon, overdue, assigned), the API saves it to `notifications`, and the bell shows it |
-| Audit history | The API layer writes an `audit_logs` row on important changes, and `AuditHistoryPanel` displays them |
-| Teams | `teamApi.ts` manages teams, `teamMemberApi.ts` manages membership, and `TeamsPage` displays teams and their members |
+
+| Feature         | How it works across the layers                                                                                                      |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Command palette | A UI overlay (Ctrl+K) that triggers navigation and task actions through the same State                                              |
+| Import/export   | Export builds JSON from State. Import is validated by `importValidation.ts` and only saved through the API layer if valid           |
+| Notifications   | Business logic decides when one is needed (due soon, overdue, assigned), the API saves it to `notifications`, and the bell shows it |
+| Audit history   | The API layer writes an `audit_logs` row on important changes, and `AuditHistoryPanel` displays them                                |
+| Teams           | `teamApi.ts` manages teams, `teamMemberApi.ts` manages membership, and `TeamsPage` displays teams and their members                 |
 | Task assignment | Tasks remain assigned to individual users through `tasks.assignee_id`; the assignment interface can filter registered users by team |
 
 v. **Reasons for this design**
+
 - Supabase avoids building a custom server and gives login and security for free.
 - SQL suits the related data with 14 tables inside the database.
 - One shared state means all views stay consistent.
 
 vi. **Trade-offs and known limitations**
+
 - Rules run in the browser, so they could be bypassed. Database constraints and RLS reduce this risk.
 - Notifications are created when the app is opened. There are no alerts while it is closed.
 - Context + useReducer can re-render a lot with thousands of tasks, so performance work may be needed later.
+
 <hr>

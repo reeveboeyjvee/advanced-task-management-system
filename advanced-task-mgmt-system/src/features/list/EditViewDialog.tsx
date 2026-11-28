@@ -230,7 +230,7 @@ export default function EditViewDialog({
             <div className="saved-view-dialog-header">
                 <h2 id="edit-view-dialog-title">Edit Saved View</h2>
                 <p className="saved-view-dialog-description">
-                    Update the filters, sorting, grouping and layout for this saved view.
+                    Update the filters, sorting and grouping for this saved view.
                 </p>
             </div>
 
@@ -431,21 +431,6 @@ export default function EditViewDialog({
                         <option value="priority">Priority</option>
                         <option value="project">Project</option>
                         <option value="assignee">Assignee</option>
-                    </select>
-                </div>
-
-                {/* Layout setting. */}
-                <div className="save-view-form-group">
-                    <label htmlFor="edit-view-layout">Layout</label>
-                    <select
-                        id="edit-view-layout"
-                        value={layout}
-                        onChange={(e) => setLayout(e.target.value as SavedLayout)}
-                    >
-                        <option value="list">List</option>
-                        <option value="board">Board</option>
-                        <option value="calendar">Calendar</option>
-                        <option value="timeline">Timeline</option>
                     </select>
                 </div>
 

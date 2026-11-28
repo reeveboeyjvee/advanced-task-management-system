@@ -217,7 +217,7 @@ export default function SaveViewDialog({
             <div className="saved-view-dialog-header">
                 <h2 id="saved-view-dialog-title">Save View</h2>
                 <p className="saved-view-dialog-description">
-                    Give your view a name and configure its filters, sorting, grouping and layout.
+                    Give your view a name and configure its filters, sorting and grouping.
                 </p>
             </div>
 
@@ -431,21 +431,6 @@ export default function SaveViewDialog({
                         <option value="priority">Priority</option>
                         <option value="project">Project</option>
                         <option value="assignee">Assignee</option>
-                    </select>
-                </div>
-
-                {/* Layout setting. */}
-                <div className="save-view-form-group">
-                    <label htmlFor="save-view-layout">Layout</label>
-                    <select
-                        id="save-view-layout"
-                        value={layout}
-                        onChange={(e) => setLayout(e.target.value as SavedLayout)}
-                    >
-                        <option value="list">List</option>
-                        <option value="board">Board</option>
-                        <option value="calendar">Calendar</option>
-                        <option value="timeline">Timeline</option>
                     </select>
                 </div>
 

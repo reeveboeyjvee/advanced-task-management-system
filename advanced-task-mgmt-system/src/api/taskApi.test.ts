@@ -147,9 +147,7 @@ describe('Task API creation', () => {
             select,
         } as never);
 
-        vi.spyOn(crypto, 'randomUUID').mockReturnValue(
-            '11111111-1111-4111-8111-111111111111',
-        );
+        vi.spyOn(crypto, 'randomUUID').mockReturnValue('11111111-1111-4111-8111-111111111111');
 
         vi.mocked(addAuditLog).mockResolvedValue(mockAuditLog);
 
@@ -217,9 +215,7 @@ describe('Task API creation', () => {
                 select,
             } as never);
 
-        vi.spyOn(crypto, 'randomUUID').mockReturnValue(
-            '33333333-3333-4333-8333-333333333333',
-        );
+        vi.spyOn(crypto, 'randomUUID').mockReturnValue('33333333-3333-4333-8333-333333333333');
         vi.mocked(addAuditLog).mockResolvedValue(mockAuditLog);
 
         const result = await createTask(taskInput);
@@ -1050,9 +1046,7 @@ describe('Task API subtask creation', () => {
                 select,
             } as never);
 
-        vi.spyOn(crypto, 'randomUUID').mockReturnValue(
-            '22222222-2222-4222-8222-222222222222',
-        );
+        vi.spyOn(crypto, 'randomUUID').mockReturnValue('22222222-2222-4222-8222-222222222222');
         vi.mocked(addAuditLog).mockResolvedValue(mockAuditLog);
 
         const result = await createTask(subtaskInput);

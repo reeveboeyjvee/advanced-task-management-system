@@ -383,8 +383,9 @@ Before considering the assignment complete, verify each acceptance criterion:
 
 ---
 
-**Maintenance Note:** Update this checklist as implementation and QA progress. 
+**Maintenance Note:** Update this checklist as implementation and QA progress.
+
 - Keep [x] for work that has actually been verified
 - Use [~] when implementation exists but verification or part of the requirement remains
-- Use [ ] when work is not yet confirmed. 
-**Record detailed test evidence and outstanding failures in testing-report.md.**
+- Use [ ] when work is not yet confirmed.
+  **Record detailed test evidence and outstanding failures in testing-report.md.**

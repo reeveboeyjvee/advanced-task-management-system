@@ -10,30 +10,30 @@ AI suggestions were not treated as automatically correct. Suggested approaches a
 
 ## 2. AI Tools Used
 
-| AI Tool | Purpose |
-|---|---|
-| ChatGPT | Programming guidance, code explanations, debugging, implementation planning, reviewing code and documentation assistance. |
-| GitHub Copilot | Coding assistance and code suggestions within the editor. |
-| Claude | Exploring coding approaches, understanding code and troubleshooting development problems. |
-| Google Gemini | Research assistance, programming explanations and exploring possible solutions. |
+| AI Tool        | Purpose                                                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| ChatGPT        | Programming guidance, code explanations, debugging, implementation planning, reviewing code and documentation assistance. |
+| GitHub Copilot | Coding assistance and code suggestions within the editor.                                                                 |
+| Claude         | Exploring coding approaches, understanding code and troubleshooting development problems.                                 |
+| Google Gemini  | Research assistance, programming explanations and exploring possible solutions.                                           |
 
-*Only tools actually used during development should remain listed in this section.*
+_Only tools actually used during development should remain listed in this section._
 
 ## 3. Development Activities
 
-| Development Area | How AI Tools Assisted |
-|---|---|
-| React and TypeScript | Explaining React components, hooks, state management, TypeScript types and component structure. |
-| Supabase Integration | Exploring authentication, database operations, Row Level Security (RLS), Storage and signed URL handling. |
-| Data Modelling | Discussing relationships between projects, sections, tasks, subtasks, checklist items and user profiles. |
-| Task Management | Exploring task creation, editing, duplication, archiving, restoration, deletion and task status updates. |
-| Kanban Board | Understanding drag-and-drop implementation, item ordering, keyboard accessibility and responsive behaviour. |
-| List View and Saved Views | Troubleshooting task tables, sorting, searching, filtering, grouping, pagination and saved view operations. |
-| Audit History | Recording and displaying meaningful activity changes, including task and tag updates. |
+| Development Area           | How AI Tools Assisted                                                                                                  |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| React and TypeScript       | Explaining React components, hooks, state management, TypeScript types and component structure.                        |
+| Supabase Integration       | Exploring authentication, database operations, Row Level Security (RLS), Storage and signed URL handling.              |
+| Data Modelling             | Discussing relationships between projects, sections, tasks, subtasks, checklist items and user profiles.               |
+| Task Management            | Exploring task creation, editing, duplication, archiving, restoration, deletion and task status updates.               |
+| Kanban Board               | Understanding drag-and-drop implementation, item ordering, keyboard accessibility and responsive behaviour.            |
+| List View and Saved Views  | Troubleshooting task tables, sorting, searching, filtering, grouping, pagination and saved view operations.            |
+| Audit History              | Recording and displaying meaningful activity changes, including task and tag updates.                                  |
 | Profile Picture Management | Implementing secure avatar storage, signed URL handling, image previews, cropping and application-wide avatar display. |
-| UI and Styling | Debugging CSS layout issues and improving consistency across light and dark themes. |
-| Testing and Build | Understanding TypeScript/build errors, adding component tests and checking production builds and formatting. |
-| Documentation | Preparing technical documentation and recording implementation decisions, assumptions and lessons learned. |
+| UI and Styling             | Debugging CSS layout issues and improving consistency across light and dark themes.                                    |
+| Testing and Build          | Understanding TypeScript/build errors, adding component tests and checking production builds and formatting.           |
+| Documentation              | Preparing technical documentation and recording implementation decisions, assumptions and lessons learned.             |
 
 ## 4. Important Questions, Problems, Solutions Attempted and Lessons Learned
 
