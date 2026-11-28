@@ -36,9 +36,12 @@ export default function TagManager() {
 
             // Focus the dialog container instead of automatically selecting the name field.
             dialog.focus();
-        } else if (!showForm && dialog.open) {
-            // Close the dialog after the form is cancelled or successfully submitted.
-            dialog.close();
+        } else if (!showForm) {
+            // Safety net: close the dialog if it is somehow still open.
+            // handleCancel normally closes it first, so this usually does nothing.
+            if (dialog.open) {
+                dialog.close();
+            }
 
             // Restore focus to the element that originally opened the dialog.
             if (previousActiveElementRef.current?.isConnected) {
@@ -49,6 +52,18 @@ export default function TagManager() {
             previousActiveElementRef.current = null;
         }
     }, [showForm]);
+
+    // Make sure a modal dialog is never left open when this component unmounts.
+    // An open modal dialog makes the rest of the page inert, which blocks all clicks and taps.
+    useEffect(() => {
+        const dialog = dialogRef.current;
+
+        return () => {
+            if (dialog?.open) {
+                dialog.close();
+            }
+        };
+    }, []);
 
     function handleCreate() {
         // Remember the element that opened the dialog.
@@ -73,6 +88,15 @@ export default function TagManager() {
     }
 
     function handleCancel() {
+        // FIX: Close the native dialog FIRST, while its form (and the focused button inside it)
+        // is still in the page. Previously the form was removed from the page before the dialog
+        // was closed, which could leave the page blocked by the modal on some browsers
+        // (especially touch devices such as iOS Safari).
+        const dialog = dialogRef.current;
+        if (dialog?.open) {
+            dialog.close();
+        }
+
         // Reset the form state so the next time it opens, it does not contain old values.
         setShowForm(false);
         setEditingTag(null);
@@ -229,11 +253,17 @@ export default function TagManager() {
                 aria-labelledby="tag-dialog-title"
                 tabIndex={-1}
                 onKeyDown={handleDialogKeyDown}
-                // Prevent the browser from closing the dialog automatically with Escape.
-                // Our handler closes it through React state so the form stays synchronized.
+                // FIX: Only block the browser's Escape handling while a save is running.
+                // Otherwise let the browser close the dialog itself. Blocking it every time made
+                // some browsers close the dialog anyway on a second Escape press, leaving React
+                // out of sync with the dialog. The onClose handler below resets the form state.
                 onCancel={(e) => {
-                    e.preventDefault();
-                    if (!isSaving) handleCancel();
+                    if (isSaving) e.preventDefault();
+                }}
+                // Keep React state in sync whenever the dialog closes, whether the browser closed it
+                // (Escape) or our own code did. If the state is already reset, this does nothing.
+                onClose={() => {
+                    if (showForm) handleCancel();
                 }}
                 // Close the dialog when the user clicks the backdrop outside its content.
                 // Checking the target prevents clicks inside the dialog from closing it.
