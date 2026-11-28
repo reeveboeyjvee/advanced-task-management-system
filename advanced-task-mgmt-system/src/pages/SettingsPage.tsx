@@ -194,6 +194,12 @@ export default function SettingsPage() {
     const cropTriggerRef = useRef<HTMLButtonElement | null>(null);
     const wasCropOpenRef = useRef(false);
 
+    // Always show the top of the page when Settings is first opened.
+    // Without this, the browser may keep the scroll position from the previous page.
+    useEffect(() => {
+        window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    }, []);
+
     // Release temporary image URLs when SettingsPage unmounts.
     // Object URLs are created for local image previews and should be revoked when no longer needed.
     useEffect(() => {
@@ -234,6 +240,10 @@ export default function SettingsPage() {
     const passwordDialogRef = useRef<HTMLElement>(null);
     const passwordDialogTriggerRef = useRef<HTMLButtonElement>(null);
 
+    // Remember whether the password dialog has been opened before.
+    // This prevents focus from being moved to the "Change Password" button on the first page load.
+    const wasPasswordDialogOpenRef = useRef(false);
+
     // Track whether the account deletion dialog is open and whether deletion is in progress.
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
     const [isDeletingAccount, setIsDeletingAccount] = useState(false);
@@ -242,6 +252,10 @@ export default function SettingsPage() {
     // These references help restore keyboard focus after the dialog is closed.
     const deleteDialogRef = useRef<HTMLElement>(null);
     const deleteDialogTriggerRef = useRef<HTMLButtonElement>(null);
+
+    // Remember whether the delete dialog has been opened before.
+    // This prevents focus from being moved to the "Delete Account" button on the first page load.
+    const wasDeleteDialogOpenRef = useRef(false);
 
     // Store the user's preferred startup page and its saving status.
     const [startupView, setStartupView] = useState('dashboard');
@@ -379,11 +393,16 @@ export default function SettingsPage() {
 
     // Move keyboard focus into the password dialog when it opens.
     // When the dialog closes, return focus to the button that opened it.
+    // FIX: focus is only returned if the dialog was actually open before.
+    // Previously this ran on the first render too, which focused the "Change Password"
+    // button at the bottom of the card and made the browser scroll the page down to it.
     useEffect(() => {
         if (isPasswordDialogOpen) {
             document.getElementById('current-password')?.focus();
-        } else {
+            wasPasswordDialogOpenRef.current = true;
+        } else if (wasPasswordDialogOpenRef.current) {
             passwordDialogTriggerRef.current?.focus();
+            wasPasswordDialogOpenRef.current = false;
         }
     }, [isPasswordDialogOpen]);
 
@@ -494,13 +513,17 @@ export default function SettingsPage() {
 
     // Move keyboard focus into the delete dialog when it opens.
     // When the dialog closes, return focus to the button that opened it.
+    // FIX: same as the password dialog — only restore focus after the dialog was really open,
+    // so the "Delete Account" button is not focused (and scrolled into view) on first load.
     useEffect(() => {
         if (isDeleteDialogOpen) {
             deleteDialogRef.current
                 ?.querySelector<HTMLButtonElement>('.password-cancel-btn')
                 ?.focus();
-        } else {
+            wasDeleteDialogOpenRef.current = true;
+        } else if (wasDeleteDialogOpenRef.current) {
             deleteDialogTriggerRef.current?.focus();
+            wasDeleteDialogOpenRef.current = false;
         }
     }, [isDeleteDialogOpen]);
 
@@ -781,6 +804,7 @@ export default function SettingsPage() {
 
     // Move focus into the cropper when it opens and restore it to its trigger when it closes.
     // This helps keyboard users continue from the button they used to open the cropper.
+    // (This effect already used wasCropOpenRef, so it never caused the scroll problem.)
     useEffect(() => {
         if (isCropOpen) {
             cropDialogRef.current?.querySelector<HTMLButtonElement>('.avatar-crop-cancel')?.focus();
