@@ -203,16 +203,15 @@ export default function SaveViewDialog({
             onKeyDown={handleDialogKeyDown}
             tabIndex={-1}
             onCancel={(e) => {
-                // Prevent the native dialog from closing before
-                // the parent component handles the close action.
+                // Prevent the native dialog from closing before the parent
+                // component handles the close action (Escape key).
                 e.preventDefault();
                 onClose();
             }}
-            onClick={(e) => {
-                // Close the dialog when the user clicks outside its content.
-                if (e.target === e.currentTarget) {
-                    onClose();
-                }
+            onClose={() => {
+                // Safety net: if the browser closes the dialog natively,
+                // sync the parent state so the open button works again.
+                if (isOpen) onClose();
             }}
         >
             <div className="saved-view-dialog-header">
