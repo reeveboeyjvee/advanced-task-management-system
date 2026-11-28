@@ -15,7 +15,7 @@ import Cropper from 'react-easy-crop';
 import type { Area } from 'react-easy-crop';
 import '../styles/SettingsPage.css';
 
-// Check whether the supplied value is a valid six-digit HEX colour.
+// Check whether the supplied value is a valid six-digit HEX colour. 
 function isValidHex(value: string): boolean {
     return /^#[0-9A-Fa-f]{6}$/.test(value);
 }
