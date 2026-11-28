@@ -142,7 +142,7 @@ export function useProjects() {
             }
 
             if (options.notify !== false) {
-                showToast(`Project "${projectName}" restored successfully.`, 'success');
+                showToast(`Project "${restoredProject.name}" restored successfully.`, 'success');
             }
             return true;
         } catch (error) {
