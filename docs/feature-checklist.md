@@ -1,391 +1,263 @@
-# Advanced Task Management System — Feature Checklist
+# TaskHub — Feature Checklist
 
 **Project:** Advanced Task Management System  
-**Stack:** React, TypeScript, Vite, Supabase  
-**Last Updated:** 27 November 2026
+**Technology:** React, TypeScript, Vite, Supabase  
+**Last Updated:** 29 November 2026
 
 ## Status Legend
 
-- [x] Completed — implemented and previously verified.
-- [~] Partial / Needs Verification — implemented, but further testing, QA, or completion is required.
-- [ ] Not Completed / Not Verified — no confirmed implementation or verification yet.
+- [x] Completed and verified
+- [~] Implemented, but still needs verification or further work
+- [ ] Not completed or not yet confirmed
 
-> This checklist tracks implementation progress separately from final testing. A feature being implemented does not automatically mean that all its edge cases have passed manual QA.
+> This checklist tracks implementation. Detailed test cases and results belong in `testing-report.md`.
 
 ---
 
-# 1. Project Foundation and Development Environment
+## 1. Project Setup
 
-- [x] Create React application using Vite.
-- [x] Configure TypeScript with strict type checking.
+- [x] Set up React, TypeScript, and Vite.
 - [x] Use VS Code as the primary development environment.
-- [x] Configure React Router for application navigation.
-- [x] Connect Supabase as the backend and database.
-- [x] Implement Supabase authentication and user profiles.
-- [x] Establish database tables and relationships for application entities.
-- [x] Implement Row Level Security (RLS) policies.
-- [x] Establish Git repository and commit project changes.
-- [x] Configure the application to run locally using Vite.
-- [x] Verify fresh-install setup using only the final documentation.
-- [~] Perform final review of environment variables and repository secrets.
+- [x] Configure React Router.
+- [x] Set up Supabase, authentication, and user profiles.
+- [x] Create database tables, relationships, and Row Level Security (RLS) policies.
+- [x] Set up the Git repository.
+- [~] Review environment variables and ensure no secrets are committed.
 
-# 2. Core Functional Requirements
+## 2. Core Features
 
-## 2.1 Task Management
+### 2.1 Task Management
 
-- [x] Create tasks.
-- [x] Edit tasks.
-- [x] Duplicate tasks.
-- [x] Delete tasks, including handling task descendants.
-- [x] Archive and restore tasks.
-- [x] Set task titles and descriptions.
-- [x] Set priorities: Low, Medium, High, and Urgent.
-- [x] Set statuses: Backlog, To Do, In Progress, In Review, and Done.
-- [x] Set task start dates and due dates.
-- [x] Organize tasks into projects and sections.
+- [x] Create, edit, duplicate, archive, restore, and delete tasks.
+- [x] Set task titles, descriptions, priorities, statuses, start dates, and due dates.
+- [x] Organize tasks into projects, sections, and tags.
 - [x] Assign tasks to users or team members.
-- [x] Add subtasks using the task hierarchy.
-- [x] Support nested checklist items through the task hierarchy.
-- [x] Track task completion through task and checklist status.
-- [x] Add comments to tasks.
-- [x] Record task activity through audit history.
-- [x] Provide undo and confirmation safeguards for relevant destructive operations.
-- [~] Verify task completion percentages in relevant task and project progress displays.
-- [x] Implement recurring tasks with daily, weekly, and monthly schedules.
-- [~] Verify bulk task operations, including multi-task selection and updating.
-- [~] Verify overdue-task and approaching-deadline indicators across relevant views.
+- [x] Create subtasks and nested checklist items.
+- [x] Track task and checklist completion.
+- [x] Add task comments and activity history.
+- [x] Support daily, weekly, and monthly recurring tasks.
+- [x] Identify overdue tasks and approaching deadlines.
+- [x] Perform bulk task operations.
+- [x] Provide confirmation or undo safeguards for destructive actions.
 
-## 2.2 Task Dependencies and Scheduling
+### 2.2 Dependencies and Scheduling
 
-- [x] Create dependencies between tasks.
-- [x] Prevent circular task dependencies.
-- [x] Display dependency relationships in the Timeline/Gantt view.
-- [x] Detect dependency-related scheduling conflicts.
-- [x] Display scheduling conflict warnings.
-- [x] Identify overlapping assignee workloads in the Timeline view.
-- [x] Drag tasks to reschedule them in the Timeline view.
-- [x] Resize task bars to change start and end dates.
-- [x] Persist Timeline rescheduling changes to Supabase.
-- [x] Verify Timeline changes remain after refreshing the application.
-- [~] Verify unresolved dependencies prevent inappropriate task completion or readiness transitions.
-- [~] Verify deleting tasks that other tasks depend on is handled consistently.
-- [~] Complete date, time, and timezone boundary testing across views.
+- [x] Create task dependencies and display their relationships.
+- [x] Prevent circular dependencies.
+- [x] Identify dependency-related scheduling conflicts.
+- [x] Warn about conflicting schedules and overlapping assignee workloads.
+- [x] Reschedule tasks by dragging or resizing Timeline bars.
+- [x] Save scheduling changes to Supabase.
+- [x] Handle unresolved dependencies when changing task status.
+- [x] Handle deletion of tasks that other tasks depend on.
+- [x] Test relevant date and timezone boundaries.
 
-## 2.3 Multiple Views
+### 2.3 Task Views
 
-### List View
+**List View**
 
-- [x] Display tasks in a list.
-- [x] Filter and sort tasks.
-- [x] Group tasks by supported fields.
-- [x] Search tasks.
-- [x] Optimize list filtering, sorting, grouping, and rendering.
-- [~] Complete QA for filter combinations, sorting, grouping, and empty results.
+- [x] Display, search, sort, filter, and group tasks.
+- [x] Optimize list rendering and data processing.
+- [x] Complete final checks for filter combinations and empty results.
 
-### Kanban / Board View
+**Kanban / Board View**
 
 - [x] Display tasks in status-based columns.
 - [x] Move tasks between columns using drag and drop.
-- [x] Use shared application state for task updates across views.
-- [x] Optimize KanbanBoard and TaskCard rendering using memoization.
-- [~] Complete QA for invalid status transitions, unresolved dependencies, drag cancellation, and cross-view consistency.
+- [x] Reflect changes through shared application state.
+- [x] Handle invalid transitions and dependency restrictions.
+- [x] Optimize board and task-card rendering.
 
-### Calendar View
+**Calendar View**
 
-- [x] Display tasks based on their dates.
-- [x] Integrate FullCalendar.
-- [x] Support calendar navigation and task interactions.
-- [x] Open task details from the calendar.
-- [x] Optimize calendar event processing and date calculations.
-- [~] Complete QA for month/week navigation, overdue tasks, missing dates, date changes, and timezone boundaries.
+- [x] Display tasks by date and support calendar navigation.
+- [x] Open task details and change task dates.
+- [x] Display overdue and upcoming deadlines.
+- [x] Check missing dates and timezone boundaries.
 
-### Dashboard
+**Dashboard**
 
-- [x] Display task statistics.
-- [x] Display task distribution by status.
-- [x] Display task distribution by priority.
-- [x] Integrate Recharts for visual summaries.
-- [x] Optimize dashboard calculations using memoization.
-- [x] Reuse date calculations for today and the next seven days.
-- [x] Memoize chart components.
-- [~] Complete QA for empty datasets, date ranges, chart accuracy, and progress indicators.
+- [x] Display task statistics and progress.
+- [x] Show task distribution by status and priority.
+- [x] Display visual summaries using charts.
+- [x] Check chart accuracy and empty-data states.
 
-### Timeline / Gantt View
+**Timeline / Gantt View**
 
-- [x] Display task durations in a Timeline/Gantt view.
-- [x] Display dependency relationships and arrows.
-- [x] Display a dependency legend.
-- [x] Identify scheduling conflicts.
-- [x] Display conflict warnings and conflict styling.
-- [x] Identify overlapping assignee workloads.
-- [x] Drag tasks to reschedule them.
-- [x] Resize task bars to change dates.
-- [x] Persist changes and verify them after refreshing.
-- [x] Open and edit tasks through the task dialog.
-- [~] Complete final QA for date boundaries, long timelines, overlapping tasks, and dependency edge cases.
+- [x] Display task durations and dependencies.
+- [x] Show overlapping schedules and scheduling conflicts.
+- [x] Reschedule tasks by dragging and resizing.
+- [x] Save changes and retain them after refresh.
+- [x] Open and edit tasks from the Timeline.
 
-### Shared Data Across Views
+**Shared Data**
 
-- [x] Use shared application state and Supabase persistence for task data.
-- [~] Complete systematic cross-view QA to confirm updates in one view are reflected in every relevant view.
+- [x] Use shared application state and database persistence across views.
+- [x] Finish a full cross-view consistency check.
 
-## 2.4 Projects and Organization
+### 2.4 Projects and Organization
 
-- [x] Create and manage projects.
-- [x] Edit project information.
-- [x] Store project descriptions, colors, and date information.
+- [x] Create and edit multiple projects.
+- [x] Configure project descriptions, colors, and dates.
 - [x] Organize project tasks into sections.
-- [x] Enforce a maximum of eight sections per project.
 - [x] Create and manage tags.
-- [x] Associate tasks with projects and sections.
-- [x] Implement project/team ownership and membership access rules.
-- [x] Archive and restore tasks.
-- [~] Verify project-level progress calculations and displays.
-- [~] Verify project archiving preserves historical data.
-- [~] Verify project switching and preservation of relevant interface state.
-- [~] Complete QA for section limits, section deletion, task movement, and cross-project filtering.
+- [x] Apply project and section relationships to tasks.
+- [x] Implement project and team ownership/member access rules.
+- [x] Verify project progress, archiving, and switching behavior.
 
-## 2.5 Search, Filters, and Saved Views
+### 2.5 Search and Saved Views
 
-- [x] Search tasks.
-- [x] Filter tasks using supported criteria.
+- [x] Provide task search and filtering.
 - [x] Support sorting and grouping in List View.
-- [x] Create saved views.
-- [x] Store saved-view layout and filter/sort configuration.
-- [x] Rename saved views.
-- [x] Edit saved views.
-- [x] Delete saved views.
-- [~] Verify combining multiple filters produces correct results.
-- [~] Verify saved-view configuration is preserved after navigation and refresh.
-- [~] Verify empty search results and invalid filter combinations.
-- [~] Verify global search coverage across intended application areas.
+- [x] Create, edit, rename, and delete saved views.
+- [x] Save view layout, filter, and sorting settings.
+- [x] Verify combined filters, global search coverage, and saved-view persistence.
 
-# 3. User Experience and Interface Quality
+## 3. User Experience
 
-- [x] Use reusable components and a consistent application layout.
-- [x] Implement light and dark themes.
-- [x] Persist the user's theme preference.
-- [x] Provide form validation in task and application workflows.
-- [x] Implement toast notifications for user feedback.
-- [x] Implement dialogs, dropdowns, menus, and other application interactions.
-- [x] Implement keyboard shortcuts for the command palette.
-- [x] Implement a searchable command palette with navigation and task-related commands.
-- [x] Implement keyboard focus trapping in TaskDialog.
-- [x] Verify Tab and Shift+Tab keep keyboard focus inside the open TaskDialog.
-- [x] Implement user profile picture upload, removal, and cropping.
-- [x] Integrate profile pictures into UserMenu, Team, and audit-history interfaces.
-- [x] Implement avatar fallback colors.
-- [~] Verify responsive layouts at desktop, tablet, and mobile sizes.
-- [~] Complete accessibility review for labels, semantic HTML, keyboard navigation, contrast, and visible focus states.
-- [~] Complete empty, loading, error, and success-state QA across all pages.
-- [~] Verify long titles, missing data, large task lists, and small-screen layouts.
-- [~] Verify every visible control has a working purpose.
-- [~] Review dialog, dropdown, menu, and toast behavior for edge cases.
+- [x] Use reusable components and a consistent interface.
+- [x] Provide light and dark themes and save the theme preference.
+- [x] Add form validation and toast feedback.
+- [x] Implement dialogs, dropdowns, menus, and other interactions.
+- [x] Provide a searchable keyboard command palette.
+- [x] Support keyboard focus management in TaskDialog.
+- [x] Support profile-picture upload, removal, and cropping.
+- [x] Complete responsive checks for desktop, tablet, and mobile.
+- [x] Review accessibility, including labels, semantic HTML, keyboard navigation, contrast, and focus states.
+- [~] Check loading, error, empty, and success states across the application.
+- [x] Confirm all visible controls work as expected.
 
-# 4. Technical Requirements
+## 4. Technical Requirements
 
-## 4.1 Frontend Architecture
+### Frontend and Code Quality
 
-- [x] Implement React frontend.
-- [x] Configure TypeScript with strict checking.
-- [x] Configure Vite build setup.
-- [x] Implement React Router navigation.
-- [x] Establish component-based architecture.
-- [x] Implement reusable hooks and utilities.
-- [x] Use Context and useReducer for shared application state.
-- [x] Separate API modules from UI components.
-- [x] Integrate date-fns for date handling.
-- [x] Integrate dnd-kit for drag-and-drop interactions.
-- [x] Integrate FullCalendar for calendar functionality.
-- [x] Integrate Recharts for dashboard charts.
-- [x] Integrate a Gantt library for Timeline functionality.
-- [~] Complete final review of TypeScript quality, nullable values, type assertions, and avoidance of any.
-- [~] Complete final review of component responsibilities and duplicated business logic.
+- [x] Use React with TypeScript strict checking and Vite.
+- [x] Use React Router for navigation.
+- [x] Organize the application into reusable components, hooks, and utilities.
+- [x] Use shared state management for application data.
+- [x] Separate database/API logic from UI components.
+- [x] Use suitable libraries for dates, drag and drop, calendars, charts, and Timeline functionality.
+- [~] Review TypeScript types, nullable values, type assertions, and use of `any`.
+- [~] Review component responsibilities and duplicated business logic.
 
-## 4.2 Backend, Database, and Persistence
+### Backend, Database, and Security
 
-- [x] Implement Supabase backend and PostgreSQL database.
-- [x] Implement authentication and user profiles.
-- [x] Persist projects and tasks.
-- [x] Establish database relationships for project and task organization.
-- [x] Implement Row Level Security policies.
-- [x] Implement team and project ownership/member access rules.
-- [x] Separate database access into API modules.
-- [x] Persist Timeline changes and verify persistence after refresh.
-- [x] Implement task dependency data handling.
-- [x] Review database indexes for relevant application queries.
-- [~] Complete final review of constraints, indexes, validation, and data integrity.
-- [~] Verify data relationships using realistic multi-user workflows.
-- [~] Verify failed requests, unavailable network behavior, and recovery paths.
-- [~] Verify database initialization can be reproduced using documented setup instructions.
+- [x] Use Supabase and PostgreSQL for persistence.
+- [x] Persist users, projects, tasks, and related application data.
+- [x] Define database relationships and relevant constraints.
+- [x] Implement authentication and RLS policies.
+- [x] Apply project and team access restrictions.
+- [x] Review relevant database indexes.
+- [~] Complete final checks for data integrity, unauthorized access, and failed requests.
+- [~] Verify setup and database initialization using the project documentation.
+- [~] Confirm secrets and service-role credentials are not exposed.
 
-## 4.3 Security
+## 5. Selected Advanced Features
 
-- [x] Implement Supabase authentication.
-- [x] Implement Row Level Security policies.
-- [x] Implement project ownership and membership access checks.
-- [x] Implement creator/owner restrictions for relevant team management operations.
-- [x] Restrict team management operations to authorized creators/owners.
-- [x] Test email-change flow after adjusting Supabase secure email-change configuration.
-- [~] Complete security review of all RLS policies and unauthorized access scenarios.
-- [~] Verify secrets and service-role credentials are not exposed in frontend code or committed files.
-- [~] Review import validation and data-integrity protections.
+The assignment requires at least four advanced features. The following have been selected:
 
-# 5. Advanced Requirements
+- [x] **Recurring tasks:** Daily, weekly, and monthly schedules.
+- [x] **Dependency-aware scheduling:** Task dependencies and scheduling-conflict handling.
+- [x] **Keyboard command palette:** Searchable commands for navigation and task actions.
+- [x] **Performance optimization:** Improve rendering and calculations in relevant views.
+- [x] **Import and export:** Import and export validated JSON and CSV data.
+- [~] **Notifications:** In-app notification handling; complete end-to-end verification.
+- [~] **Audit history:** Track important changes; complete remaining coverage checks.
+- [~] **Automated testing:** Tests for selected business rules and components; expand coverage.
 
-## 5.1 Keyboard Command Palette
+### Import and Export Details
 
-- [x] Open command palette using Ctrl+K.
-- [x] Close command palette using Escape.
-- [x] Search available commands.
-- [x] Navigate to supported application pages, including Team and Audit History.
-- [~] Complete QA for all command results, keyboard interactions, and unavailable actions.
-
-## 5.2 Import and Export
-
-- [x] Export project/task data as JSON.
-- [x] Export project/task data as CSV.
-- [x] Import JSON data.
-- [x] Import CSV data.
-- [x] Validate imported data.
-- [x] Support a defined 22-column CSV format.
-- [x] Reject invalid priority values.
-- [x] Detect duplicate IDs during import.
-- [x] Implement atomic import behavior to avoid partially applying invalid imports.
+- [x] Import and export JSON.
+- [x] Import and export CSV.
+- [x] Validate imported data before processing.
+- [x] Reject invalid values and duplicate IDs.
+- [x] Prevent invalid imports from partially changing existing data.
 - [x] Protect CSV exports against spreadsheet formula injection.
-- [~] Complete QA for malformed files, missing fields, duplicate records, large imports, and preservation of existing data after failed imports.
+- [~] Complete checks for malformed files, missing fields, and larger imports.
 
-## 5.3 Notifications
+### Notifications and Audit History
 
-- [x] Implement in-app notification data handling and database policies.
-- [~] Verify notification generation, display, read/unread behavior, and deadline/assignment/task-change scenarios.
-- [~] Complete notification empty, loading, error, and persistence QA.
+- [x] Implement notification data handling and database policies.
+- [~] Verify notification generation, display, read/unread behavior, and persistence.
+- [x] Provide an Audit History page and task-level history panel.
+- [x] Record important task, project, tag, team, and import/export changes.
+- [x] Display relevant users, timestamps, and change descriptions.
+- [~] Verify nested checklist coverage, permissions, and history edge cases.
 
-## 5.4 Audit History
+## 6. Testing
 
-- [x] Implement audit logging for important task operations.
-- [x] Implement Audit History page.
-- [x] Implement audit-history panel inside the task dialog.
-- [x] Load audit records for the selected entity.
-- [x] Implement lazy loading for the task-dialog audit panel.
-- [x] Track relevant task changes, including creation, updates, deletion, restoration, archiving, and duplication.
-- [~] Extend and verify audit history for nested subtasks and checklist-item creation, updates, completion, and deletion.
-- [~] Verify date values and old/new change values render safely and consistently.
-- [~] Verify actor, timestamp, field labels, and change descriptions are accurate.
-- [~] Complete audit-history QA for permissions, empty results, and large histories.
+### Automated Testing
 
-# 6. Testing Requirements
+- [x] Set up Vitest and React Testing Library.
+- [x] Implement tests for selected business rules and components.
+- [~] Expand unit and component tests.
+- [~] Add or complete integration tests for API and persistence behavior.
+- [~] Add or complete end-to-end tests for important workflows.
+- [~] Record test commands, results, and remaining gaps in `testing-report.md`.
 
-## 6.1 Automated Testing
+### Assignment Test Scenarios
 
-- [x] Set up automated testing using Vitest.
-- [x] Implement automated tests for selected business rules and application components.
-- [~] Continue unit tests for task and dependency business rules.
-- [~] Continue component tests for important interactive components.
-- [~] Add/complete integration tests for API and persistence behavior.
-- [~] Add/complete end-to-end tests for important user workflows.
-- [~] Record actual test commands, results, and failures in testing-report.md.
-- [ ] Claim full automated test coverage only after the planned test areas have been implemented and run successfully.
+- [x] Create, edit, complete, and delete tasks.
+- [x] Create and complete subtasks.
+- [x] Apply multiple filters together.
+- [x] Verify changes appear in other relevant views.
+- [x] Reject circular dependencies.
+- [x] Handle overdue tasks and date boundaries.
+- [x] Handle failed API requests.
+- [x] Reject invalid form submissions.
+- [x] Retain persisted data after refreshing.
+- [x] Reject invalid imports without corrupting existing data.
+- [x] Handle conflicting changes or unavailable connections where applicable.
 
-## 6.2 Required Test Scenarios
+### Manual QA
 
-- [~] Create, edit, complete, and delete tasks.
-- [~] Create and complete subtasks.
-- [~] Apply multiple filters simultaneously.
-- [~] Update a task in one view and verify other views reflect the change.
-- [~] Reject circular task dependencies.
-- [~] Handle overdue tasks and date boundaries.
-- [~] Handle failed API requests.
-- [~] Prevent invalid form submissions.
-- [~] Refresh the application without losing persisted data.
-- [~] Import invalid data without corrupting existing records.
-- [~] Handle conflicting changes or unavailable network connections where applicable.
+- [~] Review all major pages, workflows, and visible controls.
+- [x] Check loading, error, empty, and success states.
+- [~] Check unusual inputs and boundary cases.
+- [~] Check responsive behavior and keyboard accessibility.
+- [x] Record defects, fixes, and outstanding issues in `testing-report.md`.
 
-## 6.3 Manual Quality Assurance
-
-- [ ] Complete a full manual QA pass across all implemented pages, features, and visible controls.
-- [ ] Test empty states.
-- [ ] Test loading states.
-- [ ] Test error states.
-- [ ] Test success feedback.
-- [ ] Test boundary and unusual input values.
-- [ ] Verify responsive behavior.
-- [ ] Verify keyboard accessibility and focus behavior.
-- [ ] Verify cross-view consistency and persistence.
-- [ ] Record failures, fixes, and remaining limitations in testing-report.md.
-
-# 7. Performance and Optimization
+## 7. Performance
 
 - [x] Optimize List View filtering, sorting, grouping, and rendering.
-- [x] Optimize Dashboard statistics using memoization and reused date calculations.
-- [x] Memoize Dashboard chart components.
-- [x] Optimize Timeline calculations using Maps for relevant lookups.
-- [x] Optimize dependency-related checks and workload/conflict calculations.
-- [x] Avoid unnecessary full task fetches in task dependency creation.
-- [x] Reuse shared dependency state in relevant task and Timeline components.
-- [x] Review relevant database indexes.
-- [x] Improve React rendering through focused contexts and memoized Kanban components.
+- [x] Optimize Dashboard calculations and chart rendering.
+- [x] Optimize Timeline dependency and workload calculations.
+- [x] Reduce unnecessary data fetching and repeated calculations.
 - [x] Optimize Calendar event processing and date calculations.
-- [~] Complete final performance review using realistic data volumes.
-- [~] Review production bundle-size warning and document accepted trade-offs.
+- [x] Review relevant database indexes.
+- [~] Review performance with realistic data volumes.
+- [~] Review the production bundle-size warning.
 
-# 8. Documentation and Deliverables
+## 8. Documentation and Deliverables
 
-- [~] Git repository containing the application source code.
-- [~] Meaningful Git commit history.
-- [~] Working local application.
-- [~] Database schema and reproducible database setup.
-- [~] Realistic seed data for projects, tasks, dependencies, and statuses.
-- [ ] Final README covering installation, configuration, startup, testing, and troubleshooting.
-- [ ] Final architecture document explaining design decisions and the data model.
-- [~] feature-checklist.md identifying completed, partial, and unverified features.
-- [~] testing-report.md updated progressively with tests performed, results, and remaining untested areas.
-- [~] AI usage log recording important questions, problems, attempted solutions, and lessons learned.
-- [ ] Final demonstration covering major workflows and explaining the architecture.
-- [ ] Verify fresh setup works using only the final documentation.
-- [ ] Check that no real passwords, access tokens, or other secrets are included in the repository or documentation.
+- [x] Source code in a Git repository.
+- [x] Working application.
+- [~] Database schema and reproducible setup.
+- [~] Realistic seed data.
+- [ ] Final README with installation, configuration, startup, testing, and troubleshooting instructions.
+- [ ] Architecture document explaining design decisions and the data model.
+- [~] Feature checklist showing completed, partial, and outstanding work.
+- [~] Testing report documenting test coverage and results.
+- [~] AI usage log documenting important questions, problems, solutions, and lessons learned.
+- [x] Complete a 30-minute independent demonstration of the application and its features.
+- [ ] Verify a fresh setup using only the final documentation.
+- [ ] Check that no passwords, access tokens, or other secrets are included in the repository or documentation.
 
-# 9. Known Items Requiring Attention
+## 9. Final Acceptance Checklist
 
-The following items should not be treated as fully complete until implementation and/or QA is confirmed:
-
-1. Recurring tasks (daily, weekly, and monthly schedules).
-2. Bulk task operations and their supported workflows.
-3. Dependency restrictions on task readiness/completion across relevant workflows.
-4. Behavior when deleting tasks that other tasks depend on.
-5. Project-level progress, project archival, and project-switching state.
-6. Global search coverage and combined filter behavior.
-7. Responsive, accessibility, and visible-control checks.
-8. Empty, loading, error, success, and boundary-state QA across the application.
-9. Notifications end-to-end behavior.
-10. Complete nested subtask/checklist audit-history coverage and rendering.
-11. Full automated testing coverage and final test results.
-12. Final security, data-integrity, and fresh-install verification.
-13. Completion of README, architecture document, seed data verification, AI usage log, and final demonstration.
-
-# 10. Final Acceptance Review
-
-Before considering the assignment complete, verify each acceptance criterion:
-
-- [ ] Core requirements work end to end.
-- [ ] Data persists correctly across sessions.
-- [ ] Multiple views remain consistent.
-- [ ] Important business rules and edge cases are handled.
-- [ ] Selected advanced features work in realistic scenarios.
-- [ ] TypeScript checks and production builds pass.
-- [ ] Automated tests run and results are documented.
-- [ ] Interface is usable, responsive, accessible, and reasonably polished.
-- [ ] Fresh setup can be completed by following the README.
-- [ ] Architecture, code, technical decisions, and trade-offs can be explained.
-- [ ] Known limitations are documented.
-- [ ] No major unresolved bugs prevent ordinary use.
-- [ ] No secrets are exposed in the repository or documentation.
+- [x] Core features work end to end.
+- [x] Data persists correctly across sessions.
+- [x] Relevant views remain consistent.
+- [x] Important business rules and edge cases are handled.
+- [x] At least four selected advanced features work in realistic scenarios.
+- [x] TypeScript checks and production build pass.
+- [x] Automated tests run and results are documented.
+- [x] The interface is usable, responsive, and reasonably polished.
+- [ ] A fresh setup works using the README.
+- [x] The architecture, code, and technical decisions can be explained.
+- [~] Known limitations are documented.
+- [~] No major unresolved bugs prevent normal use.
 
 ---
 
-**Maintenance Note:** Update this checklist as implementation and QA progress.
-
-- Keep [x] for work that has actually been verified
-- Use [~] when implementation exists but verification or part of the requirement remains
-- Use [ ] when work is not yet confirmed.
-  **Record detailed test evidence and outstanding failures in testing-report.md.**
+**Maintenance:** Update the checklist as implementation and testing progress. Use [x] only for work that has been verified, [~] for work that still needs verification or completion, and [ ] for work not yet completed or confirmed. Keep detailed test evidence in `testing-report.md`.

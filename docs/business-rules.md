@@ -1,121 +1,129 @@
 # ADVANCED TASK MANAGEMENT SYSTEM — BUSINESS RULES
 
+## TABLE OF CONTENTS
+
+1. [Purpose](#1-purpose)
+2. [User and Account Management](#2-user-and-account-management)
+3. [Project and Section Management](#3-project-and-section-management)
+4. [Task Management](#4-task-management)
+5. [Task Dependencies and Scheduling](#5-task-dependencies-and-scheduling)
+6. [Task Views and Organization](#6-task-views-and-organization)
+7. [Search, Filtering and Saved Views](#7-search-filtering-and-saved-views)
+8. [Team Management and Collaboration](#8-team-management-and-collaboration)
+9. [Advanced Features](#9-advanced-features)
+   - [Keyboard Command Palette](#91-keyboard-command-palette)
+   - [Import and Export](#92-import-and-export)
+   - [Notifications](#93-notifications)
+   - [Audit History](#94-audit-history)
+10. [Data Persistence and Security](#10-data-persistence-and-security)
+11. [Technical Quality and User Experience](#11-technical-quality-and-user-experience)
+12. [Implementation Status and Known Limitations](#12-implementation-status-and-known-limitations)
+    - [Implemented Areas](#121-implemented-areas)
+    - [Not Implemented or Not Established as Complete](#122-not-implemented-or-not-established-as-complete)
+13. [Rule of Completion](#13-rule-of-completion)
+
 ## 1. PURPOSE
 
-This document defines the main business rules and expected system behaviour of the Advanced Task Management System.
+This document defines the business rules and expected system behaviour of the Advanced Task Management System.
 
-The rules are based on the assignment requirements and the features developed in the application. Implementation status is recorded separately to distinguish completed features from features that require further work or verification.
+It describes how users, projects, tasks, teams, dependencies, and other application features should behave based on the implemented system.
+
+Implementation progress and testing results are maintained separately in the relevant project documentation.
 
 ---
 
 ## 2. USER AND ACCOUNT MANAGEMENT
 
-### BR-USER-001 — User Authentication
+### BR-USER-001 — Authentication
 
 Users must be able to register, log in, and log out securely.
 
 ### BR-USER-002 — User Profile
 
-Users must be able to manage their profile information and relevant account settings.
+Users must be able to manage their profile information and account preferences.
 
-### BR-USER-003 — Profile Picture Management
+### BR-USER-003 — Profile Pictures
 
-Users must be able to upload, crop, replace, and remove their profile pictures.
+Users must be able to upload, crop, replace, and remove profile pictures. The system must display an appropriate fallback avatar when a picture is unavailable.
 
-### BR-USER-004 — Profile Picture Fallback
+### BR-USER-004 — Theme Preferences
 
-The system must display user initials and assigned avatar colours when a profile picture is unavailable.
+Users must be able to switch between light and dark themes, with their selected preference preserved.
 
-### BR-USER-005 — Theme Preferences
+### BR-USER-005 — User Identification
 
-Users must be able to switch between light and dark themes, and their selected preference must be preserved.
+The application must display relevant user information, including names, initials, and profile pictures, in supported areas.
+
+### BR-USER-006 — Application Settings
+
+Users must be able to manage available application preferences through the Settings page.
+
+### BR-USER-007 — Default View Preference
+
+Users must be able to configure their preferred starting page using the supported application view options.
+
+### BR-USER-008 — Theme Configuration
+
+Users must be able to manage their application theme preference through Settings.
+
+### BR-USER-009 — Settings Persistence
+
+Supported user preferences must be preserved when users refresh the application or return in a later session.
 
 ---
 
 ## 3. PROJECT AND SECTION MANAGEMENT
 
-### BR-PROJ-001 — Multiple Projects
+### BR-PROJ-001 — Project Management
 
-Users must be able to create and manage multiple projects.
+Users must be able to create, view, edit, archive, and restore projects.
 
 ### BR-PROJ-002 — Project Information
 
-A project can contain a name, description, colour, start date, and end date.
+Projects can contain a name, description, colour, start date, and end date.
 
-### BR-PROJ-003 — Project Editing
+### BR-PROJ-003 — Project Sections
 
-Users must be able to update existing project information.
+Users must be able to create, edit, and delete sections within a project. Each project supports a maximum of eight sections.
 
-### BR-PROJ-004 — Project Archiving
+### BR-PROJ-004 — Task Organization
 
-Users must be able to archive and restore projects without permanently removing their historical data.
+Tasks must remain associated with their correct project and section.
 
-### BR-PROJ-005 — Project Sections
+### BR-PROJ-005 — Section Deletion
 
-Users must be able to create, edit, and delete sections within a project.
+Deleting a section must not unintentionally delete the tasks associated with it.
 
-### BR-PROJ-006 — Section Organization
+### BR-PROJ-006 — Project Separation
 
-Tasks must be organized under the appropriate project and section.
+Project information and associated tasks must remain separated according to their respective project relationships.
 
-### BR-PROJ-007 — Section Deletion
+### BR-PROJ-007 — Project Progress
 
-Deleting a section must not unintentionally delete the tasks assigned to it.
-
-### BR-PROJ-008 — Project Separation
-
-Tasks and sections must remain associated with their correct projects.
-
-### BR-PROJ-009 — Project Progress
-
-The system should provide an appropriate overview of progress within each project.
-
-### BR-PROJ-010 — Project Switching
-
-Switching between projects should not unnecessarily lose relevant interface state.
+The application should provide relevant project progress information based on associated tasks.
 
 ---
 
 ## 4. TASK MANAGEMENT
 
-### BR-TASK-001 — Task Creation
+### BR-TASK-001 — Task Creation and Editing
 
-Users must be able to create tasks.
+Users must be able to create and update tasks containing relevant task information.
 
-### BR-TASK-002 — Task Editing
-
-Users must be able to update existing task information.
-
-### BR-TASK-003 — Task Duplication
-
-Users must be able to duplicate an existing task.
-
-### BR-TASK-004 — Task Archiving
-
-Users must be able to archive and restore tasks.
-
-### BR-TASK-005 — Task Deletion
-
-Users must be able to delete tasks. Destructive operations should include an appropriate confirmation or undo mechanism.
-
-### BR-TASK-006 — Task Information
+### BR-TASK-002 — Task Information
 
 A task can contain:
 
-- Title
-- Description
-- Priority
-- Status
-- Start date
-- Due date
-- Project
-- Section
-- Assignee
-- Tags
+- Title and description.
+- Status and priority.
+- Start date and due date.
+- Project and section.
+- Assignee.
+- Tags.
 
-### BR-TASK-007 — Task Status
+### BR-TASK-003 — Task Status
 
-The system must support:
+The application supports the following statuses:
 
 - Backlog
 - To Do
@@ -123,58 +131,58 @@ The system must support:
 - In Review
 - Done
 
-### BR-TASK-008 — Task Priority
+### BR-TASK-004 — Task Priority
 
-The system must support:
+The application supports four priority levels:
 
 - Low
 - Medium
 - High
 - Urgent
 
-### BR-TASK-009 — Task Assignment
+### BR-TASK-005 — Task Assignment
 
-Tasks must be assignable to appropriate users or team members.
+Tasks must support assignment to appropriate users within the application.
 
-### BR-TASK-010 — Subtasks
+### BR-TASK-006 — Task Duplication
 
-The system must support subtasks associated with parent tasks.
+Users must be able to duplicate existing tasks.
 
-### BR-TASK-011 — Nested Checklists
+### BR-TASK-007 — Task Archiving and Restoration
 
-The system should support nested checklist items where implemented.
+Users must be able to archive and restore tasks without immediately permanently deleting their records.
 
-### BR-TASK-012 — Task Completion
+### BR-TASK-008 — Task Deletion
 
-The system must provide suitable indicators of task completion and progress.
+Users must be able to delete tasks. Deleting a parent task must also handle its associated descendants appropriately.
 
-### BR-TASK-013 — Comments
+### BR-TASK-009 — Subtasks and Nested Checklist Items
 
-Users must be able to add comments to tasks where the feature is implemented.
+Tasks must support parent-child relationships. Users can organize subtasks and nested checklist items under their respective parent tasks.
 
-### BR-TASK-014 — Activity History
+### BR-TASK-010 — Task Completion
 
-Important task changes must be recorded so users can review relevant activity.
+The application must provide appropriate status and completion indicators.
 
-### BR-TASK-015 — Recurring Tasks
+### BR-TASK-011 — Task Comments
 
-The system should support recurring task schedules, including daily, weekly, and monthly intervals.
+Users must be able to add and manage comments on supported tasks.
 
-### BR-TASK-016 — Overdue Tasks
+### BR-TASK-012 — Task Tags
 
-The system must identify tasks whose due dates have passed and which remain incomplete.
+Users must be able to organize tasks using tags.
 
-### BR-TASK-017 — Approaching Deadlines
+### BR-TASK-013 — Task Activity
 
-The system should identify tasks approaching their due dates.
+Relevant task changes should be recorded and made available through activity or audit history.
 
-### BR-TASK-018 — Bulk Operations
+### BR-TASK-014 — Deadline Identification
 
-Users should be able to select multiple tasks and perform supported operations on them.
+The application must identify overdue tasks and provide visibility into approaching deadlines.
 
-### BR-TASK-019 — Task Validation
+### BR-TASK-015 — Task Date Validation
 
-The system must prevent invalid task information, including a due date earlier than its start date.
+The application must prevent invalid date combinations, including a due date earlier than the task start date.
 
 ---
 
@@ -182,59 +190,47 @@ The system must prevent invalid task information, including a due date earlier t
 
 ### BR-DEP-001 — Task Dependencies
 
-A task must be able to depend on another task.
+Users must be able to establish dependency relationships between tasks.
 
-### BR-DEP-002 — Dependency Completion
+### BR-DEP-002 — Dependency Validation
 
-The system must handle attempts to complete or move a task when its dependencies remain unresolved, according to the applicable dependency rules.
+The application must validate dependency relationships before accepting them.
 
-### BR-DEP-003 — Dependency Visibility
+### BR-DEP-003 — Circular Dependency Prevention
 
-Dependency relationships must be clearly displayed to users.
+The application must prevent circular dependency relationships.
 
-### BR-DEP-004 — Circular Dependency Prevention
+### BR-DEP-004 — Dependency Completion
 
-The system must detect and prevent circular dependencies.
+Tasks must follow the implemented dependency restrictions when users attempt to complete or change their status.
 
-### BR-DEP-005 — Invalid Dependency Chains
+### BR-DEP-005 — Dependency Visibility
 
-The system must prevent invalid dependency relationships.
+Relevant dependency relationships must be displayed in supported task and timeline interfaces.
 
-### BR-DEP-006 — Schedule Conflicts
+### BR-DEP-006 — Scheduling Conflicts
 
-The system should identify scheduling conflicts between dependent tasks.
+The application must identify relevant scheduling conflicts between dependent tasks.
 
 ### BR-DEP-007 — Task Rescheduling
 
-Users should be able to reschedule tasks.
+Users must be able to modify task dates through supported scheduling interfaces.
 
-### BR-DEP-008 — Related Date Updates
+### BR-DEP-008 — Dependency Integrity
 
-Relevant task dates should be updated appropriately when scheduling changes occur.
+Deleting tasks must not leave invalid dependency relationships or orphaned dependency records.
 
-### BR-DEP-009 — Dependency Deletion
+### BR-DEP-009 — Date Consistency
 
-The system must handle the deletion of a task that other tasks depend on without leaving invalid dependency records.
-
-### BR-DEP-010 — Date Consistency
-
-Date and time calculations must be handled consistently throughout the application.
+Task date calculations and scheduling information must remain consistent across relevant application views.
 
 ---
 
-## 6. TASK VIEWS
+## 6. TASK VIEWS AND ORGANIZATION
 
 ### BR-VIEW-001 — List View
 
-Users must be able to view and manage tasks in a list format.
-
-The List View should support:
-
-- Sorting by supported task information.
-- Filtering by project, status, priority, assignee, tag, and date.
-- Searching by task title and description.
-- Grouping by status, priority, project, or assignee.
-- Efficient handling of large task lists.
+Users must be able to manage tasks in a list format with searching, filtering, sorting, and grouping.
 
 ### BR-VIEW-002 — Kanban Board
 
@@ -242,142 +238,101 @@ Tasks must be displayed in status-based columns.
 
 ### BR-VIEW-003 — Drag and Drop
 
-Users must be able to move tasks between Kanban columns using drag and drop.
+Users must be able to move tasks between supported Kanban columns using drag and drop.
 
-### BR-VIEW-004 — Kanban Synchronization
+### BR-VIEW-004 — Calendar View
 
-Changes made in the Kanban Board must be reflected in other relevant views.
+Users must be able to view tasks according to their relevant dates and navigate between calendar periods.
 
-### BR-VIEW-005 — Invalid Status Changes
+### BR-VIEW-005 — Calendar Task Management
 
-The system must appropriately handle invalid status transitions and unresolved task dependencies.
+Users must be able to access tasks and perform supported date-related actions through the calendar.
 
-### BR-VIEW-006 — Calendar View
+### BR-VIEW-006 — Dashboard
 
-Users must be able to view tasks according to their due dates.
-
-### BR-VIEW-007 — Calendar Navigation
-
-Users must be able to navigate between calendar months and weeks.
-
-### BR-VIEW-008 — Calendar Deadlines
-
-Overdue tasks and upcoming deadlines must be identifiable in the calendar.
-
-### BR-VIEW-009 — Calendar Task Actions
-
-Users should be able to open tasks and modify relevant dates from the calendar.
-
-### BR-VIEW-010 — Dashboard
-
-The dashboard must provide an overview of task and project information, including:
+The dashboard must provide an overview of relevant task and project information, including:
 
 - Task completion statistics.
 - Overdue and upcoming tasks.
 - Task distribution by status.
 - Task distribution by priority.
-- Relevant progress indicators and visual summaries.
+- Relevant progress indicators.
 
-### BR-VIEW-011 — Timeline/Gantt View
+### BR-VIEW-007 — Timeline/Gantt View
 
-The Timeline/Gantt view should visualize:
+The Timeline/Gantt view must provide a visual representation of task durations, dependencies, and relevant scheduling information.
 
-- Task durations.
-- Task dependencies.
-- Overlapping schedules.
-- Scheduling conflicts.
+### BR-VIEW-008 — Shared Task Information
 
-### BR-VIEW-012 — Timeline Navigation
+The List, Board, Calendar, Dashboard, and Timeline views must use the appropriate shared application data.
 
-Users should be able to navigate the timeline and perform supported rescheduling actions.
+### BR-VIEW-009 — Cross-View Consistency
 
-### BR-VIEW-013 — Shared Task Data
-
-All relevant views must use the same underlying task data.
-
-### BR-VIEW-014 — Cross-View Updates
-
-Changes made to a task in one view must be reflected in other relevant views.
+Changes made to tasks must be reflected in other relevant views through the shared application state and data.
 
 ---
 
-## 7. SEARCH, FILTERS AND SAVED VIEWS
+## 7. SEARCH, FILTERING AND SAVED VIEWS
 
 ### BR-FILTER-001 — Global Search
 
-Users must be able to search for relevant tasks across the application.
+Users must be able to search for relevant application information through supported search functionality.
 
-### BR-FILTER-002 — Task Title / Description Search
+### BR-FILTER-002 — Task Search
 
-Users must be able to search for task title or description in the list page.
+Users must be able to search tasks using their titles and descriptions.
 
-### BR-FILTER-003 — Multiple Filters
+### BR-FILTER-003 — Task Filtering
 
-Users must be able to combine multiple filters.
+Users must be able to filter tasks using supported conditions, including project, status, priority, assignee, tag, and date.
 
-### BR-FILTER-004 — Advanced Filtering
+### BR-FILTER-004 — Combined Filters
 
-The system should support more advanced filter conditions, including combined AND/OR conditions where implemented.
+Users must be able to apply multiple supported filters together.
 
-### BR-FILTER-005 — Sorting
+### BR-FILTER-005 — Sorting and Grouping
 
-Users must be able to sort search and filter results.
+Users must be able to sort and group task results using supported task properties.
 
-### BR-FILTER-006 — Grouping
+### BR-FILTER-006 — Saved Views
 
-Users must be able to group filtered or searched task results.
+Users must be able to save customized task views with their relevant layout and filtering settings.
 
-### BR-FILTER-007 — Saved Views
+### BR-FILTER-007 — Saved View Management
 
-Users must be able to save customized views containing their selected filters, sorting, and layout.
+Users must be able to rename, edit, and delete saved views.
 
-### BR-FILTER-008 — Rename Saved Views
+### BR-FILTER-008 — Search and Filter Results
 
-Users must be able to rename saved views.
-
-### BR-FILTER-009 — Edit Saved Views
-
-Users must be able to modify saved view settings.
-
-### BR-FILTER-010 — Delete Saved Views
-
-Users must be able to delete saved views.
-
-### BR-FILTER-011 — Preserve View State
-
-Relevant view settings should be preserved when navigating away and returning.
-
-### BR-FILTER-012 — Empty Search Results
-
-The system must handle searches that return no results gracefully.
-
-### BR-FILTER-013 — Invalid Filter Combinations
-
-The system must handle invalid or incompatible filter combinations appropriately.
-
-### BR-FILTER-014 — Saved View Example
-
-A saved view such as "Urgent Tasks This Week" should display urgent tasks due within the current week.
+The application must handle empty results and invalid filter conditions appropriately.
 
 ---
 
-## 8. TEAM AND COLLABORATION
+## 8. TEAM MANAGEMENT AND COLLABORATION
 
 ### BR-TEAM-001 — Team Management
 
-Users must be able to view and manage available team information.
+Authorized team creators must be able to create, view, edit, and delete teams.
 
-### BR-TEAM-002 — Team Members
+### BR-TEAM-002 — Team Membership
 
-The system must display relevant team member information.
+Authorized team creators must be able to add existing application users to a team and remove existing members.
 
-### BR-TEAM-003 — Task Assignment
+### BR-TEAM-003 — Member Management
 
-Users must be able to identify team members assigned to tasks.
+The application must support adding and removing multiple team members through the supported membership management functionality.
 
-### BR-TEAM-004 — User Identification
+### BR-TEAM-004 — Team Permissions
 
-User avatars, initials, and relevant profile information must be displayed consistently in supported areas.
+Team creators have the appropriate management permissions for their teams. Ordinary team members must not receive creator-only management permissions.
+
+### BR-TEAM-005 — Member Display
+
+The application must display relevant team member information, including available profile details and identification.
+
+### BR-TEAM-006 — Account Integrity
+
+Removing a user from a team must not permanently delete the user's application account.
 
 ---
 
@@ -387,418 +342,234 @@ User avatars, initials, and relevant profile information must be displayed consi
 
 **BR-ADV-CMD-001 — Command Search**
 
-Users must be able to search available application commands through the keyboard command palette.
+Users must be able to search available application commands using the keyboard command palette.
 
 **BR-ADV-CMD-002 — Command Navigation**
 
-The command palette must support relevant navigation actions.
+The command palette must provide supported navigation actions.
 
-**BR-ADV-CMD-003 — Command Operations**
+**BR-ADV-CMD-003 — Command Execution**
 
-Available commands should be able to perform supported task operations.
+Available commands must perform their corresponding supported application actions.
 
 ### 9.2 Import and Export
 
 **BR-ADV-IMPORT-001 — Data Export**
 
-Users must be able to export supported project and task data.
+Users must be able to export supported application data in JSON and CSV formats.
 
 **BR-ADV-IMPORT-002 — Data Import**
 
-Users must be able to import supported JSON or CSV files.
+Users must be able to import supported JSON and CSV files.
 
 **BR-ADV-IMPORT-003 — Import Validation**
 
-Imported data must be validated before it is added to the application.
+Imported records must be validated before being processed.
 
-**BR-ADV-IMPORT-004 — Invalid Imported Data**
+**BR-ADV-IMPORT-004 — Data Integrity**
 
-Invalid imported data must be rejected or handled safely without corrupting existing records.
+Invalid imported records, duplicate identifiers, and unsupported values must be handled without corrupting existing application data.
+
+**BR-ADV-IMPORT-005 — CSV Safety**
+
+Exported CSV data must handle potentially unsafe spreadsheet formula values appropriately.
 
 ### 9.3 Notifications
 
 **BR-ADV-NOTIF-001 — In-App Notifications**
 
-The system must provide in-app notifications for supported events, including:
+The application must provide notifications for supported events, including task assignments, approaching deadlines, and relevant task changes.
 
-- Upcoming deadlines.
-- Task assignments.
-- Relevant task changes.
+**BR-ADV-NOTIF-002 — Notification Information**
 
-**BR-ADV-NOTIF-002 — Notification Feedback**
-
-Notifications must provide clear information about relevant events or actions.
+Notifications must provide relevant information about the associated event or action.
 
 ### 9.4 Audit History
 
-**BR-ADV-AUDIT-001 — Record Important Changes**
+**BR-ADV-AUDIT-001 — Change Recording**
 
-The system must record important changes made within supported application features.
+Important changes to supported application records must be recorded.
 
-**BR-ADV-AUDIT-002 — Change Information**
+**BR-ADV-AUDIT-002 — Audit Information**
 
-Audit records must provide relevant information about:
+Audit records must contain relevant information about the person responsible, the changes made, and when the changes occurred.
 
-- Who made the change.
-- What was changed.
-- When the change occurred.
+**BR-ADV-AUDIT-003 — Audit Display**
 
-**BR-ADV-AUDIT-003 — Audit History Display**
+Users must be able to inspect relevant audit records through the available audit history interfaces.
 
-Users must be able to inspect relevant audit history.
+**BR-ADV-AUDIT-004 — Change Accuracy**
 
-**BR-ADV-AUDIT-004 — Consistent Audit Records**
-
-Audit records should accurately reflect the changes made to supported application data.
+Audit information must accurately represent the recorded changes, including supported task and related record operations.
 
 ---
 
-## 10. DATA, PERSISTENCE AND SECURITY
+## 10. DATA PERSISTENCE AND SECURITY
 
 ### BR-DATA-001 — Data Persistence
 
-Application data must remain available after users refresh the application or return in a later session.
+Successfully saved application data must remain available after refreshing the application or returning in a later session.
 
-### BR-DATA-002 — User Data
+### BR-DATA-002 — Data Relationships
 
-Relevant user information must be stored securely.
+Projects, tasks, sections, subtasks, comments, tags, dependencies, and other related records must maintain their appropriate relationships.
 
-### BR-DATA-003 — Project Data
+### BR-DATA-003 — Authentication and Authorization
 
-Project information must be persisted.
+Users must authenticate before accessing protected application functionality.
 
-### BR-DATA-004 — Task Data
+### BR-DATA-004 — Database Access Control
 
-Task information must be persisted.
+Supabase Row Level Security policies must restrict access to records according to the application's ownership and membership rules.
 
-### BR-DATA-005 — Related Records
+### BR-DATA-005 — Project Permissions
 
-Relevant subtasks, comments, tags, dependencies, and settings must be persisted where implemented.
+Project owners and permitted project members must have access according to the implemented project permissions.
 
-### BR-DATA-006 — Data Relationships
+### BR-DATA-006 — Team Permissions
 
-Related records must maintain the correct relationships.
+Team management and membership operations must follow the applicable creator permissions.
 
-### BR-DATA-007 — User Data Access
+### BR-DATA-007 — Input Validation
 
-Users must only access data permitted by the application's authentication and database security rules.
+User input must be validated before it is processed or saved.
 
-### BR-DATA-008 — Input Validation
+### BR-DATA-008 — Error Handling
 
-The system must validate user input before processing or saving it.
+Database and API failures must be handled appropriately without causing unexpected application behaviour.
 
-### BR-DATA-009 — Invalid Requests
+### BR-DATA-009 — Data Integrity
 
-Invalid requests must be handled appropriately.
+Create, update, archive, restore, and delete operations must preserve valid application data and relationships.
 
-### BR-DATA-010 — API Failure
+### BR-DATA-010 — Environment Configuration
 
-Database and API failures must be handled without causing unexpected application behaviour.
+Sensitive configuration values must be managed using environment variables and must not be committed as exposed secrets.
 
-### BR-DATA-011 — Data Integrity
+### BR-DATA-011 — Seed Data
 
-The system must maintain valid and consistent records when users create, update, archive, restore, or delete data.
-
-### BR-DATA-012 — Database Constraints
-
-Appropriate database constraints and indexes should be used to support data integrity and performance.
-
-### BR-DATA-013 — Environment Configuration
-
-Sensitive configuration values must be managed through environment variables and must not be exposed in the source code.
-
-### BR-DATA-014 — Seed Data
-
-The application must provide realistic sample data so it can be evaluated without manually creating all records.
+The project must provide suitable sample data to support application setup, demonstration, and evaluation.
 
 ---
 
-## 11. TECHNICAL AND CODE QUALITY RULES
+## 11. TECHNICAL QUALITY AND USER EXPERIENCE
 
-### BR-TECH-001 — React and TypeScript
+### BR-QUALITY-001 — React and TypeScript
 
-The application must use React and TypeScript with strict type checking enabled.
+The application must use React and TypeScript with strict type checking.
 
-### BR-TECH-002 — Type Safety
+### BR-QUALITY-002 — Type Safety
 
-The system must use suitable types and interfaces for its main data entities and avoid using `any` as a shortcut.
+Appropriate types and interfaces must be used for application data and business logic.
 
-### BR-TECH-003 — Component Structure
+### BR-QUALITY-003 — Code Organization
 
-Components should have clear responsibilities and remain reasonably focused.
+Components, hooks, utilities, and API services should have clear responsibilities.
 
-### BR-TECH-004 — Reusable Logic
+### BR-QUALITY-004 — Reusable Logic
 
-Reusable hooks and utilities should be used where appropriate to avoid unnecessary code duplication.
+Reusable components and application logic should be used where appropriate.
 
-### BR-TECH-005 — Separation of Responsibilities
+### BR-QUALITY-005 — Performance
 
-Business logic, API access, and user interface responsibilities should be separated where appropriate.
+Obvious performance bottlenecks should be optimized, including unnecessary calculations, repeated data processing, and avoidable component re-rendering.
 
-### BR-TECH-006 — Routing
+### BR-QUALITY-006 — Responsive Interface
 
-The application must provide suitable navigation between its main pages.
+The application must support desktop, tablet, and mobile screen sizes.
 
-### BR-TECH-007 — Error Handling
+### BR-QUALITY-007 — Consistent Interface
 
-The application must handle loading states, errors, and invalid data consistently.
+The application must maintain a consistent design, layout, and interaction experience.
 
-### BR-TECH-008 — Build Reliability
+### BR-QUALITY-008 — Loading, Error and Empty States
 
-The application must pass TypeScript checks and complete its production build successfully.
+The application must provide appropriate feedback when data is loading, unavailable, or cannot be retrieved.
 
-### BR-TECH-009 — Maintainable Code
+### BR-QUALITY-009 — Operation Feedback
 
-The source code should follow a consistent structure and naming convention.
+Successful and unsuccessful operations must provide understandable feedback through the application's interface.
 
----
+### BR-QUALITY-010 — Form Validation
 
-## 12. USER EXPERIENCE AND ACCESSIBILITY
+Invalid form submissions must be prevented and relevant validation messages must be displayed.
 
-### BR-UX-001 — Responsive Interface
+### BR-QUALITY-011 — Keyboard Accessibility
 
-The application should work across desktop, tablet, and mobile screen sizes.
+Important application interactions must be accessible using the keyboard.
 
-### BR-UX-002 — Consistent Design
+### BR-QUALITY-012 — Modal Focus Management
 
-The application must use a consistent design system and reusable components.
+Keyboard focus must remain within an open modal dialog and cycle through its available interactive controls.
 
-### BR-UX-003 — Theme Support
+### BR-QUALITY-013 — Keyboard Shortcuts
 
-The application must support light and dark themes.
+Supported keyboard shortcuts must perform their intended actions without interfering unnecessarily with normal text input.
 
-### BR-UX-004 — Loading States
+### BR-QUALITY-014 — Interface Reliability
 
-The application must provide appropriate loading indicators.
+Visible interactive controls must perform their intended functions, and dialogs, dropdowns, menus, and other controls must behave appropriately.
 
-### BR-UX-005 — Error States
+### BR-QUALITY-015 — Build Reliability
 
-The application must provide understandable error messages.
-
-### BR-UX-006 — Empty States
-
-The application must display appropriate messages when there is no data to show.
-
-### BR-UX-007 — Success Feedback
-
-Successful operations must provide suitable feedback, such as toast notifications.
-
-### BR-UX-008 — Form Validation
-
-Forms must prevent invalid submissions and display useful validation messages.
-
-### BR-UX-009 — Keyboard Accessibility
-
-Important interactions must be accessible using the keyboard.
-
-### BR-UX-010 — Keyboard Shortcuts
-
-Appropriate keyboard shortcuts should be supported.
-
-### BR-UX-011 — Interface Controls
-
-Dialogs, dropdowns, menus, and other interactive controls must behave correctly.
-
-### BR-UX-012 — Long Titles
-
-The interface must handle long task titles without breaking the layout.
-
-### BR-UX-013 — Missing Data
-
-The interface must handle missing or unavailable data appropriately.
-
-### BR-UX-014 — Accessibility
-
-The application should provide clear visual hierarchy, accessible labels, focus states, and semantic HTML.
-
-### BR-UX-015 — No Browser Alerts
-
-Ordinary application interactions must not rely on browser alerts.
-
-### BR-UX-016 — Working Controls
-
-Every visible interactive control must have a working purpose.
+The application must pass TypeScript validation and complete its production build successfully.
 
 ---
 
-## 13. TESTING AND VERIFICATION
+## 12. IMPLEMENTATION STATUS AND KNOWN LIMITATIONS
 
-### BR-TEST-001 — Task Workflow Testing
+This section distinguishes implemented functionality from features that have not been implemented or fully verified.
 
-Task creation, editing, completion, duplication, archiving, restoring, and deletion must be verified.
+### 12.1 Implemented Areas
 
-### BR-TEST-002 — Subtask Testing
-
-Creating and completing subtasks must be verified.
-
-### BR-TEST-003 — Project Testing
-
-Project and section management operations must be verified.
-
-### BR-TEST-004 — Filter Testing
-
-Multiple filters must work together as expected.
-
-### BR-TEST-005 — Cross-View Testing
-
-Updating a task in one view must be checked against other relevant views.
-
-### BR-TEST-006 — Dependency Testing
-
-Circular dependencies must be rejected, and relevant dependency rules must be verified.
-
-### BR-TEST-007 — Deadline Testing
-
-Overdue tasks and date boundaries must be handled correctly.
-
-### BR-TEST-008 — API Error Testing
-
-Failed API requests must be handled appropriately.
-
-### BR-TEST-009 — Form Validation Testing
-
-Invalid form submissions must be prevented.
-
-### BR-TEST-010 — Persistence Testing
-
-Refreshing the application must not cause successfully saved data to be lost.
-
-### BR-TEST-011 — Import Testing
-
-Invalid imported data must not corrupt existing records.
-
-### BR-TEST-012 — Network and Conflict Testing
-
-Conflicting changes and unavailable network connections must be tested where the selected features require them.
-
-### BR-TEST-013 — Automated Testing
-
-Automated tests must cover important business rules and application workflows.
-
-### BR-TEST-014 — Build Testing
-
-The production build must complete successfully.
-
-### BR-TEST-015 — Feature Verification
-
-A feature must not be considered complete simply because its interface exists or it works once during manual testing.
-
----
-
-## 14. CURRENT IMPLEMENTATION STATUS
-
-The following is a summary of the main implementation areas completed or worked on.
-
-### 14.1 Implemented Features
-
-- User authentication and profile management.
-- Project creation, editing, archiving, and restoring.
-- Section creation, editing, and deletion.
-- Task creation, editing, duplication, archiving, restoring, and deletion.
-- Task status and priority management.
-- Task and project data persistence using Supabase.
-- Task assignment and team-related functionality.
-- Task dependencies and related dependency handling.
-- List and Kanban task management.
-- Calendar, Dashboard, and Timeline/Gantt views.
-- Shared task data across relevant views.
+- Authentication and user profile management.
+- Profile picture management and fallback avatars.
+- Light and dark theme preferences.
+- Project and section management.
+- Task CRUD operations, duplication, archiving, and restoration.
+- Task status, priority, assignment, tags, comments, and checklists.
+- Parent-task and nested checklist relationships.
+- Task dependencies and circular dependency validation.
+- Dependency-related scheduling and conflict handling.
+- List, Kanban, Calendar, Dashboard, and Timeline/Gantt views.
+- Shared task data and cross-view updates.
+- Task searching, filtering, sorting, and grouping.
+- Saved view management.
+- Team creation and membership management with creator permissions.
 - Keyboard command palette.
-- Import and export functionality.
+- JSON and CSV import/export.
 - In-app notifications.
-- Audit history.
-- Light and dark themes.
-- Profile picture upload, cropping, replacement, removal, and display in supported areas.
-- Input validation and user feedback.
-- Automated tests and production build verification.
+- Audit history functionality.
+- Supabase persistence and Row Level Security.
+- Responsive interface and keyboard accessibility.
+- Performance optimization in relevant application areas.
+- Automated testing and production build verification.
+- Application Settings page and user preference management.
+- Configurable default application view.
 
-### 14.2 Features Requiring Further Verification
+### 12.2 Not Implemented or Not Established as Complete
 
-The following requirements should only be marked fully implemented after their complete behaviour has been verified:
+The following must not be presented as completed functionality unless they are subsequently implemented and verified:
 
-- Advanced dependency scheduling and conflict handling.
-- Recurring task automation.
-- Bulk task operations.
-- Saved views and customized view restoration.
-- Offline support and recovery after network interruptions.
-- Real-time synchronization between multiple users.
-- Advanced AND/OR filtering.
-- Performance with very large task lists.
-- Additional keyboard accessibility and shortcut coverage.
-- Full import validation and error-handling scenarios.
-
-This status list should be updated as implementation and testing progress.
+- Automated recurring task schedules.
+- Offline task management and synchronization after reconnecting.
+- Guaranteed real-time synchronization between multiple users.
+- Advanced user-defined AND/OR filter conditions.
+- General bulk task operations.
+- Full recovery from every possible network interruption or concurrent update.
+- Any additional functionality not supported by the current implementation.
 
 ---
 
-## 15. FINAL ACCEPTANCE AND COMPLETION RULES
+## 13. RULE OF COMPLETION
 
-### BR-FINAL-001 — End-to-End Functionality
+A feature is considered implemented when:
 
-Core requirements must work end to end.
-
-### BR-FINAL-002 — Data Persistence
-
-Data must persist correctly across sessions.
-
-### BR-FINAL-003 — View Consistency
-
-Multiple views must remain consistent with the same underlying data.
-
-### BR-FINAL-004 — Business Rules
-
-Important business rules and relevant edge cases must be handled.
-
-### BR-FINAL-005 — Advanced Features
-
-At least four selected advanced feature areas must be integrated into the application and work in realistic scenarios.
-
-### BR-FINAL-006 — Production Build
-
-The application must build successfully.
-
-### BR-FINAL-007 — Automated Testing
-
-Automated tests must run successfully, and their results must be documented.
-
-### BR-FINAL-008 — Usability
-
-The interface must be usable, responsive, and reasonably polished.
-
-### BR-FINAL-009 — Reproducible Setup
-
-A fresh installation must be possible using the documented setup instructions.
-
-### BR-FINAL-010 — Documentation
-
-The project must include the required setup instructions, architecture information, feature checklist, testing report, and AI usage log.
-
-### BR-FINAL-011 — Explainability
-
-The developer must be able to explain the code, architecture, technical decisions, trade-offs, and known limitations.
-
-### BR-FINAL-012 — No Major Blocking Bugs
-
-There must be no major unresolved bugs that prevent ordinary use.
-
-### BR-FINAL-013 — Functional Controls
-
-A visually impressive interface with nonfunctional controls does not count as a completed application.
-
-### BR-FINAL-014 — Responsible Use of AI
-
-AI-generated code must be integrated, verified, and understood before it is considered completed work.
-
----
-
-## 16. RULE OF COMPLETION
-
-A feature is considered complete when:
-
-1. Its main functionality works as intended.
+1. Its intended functionality works correctly.
 2. It is integrated with the appropriate application data.
 3. Relevant validation and error handling are included.
-4. Data is saved correctly where persistence is required.
-5. Important workflows and edge cases have been tested.
-6. The developer understands the implementation and can explain how it works.
+4. Data is persisted correctly where required.
+5. Important workflows and relevant edge cases have been tested.
+6. The implementation is understood and can be explained.
 
-The quality of the finished system is determined by the correctness, reliability, integration, and usability of its implemented features, rather than simply the number of features or lines of code.
+The quality of the application is determined by the correctness, reliability, integration, maintainability, and usability of its implemented functionality rather than simply the number of features provided.

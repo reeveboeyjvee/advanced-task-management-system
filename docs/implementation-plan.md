@@ -1,5 +1,62 @@
 # Advanced Task Management System — Implementation Plan
 
+## Table of Contents
+
+1. [Development Approach](#1-development-approach)
+2. [Initial Scope and MVP](#2-initial-scope-and-mvp)
+   - [Minimum Viable Product (MVP)](#21-minimum-viable-product-mvp)
+   - [Subsequent Development Stages](#22-subsequent-development-stages)
+   - [Scope Management](#23-scope-management)
+3. [Technology and Project Setup](#3-technology-and-project-setup)
+   - [Step 1: Initialize the Project](#step-1-initialize-the-project)
+   - [Step 2: Establish the Development Conventions](#step-2-establish-the-development-conventions)
+4. [Database Design and Backend Integration](#4-database-design-and-backend-integration)
+   - [Step 3: Design the Database](#step-3-design-the-database)
+   - [Step 4: Configure Supabase](#step-4-configure-supabase)
+5. [Core Task Management](#5-core-task-management)
+   - [Step 5: Implement Basic Task Operations](#step-5-implement-basic-task-operations)
+   - [Step 6: Implement Task Validation](#step-6-implement-task-validation)
+   - [First End-to-End Workflow](#51-first-end-to-end-workflow--completed)
+   - [Significant Problems and Solutions](#52-significant-problems-and-solutions)
+   - [Lessons Learned](#53-lessons-learned)
+   - [Assumptions and Known Limitations](#54-assumptions-and-known-limitations)
+6. [Task Organization and Business Rules](#6-task-organization-and-business-rules)
+   - [Step 7: Implement Projects, Sections, and Tags](#step-7-implement-projects-sections-and-tags)
+   - [Step 8: Implement Task Status, Priority, and Assignment](#step-8-implement-task-status-priority-and-assignment)
+   - [Step 9: Implement Subtasks, Comments, and Progress](#step-9-implement-subtasks-comments-and-progress)
+   - [Step 10: Implement Deadlines and Recurring Tasks](#step-10-implement-deadlines-and-recurring-tasks)
+7. [Multiple Views](#7-multiple-views)
+   - [Step 11: Implement List View](#step-11-implement-list-view)
+   - [Step 12: Implement Kanban Board](#step-12-implement-kanban-board)
+   - [Step 13: Implement Calendar View](#step-13-implement-calendar-view)
+   - [Step 14: Implement Dashboard](#step-14-implement-dashboard)
+   - [Step 15: Implement Timeline/Gantt View](#step-15-implement-timelinegantt-view)
+8. [Search, Filters, and Advanced Task Operations](#8-search-filters-and-advanced-task-operations)
+   - [Step 16: Implement Global Search and Saved Views](#step-16-implement-global-search-and-saved-views)
+   - [Step 17: Implement Task Dependencies and Scheduling Rules](#step-17-implement-task-dependencies-and-scheduling-rules)
+   - [Step 18: Implement Bulk Operations](#step-18-implement-bulk-operations)
+9. [User Experience and Interface Quality](#9-user-experience-and-interface-quality)
+   - [Step 19: Improve the Interface](#step-19-improve-the-interface)
+10. [Advanced Requirements](#10-advanced-requirements)
+    - [Step 20: Implement Keyboard Command Palette](#step-20-implement-keyboard-command-palette)
+    - [Step 21: Implement Import and Export](#step-21-implement-import-and-export)
+    - [Step 22: Implement Notifications](#step-22-implement-notifications)
+    - [Step 23: Implement Audit History](#step-23-implement-audit-history)
+11. [Additional Feature](#11-additional-feature)
+    - [Step 24: Implement Teams Management](#step-24-implement-teams-management)
+12. [Performance Optimization](#12-performance-optimization)
+13. [Testing and Quality Assurance](#13-testing-and-quality-assurance)
+    - [Testing and Code-Quality Foundation](#131-testing-and-code-quality-foundation)
+    - [Step 25: Implement Automated Tests](#step-25-implement-automated-tests)
+14. [Additional Improvement - Settings Page](#14-additional-improvement---settings-page)
+    - [Step 26: Implement Settings Page and User Preferences](#step-26-implement-settings-page-and-user-preferences)
+    - [Step 27: Enhance Profile Settings with Profile Picture Management](#step-27-enhance-profile-settings-with-profile-picture-management)
+15. [Final Verification and Documentation](#14-final-verification-and-documentation)
+    - [Step 28: Prepare the Application for Evaluation](#step-28-prepare-the-application-for-evaluation)
+16. [Independent, AI-Assisted Development Workflow](#15-independent-ai-assisted-development-workflow)
+17. [Implementation Priority](#16-implementation-priority)
+    - [Development Approach (Using the SDLC Method)](#development-approach-using-the-sdlc-method)
+
 ## 1. Development Approach
 
 The application will be developed incrementally, starting with the project foundation and core task management functionality before progressing to advanced features.
@@ -234,7 +291,7 @@ Begin with the essential task workflow before adding advanced functionality.
 - Added date validation, including preventing a due date from preceding the start date.
 - Added validation feedback to relevant forms.
 - Reused validation and business-rule functions in task operations where appropriate.
-- Avoided adding Zod; validation is implemented with TypeScript functions.
+- Validation is implemented with TypeScript functions.
 - Verified task form behavior and TypeScript compilation during implementation.
 
 **Status: Completed**
@@ -322,7 +379,7 @@ The completed workflow covers:
 
 **Current Limitations**
 
-- Task assignment, tags, subtasks, comments, and task activity history have been implemented; additional verification and automated test coverage may still be expanded.
+- Task assignment, tags, subtasks, comments, and task activity history have been implemented, additional verification and automated test coverage may still be expanded.
 - List View functionality, including search, sorting, filtering, grouping, pagination or efficient rendering, and saved views, has been implemented.
 - The Kanban Board has been implemented and manually verified. Calendar, Dashboard, and Timeline/Gantt views remain pending.
 - Task dependency relationships and dependency-aware status validation have been implemented. Further scheduling-conflict handling and dependency-related edge cases remain subject to verification.
@@ -548,7 +605,7 @@ All views must use the same underlying task data and business rules. Changes mad
 
 **Outcome**: The Dashboard is implemented and manually verified. It displays task and completion statistics, overdue and upcoming deadlines, task distributions by status and priority, and project progress indicators. The charts support Bar Chart and Donut Chart presentations with consistent category colours and displayed values. Dashboard information uses the shared application state and remains synchronized with relevant views. Empty, loading and error states, themes, responsive layouts and realistic task data were also checked. TypeScript compilation, linting and the production build completed successfully. The production build reported a bundle-size warning, but no build failure occurred.
 
-### Step 15: Implement Timeline or Gantt View
+### Step 15: Implement Timeline/Gantt View
 
 1. Display tasks according to their start and end dates.
 2. Visualize task durations and dependency relationships.
@@ -565,7 +622,7 @@ All views must use the same underlying task data and business rules. Changes mad
 - Integrated `@jaeungkim/gantt-chart` to provide the Timeline or Gantt View.
 - Implemented task duration bars using task start dates and due dates.
 - Displayed task schedules according to their respective start and end dates.
-- Implemented Finish-to-Start dependency arrows to visualise relationships between dependent tasks.
+- Implemented Finish-to-Start dependency arrows to visualize relationships between dependent tasks.
 - Added a dependency legend to explain the dependency connectors.
 - Implemented scheduling conflict detection based on task dependencies.
 - Added validation to prevent tasks from being rescheduled in a way that violates dependency requirements.
@@ -733,7 +790,7 @@ All views must use the same underlying task data and business rules. Changes mad
 
 1. Implemented `CommandPalette.tsx` with `Ctrl + K` to open and `Escape` to close the command palette.
 2. Integrated the global command palette overlay into `App.tsx`.
-3. Defined searchable navigation commands for Dashboard, List, Board, Calendar, Timeline, Projects, and Team.
+3. Defined searchable navigation commands for Dashboard, List, Board, Calendar, Timeline, Projects, Team and Audit History.
 4. Implemented task operation commands for Create, Edit, Duplicate, Archive, Restore Archived, and Delete.
 5. Implemented command searching, matching results, and empty search result handling.
 6. Implemented keyboard navigation using `Arrow Up`, `Arrow Down`, and `Enter` to select and execute commands.
@@ -991,7 +1048,24 @@ Write tests throughout development instead of postponing all testing until the e
 
 ## 14. Additional Improvement - Settings Page
 
-### Step 26: Enhance Profile Settings with Profile Picture Management
+### Step 26: Implement Settings Page and User Preferences
+
+1. Create a dedicated Settings page with a structured layout and navigation.
+2. Implement Profile Settings to allow users to manage their display name and profile picture avatar colour.
+3. Allow users to change their registered email address.
+4. Allow users to change their account password.
+5. Implement account deletion with an appropriate confirmation process.
+6. Provide appearance settings that allow users to switch between Dark Mode and Light Mode.
+7. Implement a startup-view preference that allows users to select their preferred default page after logging in.
+8. Provide the following startup-view options: Dashboard, List, Board, Calendar, Timeline, Projects, Team, and Audit History.
+9. Implement a Reset to Default option that restores the startup view to Dashboard.
+10. Persist user preferences and profile settings so that the selected configurations remain applied after refreshing the application or logging in again.
+11. Provide appropriate loading indicators, success messages, error feedback, and confirmation prompts when users update their settings.
+12. Ensure the Settings page is responsive and integrates consistently with the application's existing layout and navigation.
+13. Verify profile updates, theme preferences, startup-view selection, reset functionality, account updates, and account deletion.
+    **Completion criteria:** Users can manage their profile information, update their email address and password, switch between Dark Mode and Light Mode, configure their preferred startup view, reset their preferences to the default settings, and delete their accounts. Settings and preferences are properly persisted and applied throughout the application.
+
+### Step 27: Enhance Profile Settings with Profile Picture Management
 
 1. Allow users to select and upload a profile picture.
 2. Display a preview of the selected picture before uploading.
@@ -999,7 +1073,7 @@ Write tests throughout development instead of postponing all testing until the e
 4. Allow users to replace or remove their existing profile picture.
 5. Provide image cropping, repositioning, and zoom controls.
 6. Allow users to edit the crop of an already-uploaded profile picture.
-7. Display profile pictures throughout the application, including the top bar, board, team and audit history pages, also it displays in edit task form in audit history panel which is the activity history section part.
+7. Display profile pictures throughout the application, including the top bar, Board, Team, and Audit History pages, as well as the activity history section in the Edit Task form.
 8. Display user initials and assigned avatar colours when no profile picture is available.
 9. Store profile pictures securely using Supabase Storage and manage signed URL expiry and refresh.
 10. Verify profile picture upload, replacement, removal, persistence, access permissions, and display across the application.
@@ -1007,17 +1081,17 @@ Write tests throughout development instead of postponing all testing until the e
 
 ## 14. Final Verification and Documentation
 
-### Step 27: Prepare the Application for Evaluation
+### Step 28: Prepare the Application for Evaluation
 
 1. Review all functional and technical requirements against the implemented features.
-2. Verify database initialization, migrations, sample data, and environment configuration.
+2. Verify database initialization, migrations, sample data and environment configuration.
 3. Confirm that sensitive credentials are not exposed.
 4. Verify database access policies and authentication behavior where applicable.
 5. Test the main workflows from a fresh application session.
 6. Resolve important bugs and verify the final production build.
-7. Document installation, environment variables, database setup, seed data, testing commands, and application startup instructions.
+7. Document installation, environment variables, database setup, seed data, testing commands and application startup instructions.
 8. Document important architecture decisions and explain the purpose of selected libraries.
-   **Completion criteria:** The application can be set up and evaluated using the documented instructions, and the implemented features have been verified.
+   **Completion criteria:** The application can be set up and evaluated using the documented instructions and the implemented features have been verified.
 
 ## 15. Independent, AI-Assisted Development Workflow
 
@@ -1025,26 +1099,38 @@ For each implementation task, follow this workflow:
 
 1. Review the requirement and identify the expected behavior.
 2. Break the task into smaller implementation steps.
-3. Identify the relevant files, components, data models, and business rules.
+3. Identify the relevant files, components, data models and business rules.
 4. Attempt the implementation independently before requesting extensive AI-generated code.
-5. Use AI for targeted explanations, small examples, debugging, code review, or alternative approaches when needed.
+5. Use AI for targeted explanations, small examples, debugging, code review or alternative approaches when needed.
 6. Review the generated suggestions and understand the code before integrating it.
-7. Test successful operations, invalid inputs, errors, and relevant edge cases.
+7. Test successful operations, invalid inputs errors and relevant edge cases.
 8. Refactor duplicated logic and update documentation when necessary.
 9. Record the task's completion status and proceed to the next item only when its acceptance criteria are met.
 
 New technologies, including Supabase and database relationships, should be learned as they become necessary for implementation. Additional React hooks, libraries and validation tools should be introduced when a specific requirement justifies their use.
 
-The objective is to build a reliable application while developing the ability to understand, implement, debug, and maintain the code independently.
+The objective is to build a reliable application while developing the ability to understand, implement, debug and maintain the code independently.
 
 ## 16. Implementation Priority
 
-Development should follow this order:<br>
-**First:** Project setup, initial database design, Supabase integration, and core task operations.<br>
-**Second:** Task validation, projects, sections, tags, assignments, subtasks, comments, and deadline handling.<br>
-**Third:** List view, Kanban board, Calendar, Dashboard, and Timeline/Gantt view.<br>
-**Fourth:** Dependencies, recurring tasks, bulk operations, global search, filters, and saved views.<br>
-**Fifth:** Responsive design, accessibility, advanced requirements, performance optimization and interface refinements.<br>
-**Finally:** Comprehensive automated testing, security verification, production build, and documentation.<br>
-<br>
-Each stage should be implemented and verified incrementally. Advanced features should be built on top of reliable core functionality rather than implemented all at once.
+### Development Approach (Using the SDLC Method)
+
+Development should follow the order below, following the Software Development Life Cycle (SDLC) methodology:
+
+**First:** Conduct a literature review, system analysis and design by identifying and analyzing the application requirements to establish an implementation plan. Define the data model by planning and designing the database using an Entity Relationship Diagram (ERD), and establish the application architecture with explanations. Also, design the core screens and navigation flow.
+
+**Second:** Set up the project by preparing the UI design and initial frontend and backend structure, integrating Supabase with the application and implementing the core task operations.
+
+**Third:** Implement the authentication features, including Login, Registration, Forgot Password and Reset Password.
+
+**Fourth:** Implement task validation and the core task management features, including projects, sections, tags, assignments, subtasks, comments and deadline handling.
+
+**Fifth:** Implement advanced task management operations, including dependencies, recurring tasks, bulk operations, global search, filters and saved views.
+
+**Sixth:** Develop the main application views, including List View, Dashboard, Kanban Board, Calendar and Timeline/Gantt View.
+
+**Seventh:** Implement the selected advanced requirements, followed by teams and settings page, responsive design, accessibility improvements, performance optimization and interface refinements.
+
+**Finally:** Conduct comprehensive automated testing, security verification, and final production builds, followed by completing the required documentation.
+
+Each stage should be implemented and verified incrementally to ensure that the application remains stable throughout development. Advanced features should be built on top of reliable core functionality rather than being implemented all at once.
