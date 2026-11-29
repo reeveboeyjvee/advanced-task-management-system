@@ -253,10 +253,23 @@ The assignment requires at least four advanced features. The following have been
 - [x] TypeScript checks and production build pass.
 - [x] Automated tests run and results are documented.
 - [x] The interface is usable, responsive, and reasonably polished.
-- [ ] A fresh setup works using the README.
+- [~] A fresh setup works using the README.
 - [x] The architecture, code, and technical decisions can be explained.
 - [~] Known limitations are documented.
 - [~] No major unresolved bugs prevent normal use.
+
+## Seed Data — Completed
+
+Implemented `supabase/seed.sql` with realistic fictional sample data for demonstration and review purposes.
+
+- Created 2 sample projects: Website Redesign and Product Launch.
+- Added 5 project sections.
+- Inserted 10 sample tasks with descriptions, start dates, due dates, priorities, and different statuses.
+- Created 6 task dependencies to demonstrate task sequencing.
+- Used predefined UUIDs for consistent sample records.
+- Applied the authenticated user context and existing Row Level Security (RLS) policies during insertion.
+
+**Verification:** Successfully executed the seed script and verified the database contains 2 projects, 5 sections, 10 tasks, and 6 dependencies.
 
 ---
 

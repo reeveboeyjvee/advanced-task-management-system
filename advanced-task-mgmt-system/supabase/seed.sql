@@ -18,7 +18,7 @@ BEGIN;
 DO $$
 DECLARE
     seed_owner_id UUID;
-    seed_owner_email TEXT := 'reeveboey123@gmail.com';
+    seed_owner_email TEXT := 'your-existing-supabase-user@example.com';
 BEGIN
 
     SELECT id
