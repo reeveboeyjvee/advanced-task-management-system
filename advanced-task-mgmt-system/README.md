@@ -75,6 +75,7 @@ Before running the application, install:
 
 - [Node.js](https://nodejs.org/) (LTS version recommended)
 - npm (included with Node.js)
+- [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) (required for deploying the Edge Function)
 - A Supabase project
 
 ## Installation
@@ -115,7 +116,19 @@ The application uses these environment variables to connect to Supabase.
 - Do not commit your `.env` file.
 - Do not expose your Supabase service role key in frontend environment variables.
 - Only use the publishable key for the frontend application.
-- Keep server-side secrets in Supabase Edge Function secrets.
+- Supabase automatically provides the required project environment variables to deployed Edge Functions.
+- Keep any additional application secrets in the Supabase Edge Function secrets configuration.
+
+### Finding Your Supabase Credentials
+
+1. Sign in to the [Supabase Dashboard](https://supabase.com/dashboard).
+2. Open your Supabase project.
+3. Go to **Project Settings → API Keys**.
+4. Under **Publishable and secret API keys**, copy the **Publishable key** (starts with `sb_publishable_`).
+5. Ctrl + K to search **Copy API URL**, and click on it to copy (Project URL). 
+6. Add both values to your `.env` file using the variable names shown above.
+
+Use the publishable key for the frontend application. Never expose secret keys (`sb_secret_`) or service role keys in frontend code.
 
 ## Database Setup
 
@@ -265,11 +278,61 @@ supabase/functions/
 
 ### `delete-account`
 
-The `delete-account` function allows an authenticated user to delete their own account.
+The `delete-account` function allows an authenticated user to delete their own Supabase Auth account.
 
-The function validates the user's access token before performing the account deletion. It uses the Supabase service role key on the server side.
+The function:
 
-When deploying this function, configure the required secrets securely in the Supabase project. Never expose the service role key in the frontend.
+- Validates the user's access token before processing the request.
+- Identifies the authenticated user from the access token.
+- Uses the Supabase Admin API to delete that user's account.
+- Returns an appropriate HTTP response based on the operation's result.
+
+The function uses the following Supabase environment variables:
+
+| Environment Variable | Purpose |
+|---|---|
+| `SUPABASE_URL` | Connects to the Supabase project. |
+| `SUPABASE_ANON_KEY` | Creates a client to validate the user's access token. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Creates an admin client to delete the authenticated user's account. |
+
+These are Supabase-provided environment variables and are automatically available to deployed Edge Functions. They do not need to be added to the frontend `.env` file or manually configured as custom secrets.
+
+**Deploying the Function**
+
+The Supabase CLI is required to deploy the function.
+
+1. Open a terminal in the application root directory.
+2. Sign in to the Supabase CLI:
+
+   ```bash
+   supabase login
+   ```
+
+3. Retrieve your Supabase project reference:
+
+   ```bash
+   supabase projects list
+   ```
+
+4. Link the local project to your Supabase project, replacing `YOUR_PROJECT_REF` with your actual project reference:
+
+   ```bash
+   supabase link --project-ref YOUR_PROJECT_REF
+   ```
+
+5. Deploy the account deletion function:
+
+   ```bash
+   supabase functions deploy delete-account
+   ```
+
+6. Open the Supabase Dashboard and confirm that `delete-account` appears under Edge Functions.
+
+**Security considerations:**
+
+- The service role key bypasses Row Level Security and must never be exposed to the frontend.
+- The function verifies the user's access token before performing account deletion.
+- The function deletes the authenticated user's account rather than accepting an arbitrary user ID from the request.
 
 ### `create-notification`
 
@@ -277,7 +340,7 @@ The `create-notification` function is retained in the repository for reference b
 
 It returns HTTP `410 Gone` because task notifications are now handled by database triggers.
 
-Do not use this function for creating notifications.
+This function does not need to be deployed or used.
 
 ## Project Structure
 
