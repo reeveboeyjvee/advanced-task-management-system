@@ -19,21 +19,55 @@ TaskHub is a task and project management application developed as an internship 
 
 ## Technology Stack
 
-| Category | Technology |
+### Core Technologies
+
+| Technology | Purpose |
 |---|---|
-| Frontend | React, TypeScript |
-| Build Tool | Vite |
-| Routing | React Router |
-| Backend and Database | Supabase |
-| Database | PostgreSQL |
-| Authentication | Supabase Auth |
-| UI Charts | Recharts |
-| Calendar | FullCalendar |
-| Timeline / Gantt | `@jaeungkim/gantt-chart` |
-| Drag and Drop | `@dnd-kit/react` |
-| Date Utilities | date-fns |
-| Avatar Crop | React Easy Crop |
-| Testing | Vitest, React Testing Library, jsdom |
+| React 19 | Builds the user interface using reusable components. |
+| React DOM | Renders React components in the browser. |
+| TypeScript | Provides static type checking and improves code reliability. |
+| Vite | Provides the development server and production build tools. |
+
+### React and Application Libraries
+
+| Library | Purpose |
+|---|---|
+| React Router | Handles application routing and navigation between pages. |
+| Recharts | Creates dashboard charts and data visualizations. |
+| FullCalendar (`@fullcalendar/react`) | Displays tasks and scheduled items in a calendar interface. |
+| `@jaeungkim/gantt-chart` | Provides Gantt chart functionality for viewing task timelines. |
+| `@dnd-kit/react` | Supports drag-and-drop interactions, including task organization. |
+| React Easy Crop (`react-easy-crop`) | Allows users to crop images, such as profile pictures. |
+| date-fns | Provides date formatting, calculations, and manipulation utilities. |
+
+### Backend and Database
+
+| Technology | Purpose |
+|---|---|
+| Supabase | Provides backend services for the application. |
+| PostgreSQL | Stores application data in a relational database. |
+| Supabase Auth | Handles user authentication and account management. |
+| Supabase JavaScript Client (`@supabase/supabase-js`) | Connects the frontend application to Supabase services, including authentication and database operations. |
+
+### Testing Libraries
+
+| Library | Purpose |
+|---|---|
+| Vitest | Runs automated tests. |
+| React Testing Library | Tests React components and their user-facing behaviour. |
+| Testing Library DOM | Provides DOM testing utilities. |
+| Testing Library jest-dom | Provides additional DOM element assertions. |
+| Testing Library user-event | Simulates user interactions during tests. |
+| jsdom | Provides a browser-like DOM environment for automated tests. |
+
+### Development and Code Quality Tools
+
+| Tool | Purpose |
+|---|---|
+| ESLint | Identifies potential code issues and enforces code quality rules. |
+| TypeScript ESLint | Provides ESLint support for TypeScript files. |
+| Prettier | Formats source code consistently. |
+| Vite React Plugin | Provides React support during Vite development and builds. |
 
 ## Prerequisites
 
