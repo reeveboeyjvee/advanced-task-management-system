@@ -153,7 +153,7 @@ This section documents automated tests for the application's business rules and 
 **Remaining untested:**
 
 - Live Supabase soft-deletion behaviour.
-- Restoration of nested subtasks.
+- Restoration of nested subtasks are not established by the hook tests.
 
 ### 1.5 Subtask Creation Rules
 
@@ -716,7 +716,7 @@ This section records automated API tests and manual checks involving task operat
 **What was tested:**
 
 - Retrieving active tasks before deletion.
-- Soft-deleting a task by updating its `deleted_at` field.
+- Issuing the task-deletion query for the specified task ID through the Supabase API layer.
 - Verifying the task ID used in the deletion query.
 - Returning the deleted task record.
 - Recording the deletion in the audit log.
@@ -729,7 +729,7 @@ This section records automated API tests and manual checks involving task operat
 
 - Actual database changes.
 - Nested-subtask deletion.
-- Live database persistence.
+- Live database persistence were unverified by this mocked API test.
 
 ### 3.5 Subtask Creation and Completion Through Supabase
 
