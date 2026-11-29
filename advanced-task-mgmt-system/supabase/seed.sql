@@ -13,7 +13,7 @@
 -- Set seed_owner_email to an existing user's email.
 -- ============================================================
 
-BEGIN;
+BEGIN;  
 
 DO $$
 DECLARE
