@@ -8,7 +8,7 @@
 
 - [x] Completed and verified
 - [ ] 🟡 Implemented, but still needs verification or further work
-- [ ] Not completed or not yet confirmed
+- [ ] Not completed or not yet confirmed 
 
 > This checklist tracks implementation. Detailed test cases and results belong in `testing-report.md`.
 
