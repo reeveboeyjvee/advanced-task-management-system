@@ -297,6 +297,18 @@ BEGIN
 
     v_user_id := (SELECT auth.uid());
 
+    -- Allow the automatic creator cleanup during account deletion.
+    -- The existing task assignment and project must remain unchanged.
+    IF TG_OP = 'UPDATE'
+       AND v_user_id IS NULLgit diff --check -- supabase/migrations/002_database_functions.sql
+       AND OLD.created_by IS NOT NULL
+       AND NEW.created_by IS NULL
+       AND NEW.assignee_id IS NOT DISTINCT FROM OLD.assignee_id
+       AND NEW.project_id IS NOT DISTINCT FROM OLD.project_id
+    THEN
+        RETURN NEW;
+    END IF;
+
     -- Reject assignments when there is no authenticated user.
     IF v_user_id IS NULL THEN
         RAISE EXCEPTION 'An authenticated user is required to assign a task.';
