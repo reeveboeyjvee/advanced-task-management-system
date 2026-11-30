@@ -1432,7 +1432,7 @@ src/
 
 i. **The BIG Picture**
 
-**Advanced Task Management System** is a web-based application implemented with React and TypeScript and runs in the user's browser. The application follows a layered architecture to separate the user interface, state management, business logic and database communication.
+**Advanced Task Management System** is a feature-rich task management application implemented with React and TypeScript and runs in the user's browser. The application follows a layered architecture to separate the user interface, state management, business logic and database communication.
 
 The backend services are provided by Supabase rather than a separate custom application server. The application communicates with Supabase through its API modules. Supabase provides the PostgreSQL database, user authentication through Supabase Auth and database access control through Row Level Security (RLS).
 
