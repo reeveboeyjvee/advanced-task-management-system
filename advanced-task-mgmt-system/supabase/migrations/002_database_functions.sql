@@ -300,7 +300,7 @@ BEGIN
     -- Allow the automatic creator cleanup during account deletion.
     -- The existing task assignment and project must remain unchanged.
     IF TG_OP = 'UPDATE'
-       AND v_user_id IS NULLgit diff --check -- supabase/migrations/002_database_functions.sql
+       AND v_user_id IS NULL
        AND OLD.created_by IS NOT NULL
        AND NEW.created_by IS NULL
        AND NEW.assignee_id IS NOT DISTINCT FROM OLD.assignee_id
