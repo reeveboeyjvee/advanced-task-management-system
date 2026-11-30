@@ -172,7 +172,7 @@ The seed script creates fictional demonstration data, including:
 
 - Sample projects
 - Project sections
-- Tasks
+- Sample tasks
 - Task dependencies
 
 ### Preparing the Seed Script
@@ -301,7 +301,7 @@ These are Supabase-provided environment variables and are automatically availabl
 
 The Supabase CLI is required to deploy the function.
 
-1. Open a terminal in the application root directory.
+1. Open CMD in the application root directory.
 2. Sign in to the Supabase CLI:
 
    ```bash
@@ -346,22 +346,23 @@ This function does not need to be deployed or used.
 
 ```text
 advanced-task-mgmt-system/
-├── public/                  # Public static assets
+├── public/                    # Public static assets
 ├── src/
-│   ├── api/                 # Supabase API functions
-│   ├── assets/              # Application assets
-│   ├── components/          # Shared UI components
-│   ├── features/            # Feature-specific modules
-│   ├── hooks/               # Custom React hooks
-│   ├── logic/               # Application business logic
-│   ├── pages/                # Application pages
-│   ├── state/                # Application state management
-│   ├── styles/               # Stylesheets
-│   ├── test/                 # Test setup
-│   ├── types/                # TypeScript types
-│   ├── utils/                # Utility functions
-│   ├── App.tsx               # Root application component
-│   └── main.tsx               # Application entry point
+│   ├── api/                   # Supabase API functions
+│   ├── assets/                # Application assets
+│   ├── components/            # Shared UI components
+│   ├── features/              # Feature-specific modules
+│   ├── hooks/                 # Custom React hooks
+│   ├── logic/                 # Application business logic
+│   ├── pages/                 # Application pages
+│   ├── state/                 # Application state management
+│   ├── styles/                # Stylesheets
+│   ├── test/                  # Test setup
+│   ├── types/                 # TypeScript types
+│   ├── utils/                 # Utility functions
+│   ├── App.tsx                # Root application component
+│   ├── main.tsx               # Application entry point
+│   └── vite-end.d.ts   
 ├── supabase/
 │   ├── functions/             # Supabase Edge Functions
 │   ├── migrations/            # Database migration SQL files
@@ -377,7 +378,7 @@ advanced-task-mgmt-system/
 ### Supabase connection errors
 
 - Confirm that `.env` exists in the application root.
-- Verify that the Supabase URL and publishable key are correct.
+- Verify that the Supabase Project URL and publishable key are correct.
 - Restart the development server after changing environment variables.
 
 ### Missing database tables or functions
@@ -398,4 +399,4 @@ advanced-task-mgmt-system/
 
 ## License
 
-This project was developed for educational and internship purposes.
+This project was developed for internship purposes.
