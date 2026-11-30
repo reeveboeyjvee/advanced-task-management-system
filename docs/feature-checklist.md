@@ -7,7 +7,7 @@
 ## Status Legend
 
 - [x] Completed and verified
-- [~] Implemented, but still needs verification or further work
+[~] Implemented, but still needs verification or further work
 - [ ] Not completed or not yet confirmed
 
 > This checklist tracks implementation. Detailed test cases and results belong in `testing-report.md`.
@@ -22,7 +22,7 @@
 - [x] Set up Supabase, authentication, and user profiles.
 - [x] Create database tables, relationships, and Row Level Security (RLS) policies.
 - [x] Set up the Git repository.
-- [~] Review environment variables and ensure no secrets are committed.
+[~] Review environment variables and ensure no secrets are committed.
 
 ## 2. Core Features
 
@@ -124,7 +124,7 @@
 - [x] Support profile-picture upload, removal, and cropping.
 - [x] Complete responsive checks for desktop, tablet, and mobile.
 - [x] Review accessibility, including labels, semantic HTML, keyboard navigation, contrast, and focus states.
-- [~] Check loading, error, empty, and success states across the application.
+[~] Check loading, error, empty, and success states across the application.
 - [x] Confirm all visible controls work as expected.
 
 ## 4. Technical Requirements
@@ -137,8 +137,8 @@
 - [x] Use shared state management for application data.
 - [x] Separate database/API logic from UI components.
 - [x] Use suitable libraries for dates, drag and drop, calendars, charts, and Timeline functionality.
-- [~] Review TypeScript types, nullable values, type assertions, and use of `any`.
-- [~] Review component responsibilities and duplicated business logic.
+[~] Review TypeScript types, nullable values, type assertions, and use of `any`.
+[~] Review component responsibilities and duplicated business logic.
 
 ### Backend, Database, and Security
 
@@ -148,9 +148,9 @@
 - [x] Implement authentication and RLS policies.
 - [x] Apply project and team access restrictions.
 - [x] Review relevant database indexes.
-- [~] Complete final checks for data integrity, unauthorized access, and failed requests.
-- [~] Verify setup and database initialization using the project documentation.
-- [~] Confirm secrets and service-role credentials are not exposed.
+[~] Complete final checks for data integrity, unauthorized access, and failed requests.
+[~] Verify setup and database initialization using the project documentation.
+[~] Confirm secrets and service-role credentials are not exposed.
 
 ## 5. Selected Advanced Features
 
@@ -161,9 +161,9 @@ The assignment requires at least four advanced features. The following have been
 - [x] **Keyboard command palette:** Searchable commands for navigation and task actions.
 - [x] **Performance optimization:** Improve rendering and calculations in relevant views.
 - [x] **Import and export:** Import and export validated JSON and CSV data.
-- [~] **Notifications:** In-app notification handling; complete end-to-end verification.
-- [~] **Audit history:** Track important changes; complete remaining coverage checks.
-- [~] **Automated testing:** Tests for selected business rules and components; expand coverage.
+[~] **Notifications:** In-app notification handling; complete end-to-end verification.
+[~] **Audit history:** Track important changes; complete remaining coverage checks.
+[~] **Automated testing:** Tests for selected business rules and components; expand coverage.
 
 ### Import and Export Details
 
@@ -173,16 +173,16 @@ The assignment requires at least four advanced features. The following have been
 - [x] Reject invalid values and duplicate IDs.
 - [x] Prevent invalid imports from partially changing existing data.
 - [x] Protect CSV exports against spreadsheet formula injection.
-- [~] Complete checks for malformed files, missing fields, and larger imports.
+[~] Complete checks for malformed files, missing fields, and larger imports.
 
 ### Notifications and Audit History
 
 - [x] Implement notification data handling and database policies.
-- [~] Verify notification generation, display, read/unread behavior, and persistence.
+[~] Verify notification generation, display, read/unread behavior, and persistence.
 - [x] Provide an Audit History page and task-level history panel.
 - [x] Record important task, project, tag, team, and import/export changes.
 - [x] Display relevant users, timestamps, and change descriptions.
-- [~] Verify nested checklist coverage, permissions, and history edge cases.
+[~] Verify nested checklist coverage, permissions, and history edge cases.
 
 ## 6. Testing
 
@@ -190,10 +190,10 @@ The assignment requires at least four advanced features. The following have been
 
 - [x] Set up Vitest and React Testing Library.
 - [x] Implement tests for selected business rules and components.
-- [~] Expand unit and component tests.
-- [~] Add or complete integration tests for API and persistence behavior.
-- [~] Add or complete end-to-end tests for important workflows.
-- [~] Record test commands, results, and remaining gaps in `testing-report.md`.
+[~] Expand unit and component tests.
+[~] Add or complete integration tests for API and persistence behavior.
+[~] Add or complete end-to-end tests for important workflows.
+[~] Record test commands, results, and remaining gaps in `testing-report.md`.
 
 ### Assignment Test Scenarios
 
@@ -211,10 +211,10 @@ The assignment requires at least four advanced features. The following have been
 
 ### Manual QA
 
-- [~] Review all major pages, workflows, and visible controls.
+[~] Review all major pages, workflows, and visible controls.
 - [x] Check loading, error, empty, and success states.
-- [~] Check unusual inputs and boundary cases.
-- [~] Check responsive behavior and keyboard accessibility.
+[~] Check unusual inputs and boundary cases.
+[~] Check responsive behavior and keyboard accessibility.
 - [x] Record defects, fixes, and outstanding issues in `testing-report.md`.
 
 ## 7. Performance
@@ -225,23 +225,23 @@ The assignment requires at least four advanced features. The following have been
 - [x] Reduce unnecessary data fetching and repeated calculations.
 - [x] Optimize Calendar event processing and date calculations.
 - [x] Review relevant database indexes.
-- [~] Review performance with realistic data volumes.
-- [~] Review the production bundle-size warning.
+[~] Review performance with realistic data volumes.
+[~] Review the production bundle-size warning.
 
 ## 8. Documentation and Deliverables
 
 - [x] Source code in a Git repository.
 - [x] Working application.
-- [~] Database schema and reproducible setup.
-- [~] Realistic seed data.
-- [ ] Final README with installation, configuration, startup, testing, and troubleshooting instructions.
-- [ ] Architecture document explaining design decisions and the data model.
+[~] Database schema and reproducible setup.
+[~] Realistic seed data.
+- [x] Final README with installation, configuration, startup, testing, and troubleshooting instructions.
+- [x] Architecture document explaining design decisions and the data model.
 - [~] Feature checklist showing completed, partial, and outstanding work.
 - [~] Testing report documenting test coverage and results.
 - [~] AI usage log documenting important questions, problems, solutions, and lessons learned.
 - [x] Complete a 30-minute independent demonstration of the application and its features.
 - [ ] Verify a fresh setup using only the final documentation.
-- [ ] Check that no passwords, access tokens, or other secrets are included in the repository or documentation.
+- [~] Check that no passwords, access tokens, or other secrets are included in the repository or documentation.
 
 ## 9. Final Acceptance Checklist
 
