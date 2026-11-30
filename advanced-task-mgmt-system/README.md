@@ -13,7 +13,7 @@ TaskHub is a task and project management application developed as an internship 
 - **Task Details** — Add descriptions, comments, tags, checklists, and audit history.
 - **Notifications** — Receive task-related notifications.
 - **Saved Views** — Save task filters and viewing preferences.
-- **Import and Export** — Import and export task data using JSON and CSV.
+- **Import and Export** — Import and export data using JSON and CSV.
 - **User Settings** — Configure application preferences and account settings.
 - **Responsive Interface** — Supports desktop, tablet, and mobile screen sizes.
 
