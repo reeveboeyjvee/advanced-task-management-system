@@ -1,12 +1,12 @@
 # Internship Project Repository
 
-This repository contains the internship project deliverables for the Diploma in Information Technology.
+This repository contains the project deliverables for the Diploma in Information Technology internship project assignment.
 
 ## Project
 
 ### Advanced Task Management System (TaskHub)
 
-TaskHub is a task and project management application which is built with React, TypeScript, Vite, and Supabase.
+TaskHub is a feature-rich task management application which is built with React, TypeScript, Vite, and Supabase.
 
 The application source code, database migrations, seed data, and setup instructions are located in:
 
