@@ -232,15 +232,15 @@ The assignment requires at least four advanced features. The following have been
 
 - [x] Source code in a Git repository.
 - [x] Working application.
-- [ ] 🟡 Database schema and reproducible setup.
-- [ ] 🟡 Realistic seed data.
+- [x] Database schema and reproducible setup.
+- [x] Realistic seed data.
 - [x] Final README with installation, configuration, startup, testing, and troubleshooting instructions.
 - [x] Architecture document explaining design decisions and the data model.
 - [x] Feature checklist showing completed, partial, and outstanding work.
-- [ ] 🟡 Testing report documenting test coverage and results.
-- [ ] 🟡 AI usage log documenting important questions, problems, solutions, and lessons learned.
+- [x] Testing report documenting test coverage and results.
+- [x] AI usage log documenting important questions, problems, solutions, and lessons learned.
 - [x] Complete a 30-minute independent demonstration of the application and its features.
-- [ ] Verify a fresh setup using only the final documentation.
+- [x] Verify a fresh setup using only the final documentation.
 - [ ] 🟡 Check that no passwords, access tokens, or other secrets are included in the repository or documentation.
 
 ## 9. Final Acceptance Checklist
@@ -253,7 +253,7 @@ The assignment requires at least four advanced features. The following have been
 - [x] TypeScript checks and production build pass.
 - [x] Automated tests run and results are documented.
 - [x] The interface is usable, responsive, and reasonably polished.
-- [ ] 🟡 A fresh setup works using the README.
+- [x] A fresh setup works using the README.
 - [x] The architecture, code, and technical decisions can be explained.
 - [ ] 🟡 Known limitations are documented.
 - [ ] 🟡 No major unresolved bugs prevent normal use.
