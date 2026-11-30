@@ -100,7 +100,7 @@ Before running the application, install:
 
 ## Environment Configuration
 
-1. Create a `.env` file directly inside the `advanced-task-mgmt-system` application folder, alongside `package.json` and `.env.example`.
+1. Create a `.env` file directly inside the `advanced-task-mgmt-system` application folder.
 2. Copy the contents of `.env.example` into `.env`.
 3. Replace the placeholder values with your Supabase project credentials.
 
