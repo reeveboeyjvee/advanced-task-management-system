@@ -1,6 +1,6 @@
 # Internship Project Repository
 
-This repository contains the project deliverables for the Diploma in Information Technology internship project assignment.
+This repository contains the project deliverables developed as part of the Diploma in Information Technology internship assignment, based on a project assigned by the company supervisor.
 
 ## Project
 
