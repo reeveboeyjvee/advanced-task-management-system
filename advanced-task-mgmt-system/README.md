@@ -362,7 +362,7 @@ advanced-task-mgmt-system/
 │   ├── utils/                 # Utility functions
 │   ├── App.tsx                # Root application component
 │   ├── main.tsx               # Application entry point
-│   └── vite-end.d.ts   
+│   └── vite-end.d.ts          # Provides Vite-specific TypeScript types
 ├── supabase/
 │   ├── functions/             # Supabase Edge Functions
 │   ├── migrations/            # Database migration SQL files
