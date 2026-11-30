@@ -177,7 +177,7 @@ For a fresh Supabase database:
 1. Open your Supabase project.
 2. Navigate to the SQL Editor.
 3. Open each migration file from the repository.
-4. Execute the SQL files **in numerical order**, starting with `001`.
+4. Execute the SQL files **in numerical order**, according to their filenames.
 5. Confirm that the required tables, functions, triggers, policies, and storage configuration have been created.
 
 These migration files are intended to establish the project database schema. Apply them only to a fresh or appropriately prepared database; do not blindly execute them against an existing database containing application data.
