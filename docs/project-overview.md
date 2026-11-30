@@ -45,7 +45,7 @@ Take a complex software project from an ambiguous starting point to a reliable, 
   - UI Components: N/A
   - State management: React Hooks (Context + useReducer)
   - Timeline/Gantt: @jaeungkim/gantt-chart
-  - React Easy Crop: For adding profile picture
+  - Avatar/Profile Picture Adjustment and Cropping: React Easy Crop
 - Form Validation: TypeScript based-validation w/ reusable validation functions
 
 ## Environment Variables
@@ -55,7 +55,9 @@ Take a complex software project from an ambiguous starting point to a reliable, 
 
 ## Documentation
 
-- Architecture document
-- Feature checklist
-- Testing report
-- AI usage log
+- AI Usage Log
+- Architecture Document
+- Business Rules
+- Feature Checklist
+- Implementation Plan
+- Testing Report
