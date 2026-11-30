@@ -343,36 +343,53 @@ The function uses the following Supabase environment variables:
 
 These are Supabase-provided environment variables and are automatically available to deployed Edge Functions. They do not need to be added to the frontend `.env` file or manually configured as custom secrets.
 
+**Prerequisites**
+
+Before deploying the function, ensure that:
+
+- You have access to the Supabase project and permission to deploy Edge Functions.
+- The database migrations have been applied to the Supabase project.
+- The updated `validate_task_assignee()` function in `002_database_functions.sql` is present in the database.
+
+For an existing database where the original migration has already been applied, update the function definition separately rather than rerunning the entire migration file.
+
 **Deploying the Function**
 
-The Supabase CLI is required to deploy the function.
+Supabase CLI (included as a project development dependency; used through `npx` for deploying Edge Functions)
 
 1. Open CMD in the application root directory.
-2. Sign in to the Supabase CLI:
+
+2. Install the project dependencies:
 
    ```bash
-   supabase login
+   npm install
    ```
 
-3. Retrieve your Supabase project reference:
+3. Sign in to the Supabase CLI:
 
    ```bash
-   supabase projects list
+   npx supabase login
    ```
 
-4. Link the local project to your Supabase project, replacing `YOUR_PROJECT_REF` with your actual project reference:
+4. Retrieve your Supabase project reference:
 
    ```bash
-   supabase link --project-ref YOUR_PROJECT_REF
+   npx supabase projects list
    ```
 
-5. Deploy the account deletion function:
+5. Link the local project to your Supabase project, replacing `YOUR_PROJECT_REF` with your actual project reference:
 
    ```bash
-   supabase functions deploy delete-account
+   npx supabase link --project-ref YOUR_PROJECT_REF
    ```
 
-6. Open the Supabase Dashboard and confirm that `delete-account` appears under Edge Functions.
+6. Deploy the account deletion function:
+
+   ```bash
+   npx supabase functions deploy delete-account
+   ```
+
+7. Open the Supabase Dashboard, navigate to Edge Functions, and confirm that `delete-account` appears in the deployed functions list.
 
 **Security considerations:**
 
@@ -408,7 +425,7 @@ advanced-task-mgmt-system/
 │   ├── utils/                 # Utility functions
 │   ├── App.tsx                # Root application component
 │   ├── main.tsx               # Application entry point
-│   └── vite-end.d.ts          # Provides Vite-specific TypeScript types
+│   └── vite-env.d.ts          # Provides Vite-specific TypeScript types
 ├── supabase/
 │   ├── functions/             # Supabase Edge Functions
 │   ├── migrations/            # Database migration SQL files
@@ -437,6 +454,33 @@ advanced-task-mgmt-system/
 - Confirm that the specified seed owner email belongs to an existing Supabase user.
 - Ensure the database migrations have been applied.
 - Run the seed script only once on a database without the sample records.
+
+### Account deletion errors
+
+If account deletion fails with a database error such as `Database error deleting user`, check the following:
+
+- Confirm that the `delete-account` Edge Function has been deployed to your Supabase project.
+- Check the Supabase Edge Function logs and database logs to identify the underlying error.
+- Verify that `validate_task_assignee()` in `supabase/migrations/002_database_functions.sql` contains the account-deletion cleanup exception.
+
+**Task Assignment Validation During Account Deletion**
+
+The `validate_task_assignee()` database function validates task assignments before database records are inserted or updated.
+
+When a user deletes their account, PostgreSQL automatically sets the `created_by` field of tasks created by that user to `NULL` because of the foreign key's `ON DELETE SET NULL` behaviour.
+
+This automatic update can trigger the task assignment validation function. Without an exception, the function may reject the update because there is no authenticated user during the automatic database cleanup.
+
+To prevent this issue, `validate_task_assignee()` includes a specific exception that:
+
+- Allows the automatic `created_by` cleanup during account deletion.
+- Requires the existing task assignee to remain unchanged.
+- Requires the existing project assignment to remain unchanged.
+- Preserves the normal authentication and task assignment validation rules for other operations.
+
+This allows account deletion to proceed without weakening the normal task assignment validation.
+
+The updated function definition is included in `supabase/migrations/002_database_functions.sql` so that fresh database installations also contain this correction.
 
 ### Build errors
 
