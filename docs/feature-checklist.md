@@ -1,8 +1,8 @@
-# TaskHub — Completed Features, Partial Implementations, and Known Limitations
+# TaskHub — Feature Checklist
 
 **Project:** Advanced Task Management System  
 **Technology:** React, TypeScript, Vite, Supabase  
-**Last Updated:** 29 November 2026
+**Last Updated:** 30 November 2026
 
 ## Status Legend
 
@@ -211,10 +211,10 @@ The assignment requires at least four advanced features. The following have been
 
 ### Manual QA
 
-- [ ] 🟡 Review all major pages, workflows, and visible controls.
+- [x] Review all major pages, workflows, and visible controls.
 - [x] Check loading, error, empty, and success states.
 - [ ] 🟡 Check unusual inputs and boundary cases.
-- [ ] 🟡 Check responsive behavior and keyboard accessibility.
+- [x] Check responsive behavior and keyboard accessibility.
 - [x] Record defects, fixes, and outstanding issues in `testing-report.md`.
 
 ## 7. Performance
@@ -236,7 +236,7 @@ The assignment requires at least four advanced features. The following have been
 - [ ] 🟡 Realistic seed data.
 - [x] Final README with installation, configuration, startup, testing, and troubleshooting instructions.
 - [x] Architecture document explaining design decisions and the data model.
-- [ ] 🟡 Feature checklist showing completed, partial, and outstanding work.
+- [x] Feature checklist showing completed, partial, and outstanding work.
 - [ ] 🟡 Testing report documenting test coverage and results.
 - [ ] 🟡 AI usage log documenting important questions, problems, solutions, and lessons learned.
 - [x] Complete a 30-minute independent demonstration of the application and its features.
