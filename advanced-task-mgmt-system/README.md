@@ -100,7 +100,7 @@ Before running the application, install:
 
 ## Environment Configuration
 
-1. Create a `.env` file in the application root directory.
+1. Create a `.env` file directly inside the `advanced-task-mgmt-system` application folder, alongside `package.json` and `.env.example`.
 2. Copy the contents of `.env.example` into `.env`.
 3. Replace the placeholder values with your Supabase project credentials.
 
@@ -111,24 +111,48 @@ VITE_SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
 
 The application uses these environment variables to connect to Supabase.
 
-**Security notes:**
+### Creating a Supabase Project
 
-- Do not commit your `.env` file.
-- Do not expose your Supabase service role key in frontend environment variables.
-- Only use the publishable key for the frontend application.
-- Supabase automatically provides the required project environment variables to deployed Edge Functions.
-- Keep any additional application secrets in the Supabase Edge Function secrets configuration.
+Before configuring the database, create a new Supabase project:
+
+1. Sign in to the [Supabase Dashboard](https://supabase.com/dashboard).
+2. Click **New project**.
+3. Select an organization.
+4. Enter a project name.
+5. Set a strong database password and select a region close to your users.
+6. Under **Data Access**, configure the following settings:
+   - **Enable Data API:** Enabled
+   - **Grant API access to new tables automatically:** Enabled
+   - **Enable RLS on new tables automatically:** Enabled
+7. Under **Advanced Configuration**, select **Postgres (Default)** as the Postgres type.
+8. Click **Create new project** and wait for the project to finish provisioning.
+
+After the project is created, proceed to the following steps to configure your application credentials.
 
 ### Finding Your Supabase Credentials
 
-1. Sign in to the [Supabase Dashboard](https://supabase.com/dashboard).
-2. Open your Supabase project.
-3. Go to **Project Settings → API Keys**.
-4. Under **Publishable and secret API keys**, copy the **Publishable key** (starts with `sb_publishable_`).
-5. Ctrl + K to search **Copy API URL**, and click on it to copy (Project URL). 
-6. Add both values to your `.env` file using the variable names shown above.
+The application requires your Supabase Project URL and Publishable Key to connect to the backend.
 
-Use the publishable key for the frontend application. Never expose secret keys (`sb_secret_`) or service role keys in frontend code.
+1. Sign in to the [Supabase Dashboard](https://supabase.com/dashboard).
+2. Open the Supabase project you created.
+3. Navigate to **Project Settings → API Keys**.
+4. Under **Publishable and secret API keys**, locate the **Publishable key** and copy it. It starts with `sb_publishable_`.
+5. To obtain your Project URL, press **Ctrl + K** to open the dashboard search.
+6. Search for **Copy API URL** and select it to copy your Project URL.
+7. Open your application's `.env` file and replace the placeholder values:
+
+```env
+VITE_SUPABASE_URL=your_supabase_project_url
+VITE_SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
+```
+
+8. Save the `.env` file.
+
+**Security notes:**
+- Use the Publishable Key for the frontend application.
+- Never expose secret keys (`sb_secret_`) or service role keys in frontend code.
+- Ensure database access is protected by appropriate Row Level Security (RLS) policies.
+- Do not commit your `.env` file to GitHub.
 
 ## Database Setup
 
