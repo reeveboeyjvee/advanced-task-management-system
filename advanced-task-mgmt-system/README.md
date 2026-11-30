@@ -180,19 +180,19 @@ For a fresh Supabase database:
 4. Execute the SQL files **in numerical order**, according to their filenames.
 5. Confirm that the required tables, functions, triggers, policies, and storage configuration have been created.
 
-These migration files are intended to establish the project database schema. Apply them only to a fresh or appropriately prepared database; do not blindly execute them against an existing database containing application data.
+These migration files are intended to establish the project database schema. Apply them only to a fresh or appropriately prepared database, do not blindly execute them against an existing database containing application data.
 
 The migration files are provided in the repository for database setup and documentation.
 
 ## Seed Data
 
-The project includes sample data in:
+The project includes a seed script located at:
 
 ```text
 supabase/seed.sql
 ```
 
-The seed script creates fictional demonstration data, including:
+The seed script inserts fictional demonstration data into the database, including:
 
 - Sample projects
 - Project sections
@@ -201,20 +201,42 @@ The seed script creates fictional demonstration data, including:
 
 ### Preparing the Seed Script
 
-Before running the seed script:
+Before executing the seed script, you must create a user in your Supabase project.
+
+1. Open your Supabase project in the [Supabase Dashboard](https://supabase.com/dashboard).
+2. Navigate to **Authentication → Users**.
+3. Click **Add user → Create new user**.
+4. Enter an email address and password for the user.
+5. Enable **Auto Confirm User** if you want to skip email verification for this test account.
+6. Click **Create user**.
+
+### Configuring the Seed Owner Email
+
+The seed script requires an existing authenticated user to own the sample projects and associated data.
 
 1. Open `supabase/seed.sql` in VS Code.
 2. Find the `seed_owner_email` variable.
-3. Replace the placeholder email with the email address of an existing user registered in your Supabase project.
+3. Replace the placeholder email with the exact email address of the user you created in **Authentication → Users**.
 
 ```sql
 seed_owner_email TEXT := 'your-existing-supabase-user@example.com';
 ```
 
 4. Save the file.
-5. Execute the seed script in the Supabase SQL Editor after the database migrations have been applied.
 
-The seed script uses predefined UUIDs and is intended to be run once on a database without the sample records. Running it repeatedly may cause duplicate-record errors.
+### Executing the Seed Script
+
+1. Open your Supabase project's **SQL Editor**.
+2. Open the updated `supabase/seed.sql` file in VS Code.
+3. Copy the entire SQL script.
+4. Paste it into the Supabase SQL Editor.
+5. Click **Run** to insert the sample data.
+
+**Important:**
+- Apply all database migrations before executing the seed script.
+- The specified email must belong to an existing user in your Supabase project's Authentication users.
+- The seed script uses predefined UUIDs and is intended to be executed once on a database without the sample records.
+- Running the script repeatedly may cause duplicate-record errors.
 
 ## Running Locally
 
